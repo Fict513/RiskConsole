@@ -1,0 +1,332 @@
+RiskConsole-1.5-Windows-x64.zip  |  1.5  |  Windows x64
+SHA-256 97c749f7cfbee6df5b35d1ea8fcdc7b67972d84fe504847f0dff2dc67113d906
+306 runtime files extracted into a fresh temporary directory. Edition, guide and every byte verified.
+All 5 checks exited successfully and matched the local build reports. No runtime file changed.
+Verified 53 Map Kit and 274 Animation Kit files, both guides and the London layout.
+
+--simulate
+All 12 tier/personality pairings converted remaining stars, sought a final-turn capture and protected a secured lead. Hard and Expert chose the contested border for diplomacy.
+New York 243219, four Defensive sides on Normal reached victory in round 29 after 1251 legal orders.
+Port Meridian 265932, five Defensive sides on Easy completed conquest in round 28 after 1301 legal orders.
+London campaign: 3 faction starts to completion, 0 medal threshold, 3 halls. Five goal conditions passed.
+Shanghai campaign: 3 faction starts to completion, 2 medal threshold, 3 halls. Five goal conditions passed.
+New York campaign: 4 faction starts to completion, 3 medal threshold, 4 halls. Five goal conditions passed.
+Paris campaign: 5 faction starts to completion, 6 medal threshold, 4 halls. Five goal conditions passed.
+Hamburg campaign: 5 faction starts to completion, 10 medal threshold, 5 halls. Five goal conditions passed.
+Fresh profile: five cities unlocked and won through normal orders, 15 unique medals across 20 games including 0 replays.
+A forced medal replacement failure preserved both progress records.
+Rewind, turn seeks, statistics, results and dice agree across all 13 medal timelines.
+Earned all 25 medals through 13 complete seeded matches and 6975 legal orders. Replayed every result and reloaded cumulative progress after every match.
+Campaign and custom variants: 45 matches, 138 ceasefires, 215 v3 state replays. All 25 goal fixtures, medal recovery, breach, expiry, card scoring, hot-seat, manual and neutral play passed.
+Defensive on marginal three-on-two attack: hold
+Balanced on marginal three-on-two attack: attack
+Aggressive on marginal three-on-two attack: attack
+All presets prioritized a threatened final hall. Defensive used commander odds to distinguish a strong move from an unfavorable one.
+Aggressive retained 1 at its safe rear after capturing the same target.
+Aggressive retained 4 at its exposed border after capturing the same target.
+Balanced accepted a favorable capture and declined the same capture under a strong counterattack.
+All ten commander selections exercised, illegal orders preserved state.
+Imported facility prices, tower income, base defense, two-district missile range and mayor's airlift passed.
+Normal v1 and Easy, Hard and Expert v2 save round trips, independent planning, resumed dice and tamper checks passed.
+Failed atomic replacement preserved the original named save and its dice state.
+Unicode named save, five checkpoints, three-slot rotation, corruption recovery and manual file isolation passed.
+Save round trips passed in draft, attack, fortify, council and victory. Continued dice and decisions matched. Damaged saves were rejected.
+160 exact combat comparisons and 50,000 seeded trials verified ten commander previews, shields, dice choice and expected losses.
+Port Meridian: all five ward rotations preserve the graph. Removing any one district leaves all others connected. All faction and seat-count starts passed.
+Hamburg, seed 7607, 2 sides, 2-hall objective: seat 1 won in round 2 after 37 legal orders. 1x/8x histories and RNG match.
+Hamburg, seed 7696, 3 sides, 3-hall objective: seat 2 won in round 4 after 127 legal orders. 1x/8x histories and RNG match.
+Hamburg, seed 7785, 4 sides, 4-hall objective: seat 1 won in round 11 after 495 legal orders. 1x/8x histories and RNG match.
+Hamburg, seed 7874, 5 sides, 5-hall objective: seat 1 won in round 17 after 971 legal orders. 1x/8x histories and RNG match.
+London, seed 8308, 2 sides, 2-hall objective: seat 1 won in round 1 after 10 legal orders. 1x/8x histories and RNG match.
+London, seed 8397, 3 sides, 3-hall objective: seat 3 won in round 5 after 200 legal orders. 1x/8x histories and RNG match.
+London, seed 8486, 4 sides, 4-hall objective: seat 3 won in round 12 after 595 legal orders. 1x/8x histories and RNG match.
+London, seed 8575, 5 sides, 5-hall objective: seat 5 won in round 11 after 661 legal orders. 1x/8x histories and RNG match.
+New York, seed 9009, 2 sides, 2-hall objective: seat 2 won in round 1 after 30 legal orders. 1x/8x histories and RNG match.
+New York, seed 9098, 3 sides, 3-hall objective: seat 1 won in round 7 after 238 legal orders. 1x/8x histories and RNG match.
+New York, seed 9187, 4 sides, 4-hall objective: seat 3 won in round 9 after 424 legal orders. 1x/8x histories and RNG match.
+New York, seed 9276, 5 sides, 5-hall objective: seat 1 won in round 12 after 642 legal orders. 1x/8x histories and RNG match.
+Paris, seed 9710, 2 sides, 2-hall objective: seat 1 won in round 2 after 42 legal orders. 1x/8x histories and RNG match.
+Paris, seed 9799, 3 sides, 3-hall objective: seat 2 won in round 7 after 237 legal orders. 1x/8x histories and RNG match.
+Paris, seed 9888, 4 sides, 4-hall objective: seat 3 won in round 7 after 328 legal orders. 1x/8x histories and RNG match.
+Paris, seed 9977, 5 sides, 5-hall objective: seat 3 won in round 10 after 580 legal orders. 1x/8x histories and RNG match.
+Shanghai, seed 10411, 2 sides, 2-hall objective: seat 2 won in round 2 after 57 legal orders. 1x/8x histories and RNG match.
+Shanghai, seed 10500, 3 sides, 3-hall objective: seat 3 won in round 5 after 195 legal orders. 1x/8x histories and RNG match.
+Shanghai, seed 10589, 4 sides, 4-hall objective: seat 4 won in round 8 after 381 legal orders. 1x/8x histories and RNG match.
+Shanghai, seed 10678, 5 sides, 5-hall objective: seat 5 won in round 13 after 723 legal orders. 1x/8x histories and RNG match.
+Port Meridian, seed 11112, 2 sides, 2-hall objective: seat 1 won in round 1 after 14 legal orders. 1x/8x histories and RNG match.
+Port Meridian, seed 11201, 3 sides, 3-hall objective: seat 1 won in round 6 after 216 legal orders. 1x/8x histories and RNG match.
+Port Meridian, seed 11290, 4 sides, 4-hall objective: seat 1 won in round 7 after 316 legal orders. 1x/8x histories and RNG match.
+Port Meridian, seed 11379, 5 sides, 5-hall objective: seat 4 won in round 14 after 772 legal orders. 1x/8x histories and RNG match.
+24 paired full matches reached victory, 8291 orders per playback mode.
+180 three-player comparisons on 60 fixed openings, each preset played every seat in each opening.
+Defensive won 49 of 180. Seat 1 won 80.
+Balanced won 52 of 180. Seat 2 won 53.
+Aggressive won 79 of 180. Seat 3 won 47.
+All 18 same-preset matches (six boards by three presets) also reached victory.
+72 paired matches covering four difficulty levels, three personalities and six cities finished with identical dice and orders.
+Shanghai seed 7226215 reached victory in round 19 after 770 orders.
+London seed 38512305 reached victory in round 31 after 795 orders.
+
+--seat-check
+6 maps, 213 unique city-local district IDs and 382 bidirectional legal links. Every site is reachable without ghost links.
+26 rule rejections left the complete state and order log unchanged. Preview and submit matched.
+35 paired seat views, action lists and hashes and 70 paired previews were byte-identical with different private dice. All ten commanders and four AI levels passed.
+20 independent random-legal streams x 1000 orders, 41 completed episodes. 12245 exact previews, 7755 distribution previews, 1520 native decisions checked.
+deploy 3291
+trade 158
+recruit 34
+roll 6513
+arm_power 463
+move 1124
+end_phase 4283
+place_hall 109
+council_funds 29
+outlaw 79
+build 1016
+fire 1242
+airlift 100
+occupy 124
+claim 856
+add_neutral 429
+offer 60
+place_commander 90
+All 20000 events and all final fingerprints matched after JSON order round trips. No stuck state.
+
+--verify
+Direct3D 12 adapter: NVIDIA GeForce RTX 4060 Ti
+Anti-aliasing at launch: 4x MSAA.
+Legacy presets, dusk and custom lighting preferences passed.
+2x MSAA resolved 1 of 1 expected intermediate shades across 546 edge pixels. 393406 board pixels changed and the native panel matched exactly.
+4x MSAA resolved 3 of 3 expected intermediate shades across 938 edge pixels. 387445 board pixels changed and the native panel matched exactly.
+8x MSAA resolved 7 of 7 expected intermediate shades across 1270 edge pixels. 390235 board pixels changed and the native panel matched exactly.
+Hamburg street plan: 76 avenues, 53 lanes, 41 greens, 42 squares.
+Hamburg mapped triangles: 22096 building, 9663 pitched roof, 5330 plant, 45508 foliage.
+Hamburg roadside props: 377 parked vehicles, 117 market stalls, 58 crates. 13688 ground spots (minimum 157), 583 rooftops, 0 districts with ground only.
+Hamburg facility fits 168: 320298/423768 decorative triangles retained, zero footprint overlaps.
+DXR tier 1.2. Default GI on.
+Hamburg light cache: 105942 triangles, DXR single bounce + AO.
+London street plan: 67 avenues, 41 lanes, 36 greens, 36 squares.
+London mapped triangles: 17730 building, 6906 pitched roof, 5720 plant, 41382 foliage.
+London roadside props: 321 parked vehicles, 110 market stalls, 47 crates. 11160 ground spots (minimum 142), 416 rooftops, 1 district with ground only.
+London facility fits 144: 275919/371356 decorative triangles retained, zero footprint overlaps.
+London light cache: 92839 triangles, DXR single bounce + AO.
+DXR diffuse bounce and occlusion independently changed the 3D city.
+Moving water, two rain levels, clock rewind, motion freeze and unchanged UI and GI cache passed.
+Performance, Quality and Cinematic chose supported MSAA and lighting paths. Independent soft shadows, explosion lighting, wet streets, detail and preference checks passed.
+Lighting shortcut, GPU readback, fallback contact AO, water reflections, dusk and finishing passes preserved the HUD.
+NewYork street plan: 70 avenues, 29 lanes, 25 greens, 38 squares.
+NewYork mapped triangles: 11112 building, 4944 pitched roof, 2150 plant, 23791 foliage.
+NewYork roadside props: 162 parked vehicles, 66 market stalls, 29 crates. 8443 ground spots (minimum 41), 269 rooftops, 3 districts with ground only.
+NewYork facility fits 152: 183370/229012 decorative triangles retained, zero footprint overlaps.
+New York light cache: 57253 triangles, DXR single bounce + AO.
+Paris street plan: 65 avenues, 48 lanes, 37 greens, 38 squares.
+Paris mapped triangles: 16364 building, 8176 pitched roof, 4320 plant, 43327 foliage.
+Paris roadside props: 304 parked vehicles, 93 market stalls, 50 crates. 11478 ground spots (minimum 88), 362 rooftops, 1 district with ground only.
+Paris facility fits 152: 263904/373480 decorative triangles retained, zero footprint overlaps.
+Paris light cache: 93370 triangles, DXR single bounce + AO.
+Shanghai street plan: 59 avenues, 40 lanes, 33 greens, 34 squares.
+Shanghai mapped triangles: 22440 building, 8694 pitched roof, 7380 plant, 53151 foliage.
+Shanghai roadside props: 412 parked vehicles, 138 market stalls, 64 crates. 12650 ground spots (minimum 241), 546 rooftops, 0 districts with ground only.
+Shanghai facility fits 136: 369414/472560 decorative triangles retained, zero footprint overlaps.
+Shanghai light cache: 118140 triangles, DXR single bounce + AO.
+PortMeridian street plan: 12 avenues, 37 lanes, 25 greens, 20 squares.
+PortMeridian mapped triangles: 2960 building, 464 pitched roof, 630 plant, 5093 foliage.
+PortMeridian roadside props: 94 parked vehicles, 53 market stalls, 106 crates. 9600 ground spots (minimum 384), 108 rooftops, 1 district with ground only.
+PortMeridian facility fits 100: 55658/63380 decorative triangles retained, zero footprint overlaps.
+Port Meridian light cache: 15845 triangles, DXR single bounce + AO.
+426 district projection and click checks passed across six 3D cities and two camera angles.
+Layout navigation and match placement passed. Wrong city, duplicates and oversized models rejected.
+Tower update preserved all pixels outside the animation bounds and matched a full redraw within tolerance.
+Map Studio layout, clearance rejection, all available AA modes, focus, zoom, pan and broadcast dish motion passed.
+Dropship preview, fractional approach and departure, 12-part landing, cancellation and stable city lighting passed.
+Relay preview, fractional 10-part animation, cancellation, expiry and camera restoration passed.
+Flyover fractional poses, end of clip, camera and unchanged lighting passed.
+Weller, Brook and Brin animated with fractional poses. Repeated frames, skip, end, lighting and camera restoration passed.
+Hamburg: 42 districts, 8 trade routes, all 6 region fills verified in GPU readback. Click selected EIDELSTEDT
+London: 36 districts, 13 trade routes, all 6 region fills verified in GPU readback. Click selected PADDINGTON
+New York: 38 districts, 12 trade routes, all 6 region fills verified in GPU readback. Click selected HELL'S KITCHEN
+Paris: 38 districts, 16 trade routes, all 6 region fills verified in GPU readback. Click selected LEVALLOIS-PERRET
+Shanghai: 34 districts, 8 trade routes, all 6 region fills verified in GPU readback. Click selected YICHUAN PARK
+Port Meridian: 25 districts, 5 trade routes, all 6 region fills verified in GPU readback. Click selected Chart House
+Keyboard city navigation and swap-chain resize passed.
+3840x2160 at 200% display scale with 4 samples per pixel passed district hit testing and GPU readback.
+London at 4K passed repeated frame, selection and restoration comparisons.
+Rotated 3D London at 4K passed all district clicks at 200% scaling and restored the 2D frame.
+Six dice clips with 21 source poses per face.
+10 original stereo music recordings, 78133321 frames at 48 kHz, 10 Wwise states.
+Muted playback, all cue variants, loop boundary, synchronized phase changes, ducking and mute passed.
+317 English captions mapped across all six voice languages. Timed intros and voice-off place names passed.
+Camera-relative mono and stereo effects, offscreen falloff and 2D reset passed on 2 output channels.
+XAudio2 advanced 5 muted source voices. 2020 recordings, 1944 events, six voice languages checked.
+Eight original transport layers, stop, simulated endpoint loss, offline captions, muted engine recreation and setup score passed.
+Sidebar resumed one frame after a pause and preserved source cadence across a loop.
+IRIS welcome decoded at the original 1920x1080.
+IRIS frame 188 upper/lower brightness 52/138, RGB pitch 7680, 2D buffer 0.
+Background sidebar decoder matched original frames after clip switch, seek, loop and resume.
+236 clips, 61851 indexed frames. Decoded 17 examples end to end.
+Commander picker, live 3D preview, pointer, keyboard, cancel and confirm passed.
+London IRIS sequence rendered and skipped via the match controls.
+Menu volume steps and the welcome-to-draft score transition preserved the match.
+Mission briefing, voice menu, city advice, skip and presentation toggles preserved the match.
+Live anti-aliasing switch preserved the match state.
+F11 covered the monitor, retained menu access and restored the original window and match.
+Switching lighting during play reused the light cache and preserved the match.
+Zoomed counters and district picking shared the same projected bounds.
+Difficulty selection, Brin relay and Chen flyover triggers, reduced motion and unchanged orders and dice passed.
+Native 3D construction, marker selection, camera changes and return to 2D preserved the match.
+Hovering an attack target showed one-roll and auto-attack previews without consuming dice.
+1x/2x/4x/8x/Instant matched 29 AI orders, state, dice stream and recap. Interrupt and resume passed.
+Autosave at human handoff restored through the Match menu.
+Rendered all ten commander cards. Human deployment, attack and turn handoff passed. Real window timer fast-forward returned to normal at human input or victory.
+Save and resume through the match menu restored the city, orders and dice state.
+London welcome to objective transition and end-of-mission save passed. Medals earned in the UI run: 4.
+Negotiations, cancel, two-round pledge, active agreement and duplicate prevention passed.
+Five campaign pages, locked start, faction switch, mission orders, resume and custom save isolation passed.
+Local seat selection and swap, claim, auto-deploy, manual commander, handoff save and restore, neutral placement and skip passed.
+F2 lighting menu and Cinematic preset passed in clear weather.
+DomCommander flash, cloud, drift, fade, fractional seek, frame 45, switching, cancel and lighting passed.
+Street battle preview, 8 people, opposing fire, one runner, four-troop cutoff, 3 falls and decals, cancel and light cache passed.
+Header, ten portraits, both commander lists, five seats, staged local edits, controller confirmation and cancellation passed at 820x550 and 1920x1080.
+Verified window title: Risk Urban Assault 1.5  |  London.
+Menu, shortcut assignment, swap, persistence, reset, V-Sync, 30/60/unlimited, high contrast, interface scaling and ownership numbers passed.
+IRIS recommended a legal deployment with captions and voices off. Board and dice were unchanged.
+Three equal full turns, local handoffs and save/resume through mouse and menu, keyboard and synthetic XInput dispatch. Named chooser configuration, cancel, Unicode save/open passed with injected file choices.
+3D turn overview, 2D to city district zoom, controller hints, D-pad hold, RB preview, X toggle, B back, A confirm and legal target guidance passed.
+IRIS brought a distant suggestion into view. Enter deployed to that district after sidebar navigation.
+IRIS matched all three deployment settings without placing troops or rolling dice.
+Live attack and capture, automatic camera, skip, occupation transfer and decals passed with identical match state.
+Order guidance, rejected clicks, facility and hall targets passed. Twelve redraws reused both forecasts, changed dice refreshed both, and a covered feed paused its timer and retained frame 7.
+AI stayed paused when a briefing ended inside the simulated save picker and resumed on dismissal.
+Bundled nine-order London example opened in history, reached the second hall and left live data untouched.
+Automatic history, damaged entry rejection, campaign and custom playback, pause, speed, step, turn, scrub, restart and file isolation passed. No save, checkpoint, medal or archive timestamps or bytes changed.
+Agent journal rejected an invalid file, displayed a recorded reason, reached the exact result and left profile, history and source journal untouched.
+XInput devices present at test time: 0. Button dispatch uses synthetic input.
+Compact and standard exchange controls, paging, disabled prices, high contrast, cancellation and single purchase passed.
+820x550 at 100% scaling passed all six maps in 2D, 3D, orbit and focus.
+1920x1080 at 100% scaling passed all six maps in 2D, 3D, orbit and focus.
+2560x1440 at 150% scaling passed all six maps in 2D, 3D, orbit and focus.
+3840x2160 at 200% scaling passed all six maps in 2D, 3D, orbit and focus.
+2580 marker picks and 2556 keyboard or controller district visits passed.
+
+--no-dxr --verify
+Direct3D 12 adapter: NVIDIA GeForce RTX 4060 Ti
+Anti-aliasing at launch: 4x MSAA.
+2x MSAA resolved 1 of 1 expected intermediate shades across 546 edge pixels. 393406 board pixels changed and the native panel matched exactly.
+4x MSAA resolved 3 of 3 expected intermediate shades across 938 edge pixels. 387445 board pixels changed and the native panel matched exactly.
+8x MSAA resolved 7 of 7 expected intermediate shades across 1270 edge pixels. 390235 board pixels changed and the native panel matched exactly.
+Hamburg street plan: 76 avenues, 53 lanes, 41 greens, 42 squares.
+Hamburg mapped triangles: 22096 building, 9663 pitched roof, 5330 plant, 45508 foliage.
+Hamburg roadside props: 377 parked vehicles, 117 market stalls, 58 crates. 13688 ground spots (minimum 157), 583 rooftops, 0 districts with ground only.
+Hamburg facility fits 168: 320298/423768 decorative triangles retained, zero footprint overlaps.
+DXR disabled at launch. Testing the raster fallback.
+Hamburg light cache: 105942 triangles, contact AO.
+London street plan: 67 avenues, 41 lanes, 36 greens, 36 squares.
+London mapped triangles: 17730 building, 6906 pitched roof, 5720 plant, 41382 foliage.
+London roadside props: 321 parked vehicles, 110 market stalls, 47 crates. 11160 ground spots (minimum 142), 416 rooftops, 1 district with ground only.
+London facility fits 144: 275919/371356 decorative triangles retained, zero footprint overlaps.
+London light cache: 92839 triangles, contact AO.
+Moving water, two rain levels, clock rewind, motion freeze and unchanged UI and GI cache passed.
+Performance, Quality and Cinematic chose supported MSAA and lighting paths. Independent soft shadows, explosion lighting, wet streets, detail and preference checks passed.
+Lighting shortcut, GPU readback, fallback contact AO, water reflections, dusk and finishing passes preserved the HUD.
+NewYork street plan: 70 avenues, 29 lanes, 25 greens, 38 squares.
+NewYork mapped triangles: 11112 building, 4944 pitched roof, 2150 plant, 23791 foliage.
+NewYork roadside props: 162 parked vehicles, 66 market stalls, 29 crates. 8443 ground spots (minimum 41), 269 rooftops, 3 districts with ground only.
+NewYork facility fits 152: 183370/229012 decorative triangles retained, zero footprint overlaps.
+New York light cache: 57253 triangles, contact AO.
+Paris street plan: 65 avenues, 48 lanes, 37 greens, 38 squares.
+Paris mapped triangles: 16364 building, 8176 pitched roof, 4320 plant, 43327 foliage.
+Paris roadside props: 304 parked vehicles, 93 market stalls, 50 crates. 11478 ground spots (minimum 88), 362 rooftops, 1 district with ground only.
+Paris facility fits 152: 263904/373480 decorative triangles retained, zero footprint overlaps.
+Paris light cache: 93370 triangles, contact AO.
+Shanghai street plan: 59 avenues, 40 lanes, 33 greens, 34 squares.
+Shanghai mapped triangles: 22440 building, 8694 pitched roof, 7380 plant, 53151 foliage.
+Shanghai roadside props: 412 parked vehicles, 138 market stalls, 64 crates. 12650 ground spots (minimum 241), 546 rooftops, 0 districts with ground only.
+Shanghai facility fits 136: 369414/472560 decorative triangles retained, zero footprint overlaps.
+Shanghai light cache: 118140 triangles, contact AO.
+PortMeridian street plan: 12 avenues, 37 lanes, 25 greens, 20 squares.
+PortMeridian mapped triangles: 2960 building, 464 pitched roof, 630 plant, 5093 foliage.
+PortMeridian roadside props: 94 parked vehicles, 53 market stalls, 106 crates. 9600 ground spots (minimum 384), 108 rooftops, 1 district with ground only.
+PortMeridian facility fits 100: 55658/63380 decorative triangles retained, zero footprint overlaps.
+Port Meridian light cache: 15845 triangles, contact AO.
+426 district projection and click checks passed across six 3D cities and two camera angles.
+Layout navigation and match placement passed. Wrong city, duplicates and oversized models rejected.
+Tower update preserved all pixels outside the animation bounds and matched a full redraw within tolerance.
+Map Studio layout, clearance rejection, all available AA modes, focus, zoom, pan and broadcast dish motion passed.
+Dropship preview, fractional approach and departure, 12-part landing, cancellation and stable city lighting passed.
+Relay preview, fractional 10-part animation, cancellation, expiry and camera restoration passed.
+Flyover fractional poses, end of clip, camera and unchanged lighting passed.
+Weller, Brook and Brin animated with fractional poses. Repeated frames, skip, end, lighting and camera restoration passed.
+Hamburg: 42 districts, 8 trade routes, all 6 region fills verified in GPU readback. Click selected EIDELSTEDT
+London: 36 districts, 13 trade routes, all 6 region fills verified in GPU readback. Click selected PADDINGTON
+New York: 38 districts, 12 trade routes, all 6 region fills verified in GPU readback. Click selected HELL'S KITCHEN
+Paris: 38 districts, 16 trade routes, all 6 region fills verified in GPU readback. Click selected LEVALLOIS-PERRET
+Shanghai: 34 districts, 8 trade routes, all 6 region fills verified in GPU readback. Click selected YICHUAN PARK
+Port Meridian: 25 districts, 5 trade routes, all 6 region fills verified in GPU readback. Click selected Chart House
+Keyboard city navigation and swap-chain resize passed.
+3840x2160 at 200% display scale with 4 samples per pixel passed district hit testing and GPU readback.
+London at 4K passed repeated frame, selection and restoration comparisons.
+Rotated 3D London at 4K passed all district clicks at 200% scaling and restored the 2D frame.
+Six dice clips with 21 source poses per face.
+10 original stereo music recordings, 78133321 frames at 48 kHz, 10 Wwise states.
+Muted playback, all cue variants, loop boundary, synchronized phase changes, ducking and mute passed.
+317 English captions mapped across all six voice languages. Timed intros and voice-off place names passed.
+Camera-relative mono and stereo effects, offscreen falloff and 2D reset passed on 2 output channels.
+XAudio2 advanced 5 muted source voices. 2020 recordings, 1944 events, six voice languages checked.
+Eight original transport layers, stop, simulated endpoint loss, offline captions, muted engine recreation and setup score passed.
+Sidebar resumed one frame after a pause and preserved source cadence across a loop.
+IRIS welcome decoded at the original 1920x1080.
+IRIS frame 188 upper/lower brightness 52/138, RGB pitch 7680, 2D buffer 0.
+Background sidebar decoder matched original frames after clip switch, seek, loop and resume.
+236 clips, 61851 indexed frames. Decoded 17 examples end to end.
+Commander picker, live 3D preview, pointer, keyboard, cancel and confirm passed.
+London IRIS sequence rendered and skipped via the match controls.
+Menu volume steps and the welcome-to-draft score transition preserved the match.
+Mission briefing, voice menu, city advice, skip and presentation toggles preserved the match.
+Live anti-aliasing switch preserved the match state.
+F11 covered the monitor, retained menu access and restored the original window and match.
+Switching lighting during play reused the light cache and preserved the match.
+Zoomed counters and district picking shared the same projected bounds.
+Difficulty selection, Brin relay and Chen flyover triggers, reduced motion and unchanged orders and dice passed.
+Native 3D construction, marker selection, camera changes and return to 2D preserved the match.
+Hovering an attack target showed one-roll and auto-attack previews without consuming dice.
+1x/2x/4x/8x/Instant matched 29 AI orders, state, dice stream and recap. Interrupt and resume passed.
+Autosave at human handoff restored through the Match menu.
+Rendered all ten commander cards. Human deployment, attack and turn handoff passed. Real window timer fast-forward returned to normal at human input or victory.
+Save and resume through the match menu restored the city, orders and dice state.
+London welcome to objective transition and end-of-mission save passed. Medals earned in the UI run: 4.
+Negotiations, cancel, two-round pledge, active agreement and duplicate prevention passed.
+Five campaign pages, locked start, faction switch, mission orders, resume and custom save isolation passed.
+Local seat selection and swap, claim, auto-deploy, manual commander, handoff save and restore, neutral placement and skip passed.
+F2 lighting menu and Cinematic preset passed in clear weather.
+DomCommander flash, cloud, drift, fade, fractional seek, frame 45, switching, cancel and lighting passed.
+Street battle preview, 8 people, opposing fire, one runner, four-troop cutoff, 3 falls and decals, cancel and light cache passed.
+Header, ten portraits, both commander lists, five seats, staged local edits, controller confirmation and cancellation passed at 820x550 and 1920x1080.
+Verified window title: Risk Urban Assault 1.5  |  London.
+Menu, shortcut assignment, swap, persistence, reset, V-Sync, 30/60/unlimited, high contrast, interface scaling and ownership numbers passed.
+IRIS recommended a legal deployment with captions and voices off. Board and dice were unchanged.
+Three equal full turns, local handoffs and save/resume through mouse and menu, keyboard and synthetic XInput dispatch. Named chooser configuration, cancel, Unicode save/open passed with injected file choices.
+3D turn overview, 2D to city district zoom, controller hints, D-pad hold, RB preview, X toggle, B back, A confirm and legal target guidance passed.
+IRIS brought a distant suggestion into view. Enter deployed to that district after sidebar navigation.
+IRIS matched all three deployment settings without placing troops or rolling dice.
+Live attack and capture, automatic camera, skip, occupation transfer and decals passed with identical match state.
+Order guidance, rejected clicks, facility and hall targets passed. Twelve redraws reused both forecasts, changed dice refreshed both, and a covered feed paused its timer and retained frame 7.
+AI stayed paused when a briefing ended inside the simulated save picker and resumed on dismissal.
+Bundled nine-order London example opened in history, reached the second hall and left live data untouched.
+Automatic history, damaged entry rejection, campaign and custom playback, pause, speed, step, turn, scrub, restart and file isolation passed. No save, checkpoint, medal or archive timestamps or bytes changed.
+Agent journal rejected an invalid file, displayed a recorded reason, reached the exact result and left profile, history and source journal untouched.
+XInput devices present at test time: 0. Button dispatch uses synthetic input.
+Compact and standard exchange controls, paging, disabled prices, high contrast, cancellation and single purchase passed.
+820x550 at 100% scaling passed all six maps in 2D, 3D, orbit and focus.
+1920x1080 at 100% scaling passed all six maps in 2D, 3D, orbit and focus.
+2560x1440 at 150% scaling passed all six maps in 2D, 3D, orbit and focus.
+3840x2160 at 200% scaling passed all six maps in 2D, 3D, orbit and focus.
+2580 marker picks and 2556 keyboard or controller district visits passed.
+
+Redirected seat process and annotated replay
+21 malformed, unauthorized or illegal requests rejected without changing the first view.
+Unicode notes and reasons, private fields, exact preview, stale tick, paging, restart, damaged journals and overwrite protection passed.
+Explicit session limits stopped automatic play and opponent startup exactly at the budget. Partial completion was reported and replayed.
+Changed seeds and private notes detected. No runtime files in the client working directory.
+Ten paired complete native sessions, 3730 orders per pass. Five controlled seats, all six maps and five campaigns. Every journal matched byte for byte after extra previews.
+Nine order London agent example reached victory. Every reason recorded. Journal SHA-256 2fd9fc7ab869e0626ed16356a0ef2438dafe0a873a9842ad01d7a05f16c21e96
+The bundled example reproduced every event and comment without including private notes.

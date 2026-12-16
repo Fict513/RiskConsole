@@ -1,0 +1,232 @@
+RISK URBAN ASSAULT  |  Windows x64  |  1.5
+
+Extract the whole ZIP and open RiskConsole.exe. Keep boards, cities, commanders
+and media in the same folder as the game. Select a city and use Setup to choose
+your commander, opponents and victory target. Click Play match or Watch AI match.
+
+Use the arrows above the map to browse cities. The numbered flags on the
+map show the extra troops you earn for controlling a whole region. Select a
+district to see its connections. Click empty water to show the flags again.
+Click the 3D or 2D button to switch views. Menu opens the F2 command list.
+
+During a match, the gold tab shows the current phase. Each numbered badge
+shows troops in one district. Its edge shows who controls it. Gold brackets
+mark your origin. Mint brackets mark possible destinations. Hover over one
+to preview the path before you commit.
+
+Your first turn
+
+In the city browser, press J and then Home for a nine-order London example.
+Press Right to step through it. A gold ring marks the district and an arrow
+shows the route. Read the comment beside each move. End shows the result.
+Press Esc twice to return to the browser. Choose Play match to start your
+own game. The example has its own deal and never changes your saves.
+
+IRIS marks the next suggested district in mint or lights up an action
+in gold. Click the IRIS strip, press G or tap RB to focus it. Confirm
+with Enter or A. Check the deployment amount or dice before confirming.
+A mint arrow points to a suggestion outside the current view.
+
+The next player gets a fitted 3D overview. Press a district to zoom
+back into the city and perform the usual selection or order. Home or
+the left stick button fits the map. Pan or rotate to take control.
+
+Controls and accessibility
+
+F2 opens the command menu. Use arrows and Enter, or click a command.
+In a match, use arrows to move between districts, Page Up and Page Down
+to visit every district in order, and Tab or Shift+Tab to focus a button.
+Enter activates the focused choice. Esc or Ctrl+Z cancels a selection.
+Once an order is issued, the new position and dice are final.
+
+Options includes High contrast, Player numbers, 100/115/130% interface
+scaling, V-Sync, and uncapped, 60 or 30 fps. Scaling adapts to window size.
+Use Options > Rebind shortcut and press a letter. An occupied key swaps
+with the old one. Restore shortcuts resets the 17 letter bindings.
+
+On an XInput controller, Start opens the menu. Use the D-pad to move
+between districts and actions. Hold a direction to repeat. A confirms.
+B leaves a close-up, backs out of a menu or cancels the selection.
+X switches between the map and actions. Y advances a completed phase.
+Hold X and press Left or Right to cycle every district. RB focuses IRIS.
+LB arms a commander power when available. Use Actions for ceasefires.
+Left stick pans, right stick orbits and triggers zoom. Press the left
+stick for the overview or the right for 2D/3D. In menus the left stick
+also navigates. Back saves in a match or resumes from the browser.
+On the city screen LB and RB change city and Y opens commanders.
+During an AI turn either shoulder button changes the playback speed.
+Windows file pickers still use the mouse or keyboard.
+
+Review a match
+
+Use J in the browser. Choose a finished match with Up or Down and Enter.
+Home opens the bundled example. Insert opens a local agent journal (.jsonl).
+In the library a controller uses LB for the example and X for a journal.
+In a replay, Space pauses or plays. Left and Right step by order. Up and
+Down step by turn. Click the timeline or use Page Up and Page Down to jump.
+F cycles the speed. Home rewinds and End jumps to the result. Esc goes back.
+Journal playback leaves extra time to read comments. Private notes stay
+out of the viewer. The original journal file can contain notes and the seed.
+
+Campaign
+
+Press P in the city browser. Start in London. Use the arrows to inspect
+the five cities and C to cycle through each available original commander.
+Enter starts a mission. R resumes the selected city's checkpoint.
+In a mission, P pauses play and shows your objectives. Press Esc to return
+to the match or click Save and return to go back to mission selection.
+Gold markers show permanent medals. Each objective counts once. Win or
+lose, you keep each medal you earned. Unlock Shanghai at 2 medals, New York
+at 3, Paris at 6 and Hamburg at 10. Replay any unlocked city for more.
+
+The campaign keeps a separate checkpoint in each city and a shared medal
+record. Ctrl+S updates the current city's checkpoint. Restarting replaces
+that city's checkpoint after confirmation. The custom quick save is separate.
+
+Custom setup
+
+Players sets the total number of active factions. Under Local players choose
+how many people share the PC. Pass control when prompted and press Enter.
+The remaining seats are computer opponents. Watch AI match automates everyone.
+Press C and choose a local player tab or number. Pick their commander and
+confirm with Enter. Picking an occupied faction offers a swap. Repeat for
+each local player.
+
+For three or more factions choose Starting districts > Manual selection.
+Claim a district marked +, deploy troops and place your commander. The
+automatic buttons can make the current choice for you. For a two-player
+match, try Neutral factions instead. Assign up to three troops to one neutral
+faction per turn or press Enter to skip to your own draft.
+
+With Negotiations enabled, press N to inspect ceasefires. During Fortify
+choose an opponent, a duration and a pledge. Up and Down select the opponent,
+Left and Right change the duration, and 1-3 set the pledge. Enter sends it.
+Esc cancels. The recipient earns the stars if the agreement holds. If either
+side attacks earlier, the other side collects the stars.
+
+Victory > Last faction standing replaces the town hall target. The optional
+PC ceasefire card ends play after round 10, 15 or 20. Districts decide the
+winner, then troop count. An exact tie is a shared victory.
+
+Commander and difficulty
+
+Press C or click the portrait to compare all ten commanders. Use the arrows
+or click another portrait. Enter confirms the choice. Esc keeps the old choice.
+Switch between Leaders and Field team with Left, Right or Tab.
+The personnel file shows the selected commander's faction and ability.
+In the fitted 3D view, the city turns slowly while the picker is open.
+
+Setup > AI difficulty changes how far ahead opponents plan. Normal preserves
+the previous AI. Easy favors immediate gains. Hard considers a follow-up
+capture. Expert can plan two more captures. Choose the Defensive, Balanced,
+Aggressive or Mixed personality setting separately under Opponent presets.
+
+Inspect the 3D city
+
+Choose London and use View > Open Map Studio layout to open London-layout.json.
+Press Tab or Shift+Tab to cycle between the town hall and broadcast tower.
+Try H at the tower for a recorded explanation. On any map you can use View >
+Preview four structures. Preview placements only affect the appearance of a
+matching facility when built in that district. Layouts last for this session.
+
+Wheel or +/- zooms. Right-drag to orbit and middle-drag to pan. Z focuses
+a district. Home fits the city. T looks down and V switches 3D and 2D.
+F11 or Alt+Enter toggles borderless fullscreen on the current monitor.
+The Anti-aliasing menu offers up to 8x MSAA on supported devices.
+
+Point at a district and press D to preview the original dropship landing.
+Press D again to stop. The first deployment of a human turn in 3D and
+the mayor's airlift also trigger a landing when cinematics are on.
+
+Use Y to preview the satellite relay. Its original motion also plays when a
+human arms Brin's ability in 3D with cinematics on. This trigger is a PC
+adaptation. U previews Chen's flyover. Presentation > Commander scenes
+also includes Weller, Brook and Brin. Repeat a shortcut or press Esc to
+stop a preview. Changing the camera yourself keeps your new framing.
+
+Press L to compare lighting on and off in 3D. The Lighting menu controls
+DXR global illumination, ambient occlusion, water reflections and bloom
+with color grading. Try Dusk and lit windows for a night view. Zoom towards
+the Thames in London and right-drag down to see the buildings in the water.
+
+Press F2 and choose Lighting > Graphics presets.
+  Performance keeps shadows simple for faster play.
+  Quality adds explosion lighting and, on supported hardware,
+  ray-traced soft shadows. Try Quality first at 2560 x 1440.
+  Cinematic adds wet street reflections and higher lighting detail.
+
+Under Lighting you can change DXR soft shadows, Explosion lighting,
+Wet street reflections and Cinematic lighting detail independently.
+Try wet streets in clear weather or combine them with rain. Choose
+Options > 60 fps limit to cap the frame rate. If play feels uneven,
+check your V-Sync and frame limit settings under Options.
+
+Lighting > Weather adds moving water, light rain or heavy rain.
+Clear skies and still water are the default.
+Presentation > Reduced motion freezes weather, tower and
+menu motion and skips automatic commander, landing, dice and movement
+effects. You can still preview scenes. Cinematics have their own switch.
+
+DXR starts enabled on compatible NVIDIA adapters. Indirect light is cached
+when a city or layout changes. If DXR is unavailable, ambient occlusion uses
+the building footprints. To start without DXR run RiskConsole.exe --no-dxr.
+
+Play a match
+
+Click your districts to deploy troops. Attack from a friendly stack into a
+highlighted neighbor. During Fortify you can move troops between friendly
+districts. Complete a borough to choose a town hall site. Capture the target
+number of town halls or take the whole city to win.
+
+Before attacking, hover a highlighted district to see capture probability
+and expected losses for the chosen dice and attack mode. Check the label
+for One roll or Auto-attack. Very large stacks show the first roll only.
+
+Enter advances a phase. Esc cancels a selection or skips a cinematic.
+I explains your commander and A arms an ability. Use Match > AI playback
+speed to choose 1x, 2x, 4x, 8x or Instant. F or Space switches between the
+faster setting and normal speed during the current AI run. Press R for a recap.
+
+In custom matches Ctrl+S makes a quick save. Ctrl+O resumes it from the browser.
+Ctrl+Shift+S saves a named copy. Ctrl+Shift+O opens one from the browser.
+The game keeps three automatic saves at human turn starts. Use Match >
+Resume latest autosave for recovery. You can turn autosaving off in Match.
+Existing v1 and v2 saves retain their difficulty. Campaign and extended
+custom rules use v3. Keep a named copy before changing builds.
+
+Use Presentation to set music, effects and voice volume independently.
+In 3D, deployment, battle and airlift sounds follow the camera. Stereo
+outputs pan left and right. Off-screen districts sound quieter.
+You can also change voice language and switch on English captions.
+H explains your current phase or the facility under the pointer. The captions
+also work with Voice language set to Off. Settings and the default saves
+are in %LOCALAPPDATA%\RiskConsole.
+
+The separate Map Kit includes the offline Map Studio editor, six city maps,
+four structures, alignment data and a guide. Use Save layout in the editor to
+load placements in the game. Export GLB creates a scene for Blender.
+
+Commander scenes
+
+Select a district and open Menu (F2), then Presentation and Commander
+scenes. Choose DomCommander for the nuclear explosion or Brin for the
+full orbital sequence. Esc ends the preview and restores your view.
+Reduced motion suppresses automatic scenes during play.
+
+Player setup and trading
+
+In Player setup, use + or - for the seat count. Click a role to
+change the local lineup. Choose a human seat to edit its commander.
+Space applies the lineup. Esc discards the pending changes.
+During Draft, open Star trading for troops, facilities or a rehire.
+
+Street battles
+
+Use F2, then Presentation and Street battle in the city browser for a
+5 vs 3 demonstration. Press Esc to exit. In a 3D game, zoom with the
+wheel or point at a district and press Z to see its garrison.
+F3 toggles automatic battle tracking. Esc or B leaves a close-up.
+Each troop has one soldier. Vehicles serve as support. When five or
+more troops attack on foot, one soldier charges. Each loss leaves
+one mark. A damaging six slows the fall animation. The effects
+leave the dice and orders unchanged. Reduced motion skips the action.

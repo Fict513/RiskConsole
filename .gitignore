@@ -1,0 +1,9 @@
+/build/
+*.obj
+*.pdb
+*.exe
+*.zip
+*.pyc
+__pycache__/
+.vs/
+/reports/*.jsonl

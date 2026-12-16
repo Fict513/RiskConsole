@@ -1,0 +1,9 @@
+{
+  "city": "London",
+  "seats": 2,
+  "commander": 9,
+  "halls": 2,
+  "connected_fortify": true,
+  "difficulty": 1,
+  "seed": 8308
+}

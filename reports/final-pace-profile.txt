@@ -1,0 +1,26 @@
+NVIDIA GeForce RTX 4060 Ti | 2560x1440 | 150% | hidden window | V-Sync off
+London seed 77 | three seats | Charing Cross 5 vs Buckingham Palace 3 | critical hit, one casualty on each side. All presets replay the same accepted order.
+Timings in ms, p50/p95/p99. Wall includes layout, scene, HUD and fence. Present includes the swap chain. Offscreen skips only Present. Capped uses the 60 Hz game limiter and includes its wait.
+Submission is CPU wall time during Graphics::frame through command submission. GPU timestamps include queue gaps. Intervals overlap. FPS = frame count / elapsed time. Results exclude 12 warmup frames, file writes and readbacks.
+Weather changed 1374627 pixels with no new rays. Cache vs fresh 17 changed pixels, fresh vs fresh 32 out of 3686400.
+Real-time measurements include auto-zoom from the overview, tracking, actual scene waits and animation updates, four warm-up frames per battle. Render includes Present and any outstanding prior frame wait. Intervals measure the live animation clock. Each battle includes final GPU completion. Per-frame timestamp readback is off during live play.
+Cinematic real-time clear close-up, V-Sync off, scene clock, 5 battles | 735 frames in 12255.72 ms | 59.97 FPS | intervals 16.67/17.01/17.26 ms | peak 19.16 ms | >20 ms 0 | >25 ms 0 | render 1.92/3.87/4.38 ms | high resolution timer returned to idle.
+  Interval 294 (19.16 ms) | reuse 0.00 scene 0.07 HUD 1.28 Present 0.19 deadline miss 0.45 animate 0.01 drain 2.29 sidebar 154
+Cinematic real-time clear close-up, V-Sync on, scene clock, 5 battles | 735 frames in 12251.60 ms | 59.99 FPS | intervals 16.66/17.04/17.13 ms | peak 17.25 ms | >20 ms 0 | >25 ms 0 | render 1.69/2.41/3.10 ms | high resolution timer returned to idle.
+  Interval 237 (17.25 ms) | reuse 0.00 scene 0.67 HUD 1.62 Present 0.27 deadline miss 0.50 animate 0.21 drain 0.00 sidebar 539
+Cinematic real-time clear close-up, V-Sync off, 60 fps limit, 5 battles | 735 frames in 12251.60 ms | 59.99 FPS | intervals 16.67/17.00/17.10 ms | peak 17.14 ms | >20 ms 0 | >25 ms 0 | render 1.72/2.32/2.98 ms | high resolution timer returned to idle.
+  Interval 148 (17.14 ms) | reuse 0.00 scene 0.06 HUD 1.64 Present 0.14 deadline miss 0.46 animate 0.01 drain 0.00 sidebar 366
+Cinematic real-time heavy rain close-up, V-Sync off, scene clock, 5 battles | 735 frames in 12253.27 ms | 59.98 FPS | intervals 16.67/17.03/17.17 ms | peak 21.42 ms | >20 ms 5 | >25 ms 0 | render 1.72/2.28/2.54 ms | high resolution timer returned to idle.
+  Interval 42 (20.72 ms) | reuse 0.00 scene 0.44 HUD 1.03 Present 0.15 deadline miss 4.57 animate 0.01 drain 0.00 sidebar 174
+  Interval 132 (20.66 ms) | reuse 0.00 scene 0.53 HUD 0.98 Present 0.18 deadline miss 4.17 animate 0.01 drain 0.00 sidebar 219
+  Interval 138 (20.96 ms) | reuse 0.00 scene 0.41 HUD 1.13 Present 0.16 deadline miss 4.36 animate 0.01 drain 0.00 sidebar 222
+  Interval 144 (21.01 ms) | reuse 0.00 scene 0.36 HUD 0.97 Present 0.18 deadline miss 4.69 animate 0.01 drain 0.00 sidebar 225
+  Interval 725 (21.42 ms) | reuse 0.00 scene 0.31 HUD 1.10 Present 0.17 deadline miss 4.98 animate 0.01 drain 0.00 sidebar 11
+Cinematic real-time heavy rain close-up, V-Sync on, scene clock, 5 battles | 735 frames in 12252.16 ms | 59.99 FPS | intervals 16.67/17.00/17.10 ms | peak 17.19 ms | >20 ms 0 | >25 ms 0 | render 1.72/2.28/2.52 ms | high resolution timer returned to idle.
+  Interval 589 (17.19 ms) | reuse 0.00 scene 0.43 HUD 1.68 Present 0.16 deadline miss 0.52 animate 0.01 drain 0.00 sidebar 353
+Cinematic real-time heavy rain close-up, V-Sync off, 60 fps limit, 5 battles | 735 frames in 12254.03 ms | 59.98 FPS | intervals 16.66/17.12/17.24 ms | peak 21.61 ms | >20 ms 4 | >25 ms 0 | render 1.63/2.13/2.39 ms | high resolution timer returned to idle.
+  Interval 41 (20.28 ms) | reuse 0.00 scene 0.47 HUD 0.84 Present 0.15 deadline miss 3.79 animate 0.01 drain 0.00 sidebar 455
+  Interval 119 (21.61 ms) | reuse 0.00 scene 0.47 HUD 0.96 Present 0.17 deadline miss 5.13 animate 0.01 drain 0.00 sidebar 494
+  Interval 467 (21.26 ms) | reuse 0.00 scene 0.45 HUD 0.85 Present 0.14 deadline miss 4.76 animate 0.01 drain 0.00 sidebar 153
+  Interval 527 (20.80 ms) | reuse 0.00 scene 0.48 HUD 1.01 Present 0.15 deadline miss 4.83 animate 0.01 drain 0.00 sidebar 183
+Lighting checks passed. Playback kept the same match fingerprint and static light cache.

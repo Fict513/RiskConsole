@@ -1,0 +1,48 @@
+#ifndef RISKCONSOLE_VERSION_H
+#define RISKCONSOLE_VERSION_H
+
+#ifdef RISK_FOCUS
+#define RISK_VERSION_NUMBERS 1,5,0,0
+#define RISK_FILE_VERSION "1.5.0.0\0"
+#define RISK_PRODUCT_VERSION "1.5\0"
+#define RISK_VERSION_FLAGS 0
+#define RISK_WINDOW_TITLE L"Risk Urban Assault 1.5  |  "
+#elif defined(RISK_PACE)
+#define RISK_VERSION_NUMBERS 1,4,0,0
+#define RISK_FILE_VERSION "1.4.0.0\0"
+#define RISK_PRODUCT_VERSION "1.4\0"
+#define RISK_VERSION_FLAGS 0
+#define RISK_WINDOW_TITLE L"Risk Urban Assault 1.4  |  "
+#elif defined(RISK_LIGHT)
+#define RISK_VERSION_NUMBERS 1,3,0,0
+#define RISK_FILE_VERSION "1.3.0.0\0"
+#define RISK_PRODUCT_VERSION "1.3\0"
+#define RISK_VERSION_FLAGS 0
+#define RISK_WINDOW_TITLE L"Risk Urban Assault 1.3  |  "
+#elif defined(RISK_FIELD)
+#define RISK_VERSION_NUMBERS 1,2,0,0
+#define RISK_FILE_VERSION "1.2.0.0\0"
+#define RISK_PRODUCT_VERSION "1.2\0"
+#define RISK_VERSION_FLAGS 0
+#define RISK_WINDOW_TITLE L"Risk Urban Assault 1.2  |  "
+#elif defined(RISK_COMMANDER)
+#define RISK_VERSION_NUMBERS 1,1,0,0
+#define RISK_FILE_VERSION "1.1.0.0\0"
+#define RISK_PRODUCT_VERSION "1.1\0"
+#define RISK_VERSION_FLAGS 0
+#define RISK_WINDOW_TITLE L"Risk Urban Assault 1.1  |  "
+#elif defined(RISK_RELEASE)
+#define RISK_VERSION_NUMBERS 1,0,0,0
+#define RISK_FILE_VERSION "1.0.0.0\0"
+#define RISK_PRODUCT_VERSION "1.0\0"
+#define RISK_VERSION_FLAGS 0
+#define RISK_WINDOW_TITLE L"Risk Urban Assault 1.0  |  "
+#else
+#define RISK_VERSION_NUMBERS 0,99,0,0
+#define RISK_FILE_VERSION "0.99.0.0\0"
+#define RISK_PRODUCT_VERSION "0.99 RC\0"
+#define RISK_VERSION_FLAGS VS_FF_PRERELEASE
+#define RISK_WINDOW_TITLE L"Risk Urban Assault 0.99 RC  |  "
+#endif
+
+#endif

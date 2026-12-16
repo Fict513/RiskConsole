@@ -1,0 +1,23 @@
+6 maps, 213 unique city-local district IDs and 382 bidirectional legal links. Every site is reachable without ghost links.
+26 rule rejections left the complete state and order log unchanged. Preview and submit matched.
+35 paired seat views, action lists and hashes and 70 paired previews were byte-identical with different private dice. All ten commanders and four AI levels passed.
+20 independent random-legal streams x 1000 orders, 41 completed episodes. 12245 exact previews, 7755 distribution previews, 1520 native decisions checked.
+deploy 3291
+trade 158
+recruit 34
+roll 6513
+arm_power 463
+move 1124
+end_phase 4283
+place_hall 109
+council_funds 29
+outlaw 79
+build 1016
+fire 1242
+airlift 100
+occupy 124
+claim 856
+add_neutral 429
+offer 60
+place_commander 90
+All 20000 events and all final fingerprints matched after JSON order round trips. No stuck state.

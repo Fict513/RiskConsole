@@ -1,0 +1,7 @@
+21 malformed, unauthorized or illegal requests rejected without changing the first view.
+Unicode notes and reasons, private fields, exact preview, stale tick, paging, restart, damaged journals and overwrite protection passed.
+Explicit session limits stopped automatic play and opponent startup exactly at the budget. Partial completion was reported and replayed.
+Changed seeds and private notes detected. No runtime files in the client working directory.
+Ten paired complete native sessions, 3730 orders per pass. Five controlled seats, all six maps and five campaigns. Every journal matched byte for byte after extra previews.
+Nine order London agent example reached victory. Every reason recorded. Journal SHA-256 2fd9fc7ab869e0626ed16356a0ef2438dafe0a873a9842ad01d7a05f16c21e96
+The bundled example reproduced every event and comment without including private notes.

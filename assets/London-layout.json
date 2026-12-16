@@ -1,0 +1,15 @@
+{
+  "city": "London",
+  "placements": [
+    {
+      "district": "KC_PADDINGTON",
+      "structure": "TownHall",
+      "yaw": 12
+    },
+    {
+      "district": "CA_BLOOMSBURY",
+      "structure": "BroadcastTower",
+      "yaw": -20
+    }
+  ]
+}
