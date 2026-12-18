@@ -39,7 +39,18 @@ The source archive contains the C++ game, shaders, campaign data, embedded artwo
 
 To create a portable ZIP after building and adding the game data, run `python -B tools\package_build.py --focus`. For offline automation, see the [local seat protocol](SEAT_PROTOCOL.md).
 
+Anika Vale's commander dossier plays her selection gesture once, then a subtle
+idle loop. **F2 → Presentation → Reduced motion** restores the still portrait.
+The supplied clips are included in the source and copied by `build.cmd` into
+`build\commanders\vale`; keep this subfolder when assembling a portable game.
+The full gesture loop is also bundled as an optional asset.
+
 ## Verification
+
+Run `.\build\RiskConsole-1.5.exe --no-dxr --portrait-check build\portrait-check.txt build\vale-selection.bmp`
+to check selection-to-idle playback, frame order, loop seams, pause/resume,
+missing or corrupt media, roster lifecycle and Reduced Motion. This uses an
+isolated settings file and captures the picker at compact and desktop sizes.
 
 The [portable release checks](reports/portable-check.txt) cover simulations, local seats and rendering with and without ray tracing. [Frame timings](reports/final-pace-profile.txt) cover 30 Cinematic battles at 2560 × 1440 on a GeForce RTX 4060 Ti. Controller checks used simulated XInput.
 

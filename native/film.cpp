@@ -249,7 +249,7 @@ bool Film::frame(unsigned number) {
 }
 void Film::draw(ID2D1DeviceContext* ctx, D2D1_RECT_F area) {
     if (!loaded() || decoded<0) return;
-    if (dirty && width<=640 && height<=640) imageIndex=(imageIndex+1)%bitmaps.size();
+    if (dirty && sidebarActive) imageIndex=(imageIndex+1)%bitmaps.size();
     auto& bitmap=bitmaps[imageIndex];
     if (!bitmap) {
         auto properties=D2D1::BitmapProperties1(D2D1_BITMAP_OPTIONS_NONE,

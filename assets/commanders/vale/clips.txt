@@ -1,0 +1,3 @@
+selection 128 24 1 -
+idle 120 24 1 -
+full 288 24 1 -

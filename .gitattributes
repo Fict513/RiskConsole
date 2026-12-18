@@ -1,5 +1,7 @@
 * text=auto
-*.cmd text eol=crlf
+# Keep the batch scripts' checked-in CRLF bytes intact.
+*.cmd -text whitespace=cr-at-eol
 *.png binary
+*.mp4 binary
 assets/*.jsonl -text
 assets/*.txt -text

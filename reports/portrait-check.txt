@@ -1,0 +1,3 @@
+Selection: all 128 frames once; idle: all 120 frames and wrap. Pause/resume, same-row selection and rapid re-entry passed.
+All three supplied clips decoded. Absent catalog, missing clip, corrupt selection and corrupt idle retained the fallback without a retry loop.
+Rendered selection and idle; menu visibility, commander changes, Reduced Motion, cancel, setup and confirm passed. Captured compact and desktop layouts.

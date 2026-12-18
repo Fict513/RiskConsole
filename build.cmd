@@ -4,6 +4,11 @@ pushd "%~dp0" || exit /b 1
 if not exist "build" mkdir "build"
 copy /y "assets\London-example.jsonl" "build\London-example.jsonl" >nul
 if errorlevel 1 goto fail
+if not exist "build\commanders\vale\clips" mkdir "build\commanders\vale\clips"
+copy /y "assets\commanders\vale\clips.txt" "build\commanders\vale\clips.txt" >nul
+if errorlevel 1 goto fail
+copy /y "assets\commanders\vale\clips\*.mp4" "build\commanders\vale\clips\" >nul
+if errorlevel 1 goto fail
 set "gameExe=RiskConsole-1.5"
 set "edition=/DRISK_FOCUS"
 set "riskVsDir="

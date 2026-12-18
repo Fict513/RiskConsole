@@ -182,6 +182,9 @@ def runtime_files(root, build):
                 files.append(root / "boards/art" / f"{city['art']}-{layer}.dds")
     files.extend(root / "boards/art" / (leader + ".png") for leader in ("Brin", "Chen", "Ross", "Brook", "Weller"))
     files.extend(root / "commanders" / (leader + ".png") for leader in ("vale", "rojas", "venn", "okoro", "kade"))
+    portrait = root / "commanders/vale"
+    files.append(portrait / "clips.txt")
+    files.extend(portrait / "clips" / (name + ".mp4") for name in ("selection", "idle", "full"))
     media = root / "media"
     files.extend(media / item for item in ("sound.pcm", "sound.txt", "captions.tsv", "clips.txt", "dice.bin"))
     files.extend(media/item for item in ("score.pcm","score.txt"))

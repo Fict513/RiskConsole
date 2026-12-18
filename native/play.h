@@ -4,6 +4,7 @@
 #include <commdlg.h>
 #include "graphics.h"
 #include "film.h"
+#include "portrait_motion.h"
 #include "field_ui.h"
 #include "sound.h"
 #include <deque>
@@ -42,10 +43,12 @@ public:
     void tick();
     void animate();
     field::PaintCache paint;
-    void beginFrame(IDWriteFactory* write) {feedDrawn=false;paint.factory=write;}
+    void beginFrame(IDWriteFactory* write) {feedDrawn=false;portraitDrawn=false;paint.factory=write;}
     void finishFrame(bool visible);
     bool animationRunning() const {return motionScheduled;}
     int filmFrame() const {return film.currentFrame();}
+    int portraitFrame() const {return valeMotion.currentFrame();}
+    bool portraitIdling() const {return valeMotion.isIdle();}
     void scoreTick();
     void pollAudio();
     void startLanding(int district,CityFrame::Actor type=CityFrame::Dropship);
@@ -240,6 +243,12 @@ private:
     std::filesystem::path settings;
     SoundBank sound;
     Film film;
+    PortraitMotion valeMotion;
+    bool portraitDrawn=false;
+    void syncPortrait() {
+        valeMotion.select(picking() && !setupPage && rosterChoice==5 && !reducedMotion &&
+                          !overlay() && !library && !showing,FieldPlayback::nowMs());
+    }
     HMENU mediaMenu{},voicesMenu{};
     std::array<HMENU,3> mixMenus{};
     UINT menuVisits=0;
