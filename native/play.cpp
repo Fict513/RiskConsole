@@ -193,7 +193,8 @@ void Play::menuChecks() {
     auto top = GetMenu(window);
     if (top) {
         EnableMenuItem(top, 0, MF_BYPOSITION | (game || library || campaignPage ? MF_GRAYED : MF_ENABLED));
-        EnableMenuItem(top, 2, MF_BYPOSITION | (game || library || campaignPage ? MF_GRAYED : MF_ENABLED));
+        // The picker stages its own setup. Do not edit live settings underneath it.
+        EnableMenuItem(top, 2, MF_BYPOSITION | (game || library || campaignPage || picking() ? MF_GRAYED : MF_ENABLED));
     }
 }
 bool Play::aiTurn() const { return !tape && game && game->winner < 0 && !game->players[game->current].human; }
