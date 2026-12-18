@@ -33,7 +33,7 @@ def edition_args(parser):
 
 def edition(args):
     if getattr(args, "focus", False):
-        return Edition("RiskConsole-1.5.exe", "RiskConsole-1.5-Windows-x64.zip", "1.5")
+        return Edition("RiskConsole-1.6-rc1.exe", "RiskConsole-1.6-rc1-Windows-x64.zip", "1.6-rc1")
     if getattr(args, "pace", False):
         return Edition("RiskConsole-1.4.exe", "RiskConsole-1.4-Windows-x64.zip", "1.4")
     if getattr(args, "light", False):
@@ -68,8 +68,15 @@ def check_stamp(path, label):
     prerelease = bool(fixed[7] & 2)
     stamp = ctypes.wstring_at(field(r"\StringFileInfo\040904b0\ProductVersion"))
     file_version = ctypes.wstring_at(field(r"\StringFileInfo\040904b0\FileVersion"))
-    expected = label.split()[0] + ".0.0"
-    if stamp != label or prerelease != label.endswith(" RC") or file_version != expected:
+    base = label.split()[0].split("-")[0]
+    expected = base + ".0.0"
+    major, minor = map(int, base.split("."))
+    expected_numbers = (major << 16 | minor, 0)
+    file_numbers = (fixed[2], fixed[3])
+    product_numbers = (fixed[4], fixed[5])
+    expected_prerelease = label.endswith(" RC") or "-rc" in label
+    if (stamp != label or prerelease != expected_prerelease or file_version != expected
+            or file_numbers != expected_numbers or product_numbers != expected_numbers):
         raise ValueError(f"Unexpected build {stamp} ({file_version}, prerelease {prerelease}) in {path}")
 
 
@@ -79,13 +86,13 @@ def guide(label):
     if not header.startswith(prefix) or header[len(prefix):].strip() not in (b"1.0", b"0.99 RC"):
         raise ValueError("Check the quick-start edition header")
     newline = b"\r\n" if header.endswith(b"\r") else b"\n"
-    if label in ("1.1", "1.2", "1.3", "1.4", "1.5"):
+    if label in ("1.1", "1.2", "1.3", "1.4", "1.6-rc1"):
         rest += newline.join((b"", b"Commander scenes", b"",
                               b"Select a district and open Menu (F2), then Presentation and Commander",
                               b"scenes. Choose DomCommander for the nuclear explosion or Brin for the",
                               b"full orbital sequence. Esc ends the preview and restores your view.",
                               b"Reduced motion suppresses automatic scenes during play.", b""))
-    if label in ("1.2", "1.3", "1.4", "1.5"):
+    if label in ("1.2", "1.3", "1.4", "1.6-rc1"):
         rest = rest.replace(b"Faction leaders occupy the top row and field commanders the bottom row.",
                             b"Switch between Leaders and Field team with Left, Right or Tab.")
         rest += newline.join((b"", b"Player setup and trading", b"",
@@ -95,7 +102,7 @@ def guide(label):
                               b"During Draft, open Star trading for troops, facilities or a rehire.",
                               b"", b"Street battles", b"",
                               b"Use F2, then Presentation and Street battle in the city browser for a",
-                              (b"5 vs 3" if label in ("1.4","1.5") else b"50 vs 30") +
+                              (b"5 vs 3" if label in ("1.4","1.6-rc1") else b"50 vs 30") +
                               b" demonstration. Press Esc to exit. In a 3D game, zoom with the",
                               b"wheel or point at a district and press Z to see its garrison.",
                               b"F3 toggles the close-up camera for your attacks. Esc exits a close-up.",
@@ -103,12 +110,12 @@ def guide(label):
                                   b"Each troop has one soldier. Vehicles serve as support. When five or",
                                   b"more troops attack on foot, one soldier charges. Each loss leaves",
                                   b"one mark. A damaging six slows the fall animation. The effects",
-                              ) if label in ("1.4","1.5") else (
+                              ) if label in ("1.4","1.6-rc1") else (
                                   b"Each troop has ten figures. When a stack of five or more attacks, ten",
                                   b"figures charge. A damaging six slows the fall animation. The effects",
                               )),
                               b"leave the dice and orders unchanged. Reduced motion skips the action.", b""))
-    if label in ("1.3", "1.4", "1.5"):
+    if label in ("1.3", "1.4", "1.6-rc1"):
         start = rest.index(b"Lighting > Graphics presets")
         end = rest.index(b"Presentation > Reduced motion", start)
         presets = newline.join((
@@ -127,11 +134,11 @@ def guide(label):
             b"Lighting > Weather adds moving water, light rain or heavy rain.",
             b"Clear skies and still water are the default.",
             b""))
-        if label in ("1.4","1.5"):
+        if label in ("1.4","1.6-rc1"):
             presets=presets.replace(b"try Performance or lower the Anti-aliasing setting.",
                                     b"check your V-Sync and frame limit settings under Options.")
         rest = rest[:start] + presets + rest[end:]
-    if label=="1.5":
+    if label=="1.6-rc1":
         start=rest.index(b"On your turn, click IRIS advice")
         end=rest.index(b"Controls and accessibility",start)
         rest=rest[:start]+newline.join((

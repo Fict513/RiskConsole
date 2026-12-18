@@ -1,4 +1,4 @@
-RISK URBAN ASSAULT  |  Windows x64  |  1.5
+RISK URBAN ASSAULT  |  Windows x64  |  1.6-rc1
 
 Extract the whole ZIP and open RiskConsole.exe. Keep boards, cities, commanders
 and media in the same folder as the game. Select a city and use Setup to choose

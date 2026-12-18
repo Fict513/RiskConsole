@@ -191,7 +191,7 @@ def run_checks(exe, example):
 
 if __name__=="__main__":
     cli=argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("--game",type=Path,default=Path("build/RiskConsole-1.5.exe"))
+    cli.add_argument("--game",type=Path,default=Path("build/RiskConsole-1.6-rc1.exe"))
     cli.add_argument("--report",type=Path,default=Path("reports/seat-wire.txt"))
     opts=cli.parse_args()
     report=run_checks(opts.game.resolve(),Path("assets/London-example.jsonl"))

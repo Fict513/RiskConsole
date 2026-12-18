@@ -9,8 +9,8 @@ For a quick visual introduction, open the game, press **J**, then **Home**. Use 
 From the project folder in PowerShell, choose a new journal filename. The example client uses only the Python standard library. It follows the built-in advisor and prints confirmed outcomes. This produces its own match. The annotated example was played separately.
 
 ```powershell
-python -B tools\play_seat.py --game build\RiskConsole-1.5.exe --config tools\seat-example.json --journal reports\my-first-game.jsonl
-& .\build\RiskConsole-1.5.exe --seat-replay reports\my-first-game.jsonl | Out-String
+python -B tools\play_seat.py --game build\RiskConsole-1.6-rc1.exe --config tools\seat-example.json --journal reports\my-first-game.jsonl
+& .\build\RiskConsole-1.6-rc1.exe --seat-replay reports\my-first-game.jsonl | Out-String
 ```
 
 The candidate, local release and extracted portable game support the same commands. Substitute the path to the desired executable.

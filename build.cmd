@@ -9,7 +9,7 @@ copy /y "assets\commanders\vale\clips.txt" "build\commanders\vale\clips.txt" >nu
 if errorlevel 1 goto fail
 copy /y "assets\commanders\vale\clips\*.mp4" "build\commanders\vale\clips\" >nul
 if errorlevel 1 goto fail
-set "gameExe=RiskConsole-1.5"
+set "gameExe=RiskConsole-1.6-rc1"
 set "edition=/DRISK_FOCUS"
 set "riskVsDir="
 for /f "usebackq delims=" %%V in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "riskVsDir=%%V"

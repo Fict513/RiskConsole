@@ -1,0 +1,24 @@
+F2 lighting menu and Cinematic preset passed in clear weather.
+DomCommander flash, cloud, drift, fade, fractional seek, frame 45, switching, cancel and lighting passed.
+Street battle preview, 8 people, opposing fire, one runner, four-troop cutoff, 3 falls and decals, cancel and light cache passed.
+Header, ten portraits, both commander lists, five seats, staged local edits, controller confirmation and cancellation passed at 820x550 and 1920x1080.
+Verified window title: Risk Urban Assault 1.6-rc1  |  London.
+Menu, shortcut assignment, swap, persistence, reset, V-Sync, 30/60/unlimited, high contrast, interface scaling and ownership numbers passed.
+IRIS recommended a legal deployment with captions and voices off. Board and dice were unchanged.
+Three equal full turns, local handoffs and save/resume through mouse and menu, keyboard and synthetic XInput dispatch. Named chooser configuration, cancel, Unicode save/open passed with injected file choices.
+3D turn overview, 2D to city district zoom, controller hints, D-pad hold, RB preview, X toggle, B back, A confirm and legal target guidance passed.
+IRIS brought a distant suggestion into view. Enter deployed to that district after sidebar navigation.
+IRIS matched all three deployment settings without placing troops or rolling dice.
+Live attack and capture, automatic camera, skip, occupation transfer and decals passed with identical match state.
+Order guidance, rejected clicks, facility and hall targets passed. Twelve redraws reused both forecasts, changed dice refreshed both, and a covered feed paused its timer and retained frame 7.
+AI stayed paused when a briefing ended inside the simulated save picker and resumed on dismissal.
+Bundled nine-order London example opened in history, reached the second hall and left live data untouched.
+Automatic history, damaged entry rejection, campaign and custom playback, pause, speed, step, turn, scrub, restart and file isolation passed. No save, checkpoint, medal or archive timestamps or bytes changed.
+Agent journal rejected an invalid file, displayed a recorded reason, reached the exact result and left profile, history and source journal untouched.
+XInput devices present at test time: 0. Button dispatch uses synthetic input.
+Compact and standard exchange controls, paging, disabled prices, high contrast, cancellation and single purchase passed.
+820x550 at 100% scaling passed all six maps in 2D, 3D, orbit and focus.
+1920x1080 at 100% scaling passed all six maps in 2D, 3D, orbit and focus.
+2560x1440 at 150% scaling passed all six maps in 2D, 3D, orbit and focus.
+3840x2160 at 200% scaling passed all six maps in 2D, 3D, orbit and focus.
+2580 marker picks and 2556 keyboard or controller district visits passed.

@@ -1,0 +1,5 @@
+Selection: all 128 frames once; idle: all 120 frames and wrap. Pause/resume, same-row selection and rapid re-entry passed.
+All three supplied clips decoded. Absent catalog, missing clip, corrupt selection and corrupt idle retained the fallback without a retry loop.
+Actual WM_KEYDOWN F2 opened the picker menu; selection and idle stayed paused through navigation and WM_TIMER events. F2/Esc and synthetic controller Start/B resumed at the next frame without restarting or changing the lineup.
+Reduced Motion selected through the actual Presentation menu; staged player edits survived menu open/close and settings changes. Live Setup menu is disabled while picking and restored on exit.
+Rendered selection and idle; commander changes, cancel, setup and confirm passed. Captured paused-menu, compact and desktop layouts.
