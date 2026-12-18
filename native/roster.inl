@@ -295,9 +295,12 @@ void Play::drawRoster(ID2D1DeviceContext* ctx,ID2D1SolidColorBrush* brush,IDWrit
     ui.label(field::upper(person.name),heading,{521,216,837,241},mint);
     const bool showVale=rosterChoice==5;
     ui.label(profiles[rosterChoice],body,{509,252,showVale?795.f:833.f,385},paper);
-    if (showVale)
-        ctx->DrawBitmap(valePortrait(ctx),{814,192,1040,531},1,D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC);
-    else
+    if (showVale) {
+        syncPortrait();
+        portraitDrawn=true;
+        if (!valeMotion.draw(ctx,{814,192,1040,531}))
+            ctx->DrawBitmap(valePortrait(ctx),{814,192,1040,531},1,D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC);
+    } else
         ctx->DrawBitmap(portrait(ctx,faction,alt),{844,192,1040,388},1,D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC);
     ui.fill({497,390,788,420},mint,contrast?1.f:.8f);
     ui.label(field::upper(alt?person.recruitAbility:person.leaderAbility),heading,{505,395,783,420},dark);

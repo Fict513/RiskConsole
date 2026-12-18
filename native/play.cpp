@@ -14,7 +14,7 @@ static constexpr const wchar_t* speeds[]={L"1×",L"2×",L"4×",L"8×",L"Instant"
 Play::Play(HWND w, GameRules r, std::filesystem::path assets, std::filesystem::path saveSlot,
            const std::filesystem::path& ini, bool testing)
     : window(w), rules(r), art(std::move(assets)), slot(std::move(saveSlot)),settings(ini),
-      sound(art.parent_path()/L"media",testing),film(art.parent_path()/L"media") {
+      sound(art.parent_path()/L"media",testing),film(art.parent_path()/L"media"),valeMotion(art/L"vale") {
     options.seed=0;
     medals=loadProgress(slot);
     options.difficulty=int(GetPrivateProfileIntW(L"Match",L"Difficulty",1,settings.c_str()));
@@ -193,7 +193,8 @@ void Play::menuChecks() {
     auto top = GetMenu(window);
     if (top) {
         EnableMenuItem(top, 0, MF_BYPOSITION | (game || library || campaignPage ? MF_GRAYED : MF_ENABLED));
-        EnableMenuItem(top, 2, MF_BYPOSITION | (game || library || campaignPage ? MF_GRAYED : MF_ENABLED));
+        // The picker stages its own setup. Do not edit live settings underneath it.
+        EnableMenuItem(top, 2, MF_BYPOSITION | (game || library || campaignPage || picking() ? MF_GRAYED : MF_ENABLED));
     }
 }
 bool Play::aiTurn() const { return !tape && game && game->winner < 0 && !game->players[game->current].human; }
@@ -313,6 +314,8 @@ bool Play::confirmLeave() {
     return choice==IDNO || (choice==IDYES && save());
 }
 void Play::refresh() {
+    syncPortrait();
+    scheduleMotion();
     if (!game) {guidanceCache={};turnOverview=false;}
     bool cpu=aiTurn();
     if (cpu && !inAiRun) {
@@ -746,12 +749,14 @@ void Play::sampleLanding(CityFrame& frame) {
 }
 void Play::scheduleMotion() {
     const bool needed=!IsIconic(window) && (motionDuration || diceStart || landingSite>=0 || fieldBattle.action.active() ||
-        (film.loaded() && (showing || (!feed.empty() && !feedPausedAt))));
+        valeMotion.running() || (film.loaded() && (showing || (!feed.empty() && !feedPausedAt))));
     if (needed==motionScheduled) return;
     if (needed) motionScheduled=SetTimer(window,motionTimer,16,nullptr)!=0;
     else {KillTimer(window,motionTimer);motionScheduled=false;}
 }
 void Play::finishFrame(bool visible) {
+    syncPortrait();
+    valeMotion.visible(visible && portraitDrawn,FieldPlayback::nowMs());
     // Returning early from the sidebar (odds, choices or campaign) leaves
     // the decoder intact. Resume at the same pose without a catch-up decode.
     if (showing || !film.loaded() || feed.empty()) feedPausedAt=0;
@@ -766,6 +771,8 @@ void Play::animate() {
     auto now=GetTickCount64();
     bool repaint=landingSite>=0 || motionDuration || diceStart || fieldBattle.action.active();
     const auto sceneTime=FieldPlayback::nowMs();
+    syncPortrait();
+    if (valeMotion.advance(sceneTime)) repaint=true;
     if (fieldBattle.action.active()) {
         if (showing) fieldBattle.began=sceneTime;
         else if (fieldBattle.time(sceneTime)>=2.12f) fieldBattle.finish();

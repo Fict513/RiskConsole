@@ -2118,6 +2118,7 @@ static void verify(Viewer& app, std::ostream& log, const fs::path& preview, cons
 
 #include "profile.inl"
 #include "release_tests.inl"
+#include "portrait_checks.inl"
 
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
     const auto started=std::chrono::steady_clock::now();
@@ -2141,10 +2142,11 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
     bool cinematicSequence=args.size()==4 && args[1]==L"--export-cinematic";
     bool battleSequence=cinematicSequence || (args.size()==4 && args[1]==L"--export-battle");
     bool releaseOnly=args.size()>=3 && args[1]==L"--release-check";
+    bool portraitCheck=args.size()>=3 && args[1]==L"--portrait-check";
     bool endurance=args.size()==3 && args[1]==L"--pace-profile";
     bool battleProfile=endurance || (args.size()>=3 && args[1]==L"--battle-profile");
     bool profiling=battleProfile || (args.size()>=3 && args[1]==L"--profile");
-    bool testing = args.size() > 1 && (args[1] == L"--verify" || seatCheck || soak || releaseOnly || profiling || simulate || campaignTrials || league || ladder || exporting || plumeSequence || battleSequence || focusSequence);
+    bool testing = args.size() > 1 && (args[1] == L"--verify" || portraitCheck || seatCheck || soak || releaseOnly || profiling || simulate || campaignTrials || league || ladder || exporting || plumeSequence || battleSequence || focusSequence);
     std::ofstream log;
     std::wstring error;
     try {
@@ -2207,7 +2209,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
             Viewer app(window, std::move(boards),rules,folder / L"commanders",slot,ini,testing,disableDxr);
             SetWindowLongPtrW(window, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(&app));
             if (testing) {
-                if (battleProfile) profile::battle(app,rules,log,args.size()==4?fs::path(args[3]):fs::path(),endurance);
+                if (portraitCheck) verifyPortrait(app,log,folder,args.size()==4?fs::path(args[3]):fs::path());
+                else if (battleProfile) profile::battle(app,rules,log,args.size()==4?fs::path(args[3]):fs::path(),endurance);
                 else if (profiling) profile::run(app,rules,log,started,args.size()==4?fs::path(args[3]):fs::path());
                 else if (focusSequence) profile::captureFocus(app,rules,log,fs::path(args[3]));
                 else if (plumeSequence || battleSequence) {

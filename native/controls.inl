@@ -17,7 +17,7 @@
     bool menuKey(UINT k) {
         if (k==VK_F2) {
             if (commands.active()) commands.close();
-            else if (!play.overlay() && !play.handoff && !play.watchingFilm() && !play.picking()) {
+            else if (!play.overlay() && !play.handoff && !play.watchingFilm()) {
                 endDrag();commands.open(window);play.focus=-1;
             }
             InvalidateRect(window,nullptr,FALSE);
