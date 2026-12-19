@@ -5,7 +5,9 @@
 #include <fstream>
 #include <numeric>
 #include <stdexcept>
+#ifndef RISK_MOBILE
 #include <winrt/base.h>
+#endif
 
 namespace fs=std::filesystem;
 int medalCount(unsigned mask) {
@@ -262,6 +264,8 @@ void MissionStats::append(std::ostream& stream) const {
                  broken,honored,bounties,capturedTurn,spentTurn,spent,maxCapture,maxSpent,forts,received,failed}) stream<<' '<<n;
 }
 
+// The mobile shell stores progress alongside its local match journal.
+#ifndef RISK_MOBILE
 fs::path progressPath(const fs::path& slot) {
     return slot.parent_path()/(slot.stem().wstring()+L"-campaign.medals");
 }
@@ -308,3 +312,4 @@ unsigned mergeProgress(const fs::path& slot,unsigned medals) {
     }
     return combined;
 }
+#endif

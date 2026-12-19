@@ -1,0 +1,172 @@
+"""Build the offline client, then optionally package it for Android or Xcode."""
+import argparse
+import base64
+import io
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import wave
+from zipfile import ZipFile, ZIP_DEFLATED, ZIP_STORED
+
+import city
+import media
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+OUT = ROOT / "build/mobile"
+WWW = OUT / "www"
+SDK = OUT / "sdk"
+
+
+def run(*cmd):
+    subprocess.run([str(x) for x in cmd], check=True, cwd=ROOT)
+
+
+def engine():
+    run(sys.executable, "-B", HERE / "core/generate.py")
+    # Also support an unpacked Windows Emscripten release in the build tree.
+    local = SDK / "install/emscripten/em++.py"
+    if local.exists():
+        conf = SDK / ".emscripten"
+        base = local.parent.parent
+        conf.write_text(f"LLVM_ROOT = {str(base / 'bin')!r}\nBINARYEN_ROOT = {str(base)!r}\n"
+                        f"NODE_JS = {shutil.which('node')!r}\n", encoding="utf8")
+        os.environ["EM_CONFIG"] = str(conf)
+        compiler = [sys.executable, local]
+    else:
+        compiler = [shutil.which("em++") or "em++"]
+    api = ["start", "play", "state", "restore", "catalog", "hint", "forecast"]
+    run(*compiler, "-std=c++17", "-DRISK_MOBILE", "-Inative", "-Ibuild/mobile",
+        "-O2", "-fexceptions", "mobile/core/bridge.cpp", "native/match.cpp",
+        "native/orders.cpp", "native/strategy.cpp", "native/campaign.cpp",
+        "--no-entry", "-sMODULARIZE", "-sEXPORT_NAME=createRisk", "-sSINGLE_FILE",
+        "-sALLOW_MEMORY_GROWTH", "-sSTACK_SIZE=1048576", "-sENVIRONMENT=web,node",
+        "-sEXPORTED_FUNCTIONS=" + ",".join("_rc_" + k for k in api),
+        "-sEXPORTED_RUNTIME_METHODS=ccall", "-o", WWW / "risk.js")
+
+
+def sound_effects():
+    # Short interactive effects are separate from streamed music and film tracks.
+    media = ROOT / "build/media"
+    wanted = {"UI_Map_SelectDeploy", "UI_Button_EndPhase", "Battle_Tank_Fire", "Toast_TownHall"}
+    effects = {}
+    if (media / "sound.txt").exists() and (media / "sound.pcm").exists():
+        with (media / "sound.pcm").open("rb") as pcm:
+            for line in (media / "sound.txt").read_text(encoding="utf8").splitlines():
+                fields = line.split()
+                if len(fields) != 9 or not fields[0].startswith("0/"):
+                    continue
+                key = fields[0][2:]
+                if key not in wanted or key in effects or fields[1] != "0":
+                    continue
+                offset, size, rate, channels = map(int, fields[4:8])
+                if offset < 0 or not 0 < size <= 1000000 or channels not in (1, 2):
+                    raise ValueError(f"Invalid cue {key}")
+                pcm.seek(offset)
+                samples = pcm.read(size)
+                if len(samples) != size:
+                    raise ValueError(f"Incomplete cue {key}")
+                buf = io.BytesIO()
+                with wave.open(buf, "wb") as wav:
+                    wav.setparams((channels, 2, rate, 0, "NONE", ""))
+                    wav.writeframes(samples)
+                effects[key] = base64.b64encode(buf.getvalue()).decode("ascii")
+    (WWW / "effects.js").write_text("const effects=" + json.dumps(effects) + ";\n", encoding="ascii")
+
+
+def assets():
+    city.build(ROOT, WWW)
+    media.build(ROOT, WWW)
+    sound_effects()
+    boards = ROOT / "build/boards"
+    art = boards / "art"
+    maps = json.loads((boards / "boards.json").read_text(encoding="utf-8-sig"))
+    (WWW / "maps.js").write_text("const maps=" + json.dumps(maps, separators=(",", ":")) + ";\n",
+                                  encoding="utf8")
+    for board in maps:
+        if board.get("art"):
+            name = f"pic{board['art']}.png"
+            shutil.copyfile(art / name, WWW / name)
+    for i, name in enumerate(("Brin", "Chen", "Ross", "Brook", "Weller",
+                              "vale", "rojas", "venn", "okoro", "kade")):
+        folder = art if i < 5 else ROOT / "build/commanders"
+        shutil.copyfile(folder / (name + ".png"), WWW / f"card{i}.png")
+    shutil.copyfile(ROOT / "assets/commanders/vale-ink.png", WWW / "vale-ink.png")
+    for path in (HERE / "web").iterdir():
+        if path.is_file():
+            shutil.copyfile(path, WWW / path.name)
+
+
+def android():
+    # A single Activity with no Maven dependencies. Use stock Android SDK tools.
+    sdk = Path(os.environ.get("ANDROID_HOME", SDK))
+    jar = sdk / "platforms/android-35/android.jar"
+    if sdk == SDK:
+        jar = SDK / "android-35/android.jar"
+    tools = Path(os.environ.get("ANDROID_BUILD_TOOLS", sdk / "build-tools/35.0.0"))
+    if sdk == SDK:
+        tools = SDK / "android-15"
+    java = Path(os.environ["JAVA_HOME"]) / "bin"
+    src = HERE / "android"
+    key = OUT / "debug.keystore"
+    apk = OUT / "RiskConsole-debug.apk"
+    with tempfile.TemporaryDirectory(dir=OUT) as tmp:
+        work = Path(tmp)
+        run(tools / "aapt2", "compile", "--dir", src / "res", "-o", work / "resources.zip")
+        run(tools / "aapt2", "link", "-I", jar, "--manifest", src / "AndroidManifest.xml",
+            "-0", "mp4", "-0", "m4a", "-A", WWW, "-o", work / "app.apk", work / "resources.zip")
+        run(java / "javac", "--release", "8", "-classpath", jar, "-d", work, src / "Game.java")
+        run(java / "java", "-cp", tools / "lib/d8.jar", "com.android.tools.r8.D8",
+            "--min-api", 28, "--lib", jar, "--output", work, *work.rglob("*.class"))
+        with ZipFile(work / "app.apk", "a", ZIP_DEFLATED) as archive:
+            archive.write(work / "classes.dex", "classes.dex")
+        run(tools / "zipalign", "-f", 4, work / "app.apk", work / "aligned.apk")
+        if not key.exists():
+            run(java / "keytool", "-genkeypair", "-keystore", key, "-alias", "androiddebugkey",
+                "-storepass", "android", "-keypass", "android", "-keyalg", "RSA", "-keysize", 2048,
+                "-validity", 10000, "-dname", "CN=Android Debug,O=Android,C=US")
+        signer = [java / "java", "-jar", tools / "lib/apksigner.jar"]
+        run(*signer, "sign", "--ks", key, "--ks-pass", "pass:android", "--out", apk, work / "aligned.apk")
+        run(*signer, "verify", "--verbose", apk)
+        run(tools / "aapt2", "dump", "badging", apk)
+    print(apk)
+
+
+def ios():
+    target = OUT / "RiskConsole-iOS.zip"
+    with ZipFile(target, "w", ZIP_DEFLATED) as archive:
+        for path in (HERE / "ios").rglob("*"):
+            if path.is_file() and ("xcuserdata" not in path.parts and path.name != ".DS_Store"):
+                relative = path.relative_to(HERE / "ios")
+                if path.name == "project.pbxproj":
+                    project = path.read_text(encoding="utf8").replace("../../build/mobile/www", "www")
+                    archive.writestr(relative.as_posix(), project)
+                else:
+                    archive.write(path, relative)
+        for path in WWW.iterdir():
+            if path.is_file():
+                archive.write(path, "www/" + path.name,
+                              ZIP_STORED if path.suffix in (".mp4", ".m4a") else ZIP_DEFLATED)
+    print(target)
+
+
+if __name__ == "__main__":
+    args = argparse.ArgumentParser()
+    args.add_argument("--android", action="store_true")
+    args.add_argument("--ios", action="store_true")
+    args.add_argument("--reuse-engine", action="store_true", help="UI-only iteration")
+    flags = args.parse_args()
+    WWW.mkdir(exist_ok=True, parents=True)
+    if not flags.reuse_engine:
+        engine()
+    elif not (WWW / "risk.js").is_file():
+        args.error("Compile the engine first")
+    assets()
+    if flags.android:
+        android()
+    if flags.ios:
+        ios()

@@ -9,6 +9,10 @@ Take command of a faction and fight for control of six cities. Play a five-missi
 
 **[Get the latest stable release](https://github.com/Fict513/RiskConsole/releases/latest)** · [Try the 1.6-rc1 preview for Windows x64](https://github.com/Fict513/RiskConsole/releases/download/v1.6-rc1/RiskConsole-1.6-rc1-Windows-x64.zip) · [Read the preview notes](https://github.com/Fict513/RiskConsole/releases/tag/v1.6-rc1)
 
+**[Mobile preview 0.2](https://github.com/Fict513/RiskConsole/releases/tag/mobile-v0.2)** · [Android debug APK](https://github.com/Fict513/RiskConsole/releases/download/mobile-v0.2/RiskConsole-debug.apk) · [iPhone and iPad Xcode project](https://github.com/Fict513/RiskConsole/releases/download/mobile-v0.2/RiskConsole-iOS.zip) · [Mobile controls and build guide](mobile/README.md)
+
+Play offline with touch controls, six 3D cities, Anika Vale’s animated portrait, cinematics and the full soundtrack. Android 9+ is available for testing. The iOS 16+ project requires a Mac and Xcode and has yet to be built on Apple hardware.
+
 [First match](#start-playing) · [Screenshots](#screenshots) · [Controls](#your-turn-and-controls) · [Settings](#graphics-sound-and-accessibility) · [Full player guide](docs/Quick%20start.txt)
 
 ![A 3D city overview showing the board in Risk Urban Assault](docs/screenshots/city-overview.png)

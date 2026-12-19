@@ -3,7 +3,9 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#ifndef RISK_MOBILE
 #include <winrt/base.h>
+#endif
 
 // The run record and view hash use a fixed field order, UTF-8 and
 // locale-independent numbers. Only the host parser accepts external JSON.
@@ -20,7 +22,32 @@ inline std::string quotedText(std::string_view value) {
     out+='"';
     return out;
 }
+#ifdef RISK_MOBILE
+// JSON uses UTF-16 escapes. wchar_t is 32 bits in WebAssembly and 16 on Windows.
+inline std::string quotedText(std::wstring_view value) {
+    constexpr char hex[]="0123456789abcdef";
+    std::string out="\"";
+    auto escape=[&](unsigned unit) {
+        out+="\\u";
+        for(int shift=12;shift>=0;shift-=4)out+=hex[(unit>>shift)&15];
+    };
+    for(unsigned c:value) {
+        if(c>=32 && c<127) {
+            if(c=='\\' || c=='"')out+='\\';
+            out+=char(c);
+        } else if(c<=0xffff)escape(c);
+        else {
+            c-=0x10000;
+            escape(0xd800+(c>>10));
+            escape(0xdc00+(c&1023));
+        }
+    }
+    out+='"';
+    return out;
+}
+#else
 inline std::string quotedText(std::wstring_view value){return quotedText(winrt::to_string(value));}
+#endif
 inline std::string number(double value) {
     char buffer[64];
     auto result=std::to_chars(buffer,buffer+sizeof(buffer),value);
