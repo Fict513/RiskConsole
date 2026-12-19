@@ -135,6 +135,20 @@ The game can load Map Studio placement layouts and includes `London-layout.json`
 
 ## Verification
 
+From the repository root, run `.\test.cmd` for headless regression tests or `.\test.cmd --desktop` for the full local suite. Both rebuild the game, check the Windows version stamp and bundled journal, simulate matches and saves, and verify native seats, redirected pipes and replay determinism. The desktop suite also checks the portable runtime inventory, portrait playback and release UI across all six cities.
+
+Use Python 3.9+ with the Windows build tools listed above. The wrapper tries the Windows Python launcher, the Codex bundled interpreter and then Python on PATH. You can also run `python -B tools/regression.py` with the same arguments.
+
+- **Fresh checkout, headless** — Run `python -B tools/ci_boards.py --archive path\to\RiskConsole-1.6-rc1-Windows-x64.zip` once. Omit `--archive` and its path to download the matching Windows ZIP (about 1.3 GB) if data is missing. The helper checks SHA-256 and copies only two JSON files. It refuses to overwrite modified data. For custom board tests, stage your inputs yourself and run the test command directly.
+- **Desktop** — Stage all four runtime folders from the matching playable ZIP before running the suite. Use an interactive Windows desktop with a suitable graphics adapter. Controller events in the suite are simulated.
+- **Results** — Check the process exit code and `build/regression/status.txt`. Each stage writes a log and successful tests produce text reports. A headless run leaves any prior desktop captures in place. The desktop suite uses isolated game settings.
+
+[Windows regression](.github/workflows/regression.yml) runs the headless suite on pull requests, pushes to `main` and manual dispatch. It caches the two verified inputs and retains logs and reports for 14 days. Run desktop tests locally before shipping graphics or media changes.
+
+The [project instructions](AGENTS.md) link to six [Codex skills](.agents/skills/) for development, testing and releases.
+
+### Focused portrait check
+
 Run the portrait check from the repository root.
 
 ```powershell
