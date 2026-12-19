@@ -1,1 +1,2 @@
 *.pcm binary
+*.sh text eol=lf

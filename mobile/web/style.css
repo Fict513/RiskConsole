@@ -145,3 +145,67 @@ aside button{padding:6px;min-width:44px;min-height:42px;background:#102732d9;fon
     footer{position:sticky;bottom:0;background:var(--ink);padding:5px 0}
     footer button{min-height:44px}
 }
+
+/* Touch controls and larger screens */
+.brand .music{font-size:14px;margin-right:5px}
+.brand>div{display:flex}
+.portrait.ink{aspect-ratio:1;width:min(100%,38vh);height:auto}
+.leader .portrait.ink{width:clamp(86px,14vh,128px)}
+.ink canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ink img{width:100%;height:100%}
+.quantity{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 8px}
+.quantity:has(>b){color:var(--gold);margin-top:-6px}
+.quantity select{min-width:6em;text-align:center}
+.quantity .step,aside button{min-height:44px;min-width:44px}
+.quantity .step{font-size:21px;padding:5px}
+dialog input[type=range]{width:55%}
+dialog section{scrollbar-gutter:stable}
+dialog label{min-height:53px}
+#sheet{max-height:calc(100% - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+#map aside{pointer-events:none}
+#map aside button{pointer-events:auto}
+#play{grid-template-rows:auto minmax(0,1fr) minmax(0,auto)}
+#console{max-height:52vh}
+@media(max-height:620px) and (orientation:portrait){
+    #console{padding:4px 8px 8px}
+    .focus{padding:4px 0;min-height:36px}
+    .feedback{min-height:0;margin:4px 0;padding-bottom:3px}
+    .quantity{margin-bottom:4px}
+}
+@media(orientation:landscape) and (min-width:600px){
+    #play{grid-template-rows:auto minmax(0,1fr)}
+    #console{max-height:none}
+    .leader .portrait.ink{width:clamp(76px,23vh,165px)}
+    .city{grid-row:2/5}
+}
+@media(min-width:720px){
+    #sheet:has(.roster){width:min(90%,960px)}
+    .roster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px}
+    .roster .pick{justify-content:flex-start;min-height:120px}
+    .pick img{width:86px;height:86px}
+    .quantity{justify-content:flex-start}
+    .actions button,.quantity button,.quantity select,aside button{min-height:50px}
+    .actions button{min-width:88px}
+    .actions{gap:10px}
+    #home{padding:0 26px}
+    .leader .portrait{width:122px;height:183px}
+    .leader .portrait.ink{width:154px;height:auto}
+    .help{font-size:17px}
+    .caption{margin:20px 0 14px}
+    .brand{font-size:16px}
+}
+@media(min-width:720px) and (orientation:portrait){
+    #console{padding:15px 24px 24px}
+    #panel .quantity{float:left;margin:0 20px 0 0}
+    .city{min-height:28vh}
+    .leader h2{font-size:30px}
+}
+@media(orientation:landscape) and (min-width:940px){
+    #play{grid-template-columns:minmax(0,1fr) clamp(330px,31vw,440px)}
+    #console{padding:22px 18px}
+    .feedback,.focus,.status{padding-bottom:16px}
+    .focus{padding-top:20px}
+    .actions button{min-width:68px}
+    .quantity{margin:10px 0 18px}
+    .caption{margin:0}
+}

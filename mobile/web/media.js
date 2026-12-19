@@ -2,7 +2,7 @@
 // The presentation observes committed match snapshots. It never advances the engine.
 function mediaOptions() {
     const settings={three:true, movies:true, feeds:true, reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
-        captions:true, music:55, mute:false};
+        quality:'balanced',fps:60,captions:true, music:55, mute:false};
     try { Object.assign(settings,JSON.parse(read('media'))); } catch {}
     return settings;
 }
@@ -121,13 +121,19 @@ function videoFor(src,muted=true) {
 }
 function stopPortrait() {
     if(!portrait) return;
-    const {selection,idle}=portrait;
+    const {selection,idle,destroy}=portrait;
+    destroy?.();
     portrait=null;
     discard(selection);discard(idle);
 }
 function portraitPreview(host,id,autoplaySound=false) {
     stopPortrait();
-    if(!host||prefs.reduced||!library.portraits[id]) return;
+    if(!host||prefs.reduced||!hasPerformance(id)) return;
+    if(!library.portraits[id]){
+        try {portrait=inkPerformance(host,id);} catch {portrait=null;}
+        syncPortrait();
+        return;
+    }
     const selection=videoFor(`portrait_${id}_selection.mp4`,prefs.mute||!autoplaySound);
     const idle=videoFor(`portrait_${id}_idle.mp4`);
     const state=portrait={host,selection,idle,active:selection};
@@ -149,7 +155,9 @@ function portraitPreview(host,id,autoplaySound=false) {
 function syncPortrait() {
     if(!portrait) return;
     if(!portrait.host.isConnected){stopPortrait();return;}
-    if(document.hidden||cinema.open||(sheet.open&&!sheet.contains(portrait.host))) portrait.active.pause();
+    const hidden=document.hidden||cinema.open||(sheet.open&&!sheet.contains(portrait.host));
+    if(portrait.pause) {portrait.pause(hidden);return;}
+    if(hidden) portrait.active.pause();
     else if(portrait.active.paused) portrait.active.play().catch(()=>{});
 }
 const letter=p=>'DEBCA'[p.faction];
@@ -260,7 +268,12 @@ cinema.oncancel=e=>{e.preventDefault();endCinema();};
 document.addEventListener('visibilitychange',syncMovie);
 
 function mediaPanel() {
-    modal('Presentation',`<label>Music <input type="range" min="0" max="100" data-pref="music" value="${prefs.music}"></label>`+
+    const select=(title,key,values)=>`<label>${title}<select data-pref="${key}">${values.map(([v,name])=>
+        `<option value="${v}" ${prefs[key]===v?'selected':''}>${name}</option>`).join('')}</select></label>`;
+    modal('Presentation',select('3D graphics','quality',[['low','Low'],['balanced','Balanced'],['high','High']])+
+        select('Frame target','fps',[[30,'30 FPS'],[60,'60 FPS'],[120,'120 FPS']])+
+        '<p>Higher targets use more battery. Display refresh and the system WebView can limit frame rate.</p>'+
+        `<label>Music <input type="range" min="0" max="100" data-pref="music" value="${prefs.music}"></label>`+
         [['mute','Mute effects and dialogue'],['movies','Cinematics'],['captions','Film captions'],
             ['feeds','Phase videos'],['reduced','Reduced motion']].map(([key,label])=>
             `<label>${label}<input type="checkbox" data-pref="${key}" ${prefs[key]?'checked':''}></label>`).join('')+
@@ -288,7 +301,8 @@ function tracks() {
 function savePreference(e) {
     const input=e.target, key=input.dataset.pref;
     if(!key) return;
-    prefs[key]=input.type==='range'?Number(input.value):input.checked;
+    prefs[key]=key==='quality'?input.value:key==='fps'||input.type==='range'?Number(input.value):input.checked;
+    if(key==='quality'||key==='fps')map?.setGraphics?.(prefs.quality,prefs.fps);
     if(key==='mute'&&prefs.mute) for(const player of sounds.values()) player.pause();
     if(key==='reduced') {
         map?.setReduced?.(prefs.reduced);
@@ -328,6 +342,7 @@ function mountBoard(three) {
     if(three) {
         try {
             map=createCity(host,board,tap,flat);
+            map.setGraphics?.(prefs.quality,prefs.fps);
             map.setReduced(prefs.reduced);
             return;
         } catch {controls.innerHTML=btn('viewMode','3D','mint')+btn('out','−')+btn('fit','Fit')+btn('in','+');}

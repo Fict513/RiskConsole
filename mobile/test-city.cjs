@@ -28,6 +28,7 @@ fs.writeFileSync(fixture,'<!doctype html><meta charset="utf-8"><style>body{margi
                 const board=maps[i],host=document.getElementById('map');
                 const players=[0x518dd6,0xc25c65,0xc49442,0x529678,0x9976bb].map((color,j)=>({color,commander:3+4*j}));
                 const cells=board.districts.map((_,j)=>({owner:j%5,troops:j===0?1:2+j%9,facility:j<3?j+1:0,hall:j===3,shield:j===9}));
+                window.fixtureGame={players,cells};
                 window.picks=[];
                 window.failure='';
                 window.ready=false;
@@ -71,6 +72,7 @@ fs.writeFileSync(fixture,'<!doctype html><meta charset="utf-8"><style>body{margi
                 await page.mouse.move(u+15,v+24);
                 await page.mouse.up();
                 assert.deepEqual(await page.evaluate(()=>picks),[0,0]);
+                await checkBattle(page);
             }
             const result=await page.evaluate(()=>{
                 const err=document.querySelector('canvas').getContext('webgl2').getError();
@@ -79,6 +81,7 @@ fs.writeFileSync(fixture,'<!doctype html><meta charset="utf-8"><style>body{margi
             });
             assert.deepEqual(result,[0,0,true,'']);
             console.log(city,'OK');
+            await page.emulateMedia({reducedMotion:'reduce'});
             await page.reload();
         }
         await page.evaluate(()=>{
@@ -94,3 +97,137 @@ fs.writeFileSync(fixture,'<!doctype html><meta charset="utf-8"><style>body{margi
         console.log('WebGL fallback OK');
     } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
+
+// Drive the production renderer with synthetic display timestamps. These
+// assertions check cap selection and scene output, not physical device FPS.
+async function checkBattle(page) {
+    const action={district:[4,5],lost:[1,2],critical:true};
+    assert.equal(await page.evaluate(a=>mapView.playClash(a),action),0);
+    await page.evaluate(()=>mapView.setPaused(true));
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    const presets=await page.evaluate(action=>{
+        let now=performance.now(),callback=null;
+        performance.now=()=>now;
+        window.requestAnimationFrame=fn=>{callback=fn;return 1;};
+        window.cancelAnimationFrame=()=>{callback=null;};
+        const [view,hud]=document.querySelectorAll('canvas');
+        const gl=view.getContext('webgl2');
+        let camera,shadow=0,frames=0,sprites=0,shadowPasses=0;
+        const watch=(name,observe)=>{
+            const draw=gl[name].bind(gl);
+            gl[name]=(...args)=>{observe(...args);return draw(...args);};
+        };
+        watch('uniformMatrix4fv',(id,transpose,data)=>camera=[...data]);
+        watch('drawArrays',()=>++frames);
+        watch('bindFramebuffer',(type,buffer)=>{if(buffer)++shadowPasses;});
+        watch('drawArraysInstanced',(mode,first,count,n)=>sprites+=n);
+        watch('texImage2D',(target,lod,format,size)=>{
+            if(format===gl.DEPTH_COMPONENT16)shadow=size;
+        });
+        const drawText=CanvasRenderingContext2D.prototype.fillText;
+        let labels=[];
+        CanvasRenderingContext2D.prototype.fillText=function(text,...args) {
+            labels.push(text);
+            return drawText.call(this,text,...args);
+        };
+        window.tick=dt=>{
+            sprites=0;
+            labels=[];
+            now+=dt;
+            const render=callback;
+            callback=null;
+            render?.(now);
+            return {frames,camera,sprites,labels,shadowPasses,remaining:Math.round(mapView.clashRemaining()),error:gl.getError()};
+        };
+        mapView.setReduced(false);
+        mapView.setPaused(false);
+        const result=[];
+        for(const [name,rate] of [['low',30],['balanced',60],['high',120]]) {
+            mapView.setGraphics(name,rate);
+            frames=0;
+            mapView.playClash(action);
+            for(let j=0;j<5;++j)tick(j?1000/120:0);
+            const {sprites,error}=tick(1000);
+            result.push({frames,width:view.width,hud:hud.width,shadow,sprites,error});
+            mapView.stopClash();
+            tick(100);
+        }
+        return result;
+    },action);
+    assert.deepEqual(presets.map(p=>p.frames),[3,4,6]);
+    assert.deepEqual(presets.map(p=>p.width),[525,840,840]);
+    assert.deepEqual(presets.map(p=>p.shadow),[768,1536,3072]);
+    assert.ok(presets.every(p=>p.hud===840&&p.sprites&&p.error===0));
+    assert.ok(presets[0].sprites<presets[1].sprites&&presets[1].sprites<presets[2].sprites);
+    const before=await page.evaluate(a=>{
+        mapView.change(0);
+        mapView.rotate(23);
+        const before=tick(100);
+        const previous=structuredClone(fixtureGame);
+        a.district.forEach((id,j)=>previous.cells[id].troops+=a.lost[j]);
+        const first=mapView.playClash(a,previous);
+        return {...before,first};
+    },action);
+    assert.equal(before.first,1900);
+    const sample=dt=>page.evaluate(dt=>tick(dt),dt);
+    const firing=await sample(700);
+    assert.notDeepEqual(firing.camera,before.camera);
+    assert.ok(firing.sprites>0);
+    await page.screenshot({path:path.join(temp,'London-volley.png')});
+    const impact=await sample(465);
+    assert.ok(impact.labels.includes('−2')&&impact.labels.includes('−1'));
+    assert.ok(impact.sprites>firing.sprites);
+    assert.equal(impact.shadowPasses,firing.shadowPasses);
+    assert.equal(impact.error,0);
+    await page.screenshot({path:path.join(temp,'London-impact.png')});
+    await sample(240);
+    await page.screenshot({path:path.join(temp,'London-smoke.png')});
+    const paused=await page.evaluate(()=>{
+        mapView.setPaused(true);
+        const paused=tick(600);
+        mapView.setPaused(false);
+        return paused;
+    });
+    assert.equal(paused.frames,impact.frames+1);
+    assert.equal(paused.remaining,impact.remaining-240);
+    const after=await sample(830);
+    assert.deepEqual(after.camera,before.camera);
+    assert.equal(after.remaining,0);
+    assert.equal(after.sprites,0);
+    for(const [flags,label] of [[{blocked:true},'Shield'],[{missile:true},'Misfire'],[{orbital:true},'−2']]) {
+        const result=await page.evaluate(a=>{mapView.playClash(a);return tick(1050);},
+            {...action,lost:flags.blocked?[0,0]:flags.missile?[1,0]:[0,2],...flags});
+        assert.ok(result.labels.includes(label));
+        assert.ok(result.sprites>0);
+        assert.equal(result.error,0);
+    }
+    const misfire=await page.evaluate(()=>{
+        const before=structuredClone(fixtureGame),after=structuredClone(fixtureGame);
+        before.cells[2].troops=after.cells[2].troops=1;
+        after.cells[2].facility=0;
+        const snapshot=JSON.stringify([before,after]);
+        mapView.paint(after,2,4,new Set());
+        mapView.playClash({district:[2,4],lost:[0,0],missile:true},before);
+        const launch=tick(800),impact=tick(260);
+        const unchanged=JSON.stringify([before,after])===snapshot;
+        mapView.paint(fixtureGame,2,4,new Set());
+        return {launch,impact,unchanged};
+    });
+    assert.ok(misfire.unchanged);
+    assert.ok(misfire.launch.labels.includes('R'));
+    assert.ok(!misfire.impact.labels.includes('R')&&misfire.impact.labels.includes('Misfire'));
+    const reset=await page.evaluate(()=>{mapView.setReduced(true);return tick(100);});
+    assert.deepEqual(reset.camera,before.camera);
+    assert.equal(reset.remaining,0);
+    const point=await page.evaluate(a=>{
+        mapView.setReduced(false);
+        mapView.playClash({...a,district:[0,1]});
+        coords=[];
+        tick(800);
+        return coords[0];
+    },action);
+    await page.mouse.click(...point);
+    assert.deepEqual(await page.evaluate(()=>picks),[0,0,0]);
+    assert.equal((await sample(100)).remaining,0);
+    console.log('Preset resolution, frame caps, particles, battle camera, pause and picking OK');
+}

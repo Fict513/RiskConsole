@@ -96,12 +96,15 @@ def assets():
         folder = art if i < 5 else ROOT / "build/commanders"
         shutil.copyfile(folder / (name + ".png"), WWW / f"card{i}.png")
     shutil.copyfile(ROOT / "assets/commanders/vale-ink.png", WWW / "vale-ink.png")
+    # A data URL keeps the WebGL texture origin-clean under WKWebView file URLs.
+    atlas = base64.b64encode((ROOT / "assets/commanders-ink.png").read_bytes()).decode("ascii")
+    (WWW / "ink.js").write_text("const inkURL='data:image/png;base64," + atlas + "';\n", encoding="ascii")
     for path in (HERE / "web").iterdir():
         if path.is_file():
             shutil.copyfile(path, WWW / path.name)
 
 
-def android():
+def android(release=False):
     # A single Activity with no Maven dependencies. Use stock Android SDK tools.
     sdk = Path(os.environ.get("ANDROID_HOME", SDK))
     jar = sdk / "platforms/android-35/android.jar"
@@ -112,12 +115,16 @@ def android():
         tools = SDK / "android-15"
     java = Path(os.environ["JAVA_HOME"]) / "bin"
     src = HERE / "android"
-    key = OUT / "debug.keystore"
-    apk = OUT / "RiskConsole-debug.apk"
+    key = Path(os.environ["RISK_KEYSTORE"]).resolve() if release else OUT / "debug.keystore"
+    apk = OUT / ("RiskConsole-0.3-Android.apk" if release else "RiskConsole-debug.apk")
+    if release and (not key.is_file() or not os.environ.get("RISK_STORE_PASS")):
+        raise ValueError("Release signing requires an existing keystore and RISK_STORE_PASS")
     with tempfile.TemporaryDirectory(dir=OUT) as tmp:
         work = Path(tmp)
         run(tools / "aapt2", "compile", "--dir", src / "res", "-o", work / "resources.zip")
-        run(tools / "aapt2", "link", "-I", jar, "--manifest", src / "AndroidManifest.xml",
+        # Install alongside the 0.2 debug package, which has a different signing identity.
+        package = ["--rename-manifest-package", "com.fict513.riskconsole.mobile"] if release else []
+        run(tools / "aapt2", "link", "-I", jar, "--manifest", src / "AndroidManifest.xml", *package,
             "-0", "mp4", "-0", "m4a", "-A", WWW, "-o", work / "app.apk", work / "resources.zip")
         run(java / "javac", "--release", "8", "-classpath", jar, "-d", work, src / "Game.java")
         run(java / "java", "-cp", tools / "lib/d8.jar", "com.android.tools.r8.D8",
@@ -125,13 +132,14 @@ def android():
         with ZipFile(work / "app.apk", "a", ZIP_DEFLATED) as archive:
             archive.write(work / "classes.dex", "classes.dex")
         run(tools / "zipalign", "-f", 4, work / "app.apk", work / "aligned.apk")
-        if not key.exists():
+        if not release and not key.exists():
             run(java / "keytool", "-genkeypair", "-keystore", key, "-alias", "androiddebugkey",
                 "-storepass", "android", "-keypass", "android", "-keyalg", "RSA", "-keysize", 2048,
                 "-validity", 10000, "-dname", "CN=Android Debug,O=Android,C=US")
         signer = [java / "java", "-jar", tools / "lib/apksigner.jar"]
-        run(*signer, "sign", "--ks", key, "--ks-pass", "pass:android", "--out", apk, work / "aligned.apk")
-        run(*signer, "verify", "--verbose", apk)
+        credentials = ["--ks-pass", "env:RISK_STORE_PASS", "--ks-key-alias", "riskconsole"] if release else ["--ks-pass", "pass:android"]
+        run(*signer, "sign", "--ks", key, *credentials, "--out", apk, work / "aligned.apk")
+        run(*signer, "verify", "--verbose", "--print-certs", apk)
         run(tools / "aapt2", "dump", "badging", apk)
     print(apk)
 
@@ -140,11 +148,13 @@ def ios():
     target = OUT / "RiskConsole-iOS.zip"
     with ZipFile(target, "w", ZIP_DEFLATED) as archive:
         for path in (HERE / "ios").rglob("*"):
-            if path.is_file() and ("xcuserdata" not in path.parts and path.name != ".DS_Store"):
+            if path.is_file() and not {"build", "xcuserdata", ".DS_Store", "project.xcworkspace"}.intersection(path.relative_to(HERE / "ios").parts):
                 relative = path.relative_to(HERE / "ios")
                 if path.name == "project.pbxproj":
                     project = path.read_text(encoding="utf8").replace("../../build/mobile/www", "www")
                     archive.writestr(relative.as_posix(), project)
+                elif path.suffix == ".sh":
+                    archive.writestr(relative.as_posix(), path.read_text(encoding="utf8"))
                 else:
                     archive.write(path, relative)
         for path in WWW.iterdir():
@@ -157,9 +167,12 @@ def ios():
 if __name__ == "__main__":
     args = argparse.ArgumentParser()
     args.add_argument("--android", action="store_true")
+    args.add_argument("--release", action="store_true", help="Sign Android with the local release key")
     args.add_argument("--ios", action="store_true")
     args.add_argument("--reuse-engine", action="store_true", help="UI-only iteration")
     flags = args.parse_args()
+    if flags.release and not flags.android:
+        args.error("--release requires --android")
     WWW.mkdir(exist_ok=True, parents=True)
     if not flags.reuse_engine:
         engine()
@@ -167,6 +180,6 @@ if __name__ == "__main__":
         args.error("Compile the engine first")
     assets()
     if flags.android:
-        android()
+        android(flags.release)
     if flags.ios:
         ios()

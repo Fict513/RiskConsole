@@ -96,14 +96,14 @@ function home(withSound=false) {
     const o=options, m=catalog.missions[o.mission], city=maps[m?m.board:o.city];
     const card=catalog.cards[o.card], prev=saved();
     const art=city.art?`url(pic${city.art}.png)`:'repeating-linear-gradient(45deg,#12323c 0 1px,transparent 1px 16px)';
-    screenEl.innerHTML=`<div id="home"><div class="brand"><strong>RISK<span> / </span>URBAN ASSAULT</strong><div>${btn('mediaPanel','♫','quiet music')}${btn('help','Help','quiet')}</div></div>
+    screenEl.innerHTML=`<div id="home"><div class="brand"><strong>RISK<span> / </span>URBAN ASSAULT</strong><div>${btn('mediaPanel','Settings','quiet music')}${btn('help','Help','quiet')}</div></div>
       <div id="setup"><div class="tabs">${btn('match','Local match',m?'':'on')}${btn('campaign',`Campaign · ${medalCount()} ★`,m?'on':'')}</div>
       <div class="city" style="--scene:${art}">
         <div><small>${m?'MISSION 0'+(o.mission+1):city.districts.length+' DISTRICTS'}</small><h1>${city.city}</h1></div>
         ${btn('cities',m?'Missions ›':'Cities ›','glass')}
       </div>
       ${m?btn('goals',m.title+' · Goals ›','wide quiet'):''}
-      <div class="caption">COMMANDER ${library.portraits[o.card]?'<button class="quiet replay" data-do="replayPortrait" '+(prefs.reduced?'hidden':'')+'>Replay animation</button>':''}</div>
+      <div class="caption">COMMANDER ${hasPerformance(o.card)?'<button class="quiet replay" data-do="replayPortrait" '+(prefs.reduced?'hidden':'')+'>Replay animation</button>':''}</div>
       ${btn('cards',`<div class="portrait"><img src="${portraitStill(o.card)}" alt=""></div><div><small style="color:${hex(card)}">${card.name}</small>
         <h2>${card.leader}</h2><b>${card.ability}</b></div><span>›</span>`,'leader')}
       <p class="help">${card.help}</p>
@@ -137,11 +137,11 @@ function cities() {
 }
 function cards() {
     const m=catalog.missions[options.mission];
-    modal('Choose commander',(m?m.factions:[5,6,7,8,9,0,1,2,3,4]).map(i=>{
+    modal('Choose commander','<div class="roster">'+(m?m.factions:[5,6,7,8,9,0,1,2,3,4]).map(i=>{
         const c=catalog.cards[i];
         return btn('card',`<img src="card${i}.png" alt=""><div><b>${c.leader}</b>
             <small>${c.name} · ${c.ability}</small>${c.help}</div>`,'pick',i);
-    }).join(''));
+    }).join('')+'</div>');
 }
 function start(resume) {
     const o=options;
@@ -175,6 +175,7 @@ function start(resume) {
 }
 function resetFocus() {source=focus=-1;choice=null;}
 function play(cmd) {
+    map?.stopClash?.();
     const before=game, old=game.current;
     const args=[cmd.order,cmd.from,cmd.to,cmd.amount];
     game=call('play',...args);
@@ -191,7 +192,10 @@ function play(cmd) {
     }
     render();
     showFilms(films,()=>{
-        if(!fast&&!prefs.reduced) map.playClash?.(game.clash);
+        if(!fast&&!prefs.reduced&&game.clash) {
+            map.playClash?.(game.clash,before);
+            schedule();
+        }
         if(game.winner<0 && old!==game.current && active().human && game.players.filter(p=>p.human).length>1)
             modal('Pass the device',`<h2>${active().leader}</h2><p>${active().name} · Round ${game.round}</p>${btn('close','Ready','primary wide')}`);
     },board.city+' · '+(game.winner>=0?'Result':cmd.order===7?'Town hall':'Battle'));
@@ -205,7 +209,7 @@ function schedule() {
     if(!game||game.winner>=0||active().human||sheet.open||cinema.open||document.hidden) return;
     timer=setTimeout(()=>{
         try {play(call('hint'));} catch(e) {fail(e);}
-    },fast?65:620);
+    },fast?65:Math.max(620,map?.clashRemaining?.()||0));
 }
 document.addEventListener('visibilitychange',schedule);
 function choose(c,n=c.maximum) {
@@ -271,10 +275,10 @@ function actionPanel() {
         text=destination(c)||orderName(c);
         primary=btn('confirm',orderName(c),'primary');
         if(c.maximum>c.amount) {
-            control=`<select id="amount" aria-label="Quantity">${Array.from({length:c.maximum-c.amount+1},(_,i)=>{
+            control=btn('less','−','step')+`<select id="amount" aria-label="Quantity">${Array.from({length:c.maximum-c.amount+1},(_,i)=>{
                 const n=c.amount+i;
                 return n===c.except?'':`<option ${n===amount?'selected':''} value="${n}">${n}${[1,16].includes(c.order)?' ★':c.order===3?' dice':''}</option>`;
-            }).join('')}</select>`;
+            }).join('')}</select>`+btn('more','+','step');
         } else if(c.amount>0&&c.order!==10) control=`<b>×${amount}</b>`;
         if(c.order===3) {
             const f=call('forecast',c.from,c.to,amount,0,0);
@@ -294,8 +298,9 @@ function actionPanel() {
         ][game.phase];
     }
     return `<div class="focus"><b>${text}</b><small>${detail}</small></div>
+        ${control?'<div class="quantity">'+control+'</div>':''}
         <div class="actions">${btn('orders','Orders')}${choice||focus>=0?btn('clear','Clear'):btn('hint','Hint','mint')}
-        ${control}${primary||(end?btn('end',orderName(end),'primary'):'')}</div>`;
+        ${primary||(end?btn('end',orderName(end),'primary'):'')}</div>`;
 }
 function render() {
     const p=active(),finished=game.winner>=0;
@@ -347,7 +352,13 @@ function help() {
     <h3>Map</h3><p>Pinch to zoom, drag to pan, and twist two fingers to rotate the city. Tap 2D for the flat map. Numbers show troops. ★ marks commanders, ⚑ halls and ◆ shields. M, B and R mark military bases, broadcast towers and missile bases.</p>
     <p>Hint previews a suggested order. Orders lists all legal actions by name. Tap the commander for standings and abilities.</p>`);
 }
+function stepAmount(delta){
+    const select=document.querySelector('#amount');
+    const next=select.options[select.selectedIndex+delta];
+    if(next){amount=Number(next.value);render();}
+}
 const actions={
+    less(){stepAmount(-1);}, more(){stepAmount(1);},
     close,help,menu,cards,cities,settings,home,orders,hint,stats,
     done:home,match(){options.mission=-1;home();},campaign(){actions.mission(0);},
     city(i){options.city=i;home();},card(i){options.card=i;home(true);},
@@ -365,7 +376,7 @@ const actions={
         else start(false);
     },
     replace(){start(false);},
-    speed(){fast=!fast;sheet.close();render();},
+    speed(){fast=!fast;if(fast)map.stopClash?.();sheet.close();render();},
     choose(i){choose(game.legal[i]);sheet.close();render();},
     clear(){resetFocus();render();},
     confirm(){play({...choice,amount});},

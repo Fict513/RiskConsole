@@ -35,7 +35,22 @@ function createCity(host, board, select, onFailure) {
     let width=0,height=0,dpr=1,cx=middleX,cz=middleZ,yaw=0,zoom=1;
     let game,from=-1,to=-1,targets=new Set(),marks=[],tap;
     let scene,models,infantry,tank,land,sea,city,observer,dead=false,ready=false;
-    let clash=null, began=0;
+    // Keep counters sharp even when the 3D buffer uses fewer pixels.
+    const presets={
+        low:{dpr:1.25,pixels:800000,shadow:768,sparks:10,idle:6},
+        balanced:{dpr:2,pixels:1650000,shadow:1536,sparks:22,idle:10},
+        high:{dpr:3,pixels:2900000,shadow:3072,sparks:42,idle:15}
+    };
+    const duration=1900;
+    let quality=presets.balanced,fps=60,nextFrame=0;
+    let clash=null,began=0,frozen=0,visibleCamera;
+    let sun,shadowMap,shadowBuffer,shadowSize=0,shadowKey='',maxTextureSize,fx;
+    const flash=new Float32Array(8);
+    const smooth=(a,b,t)=>{
+        const f=clamp((t-a)/(b-a),0,1);
+        return f*f*(3-2*f);
+    };
+    const mix=(a,b,t)=>a+(b-a)*t;
     let frame=0,wake=0,dirty=true,still=false,paused=false;
     const textures=new Map(),scripts=new Set();
     const matrix=new Float32Array(16);
@@ -48,7 +63,7 @@ function createCity(host, board, select, onFailure) {
         observer?.disconnect();
         window.removeEventListener('resize',resize);
         document.removeEventListener('visibilitychange',schedule);
-        reduced.removeEventListener('change',schedule);
+        reduced.removeEventListener('change',motionChange);
         for(const script of scripts)script.remove();
         scripts.clear();
         view.remove();
@@ -94,6 +109,48 @@ function createCity(host, board, select, onFailure) {
         return result;
     }
     function shaders() {
+        // A height map in the sun's sheared XZ space. The camera can orbit
+        // without regenerating static occluders. Hardware depth comparison
+        // gives bilinear PCF, with a wider four-tap kernel on High.
+        sun=program(`
+            layout(location=0) in vec3 xyz;
+            layout(location=2) in vec3 tags;
+            uniform vec3 site;
+            uniform int removeMask;
+            void main(){
+                vec3 p=xyz*(site.z/256.);
+                vec2 uv=site.xy+p.xz+vec2(.52,-.38)*p.y;
+                gl_Position=vec4(uv/120.,1.-p.y/32.,1.);
+                if((int(tags.x)&removeMask)!=0)gl_Position=vec4(2.,2.,2.,1.);
+            }`,`void main(){}`,['site','removeMask']);
+        const lighting=`
+            uniform highp sampler2DShadow depthMap;
+            uniform float texel;
+            uniform bool soft;
+            uniform vec4 sources[2];
+            uniform vec3 flare;
+            float exposure(vec3 p,vec3 n){
+                p+=n*(.66*240.*texel);
+                vec3 st=vec3((p.xz+vec2(.52,-.38)*p.y)/240.+.5,1.-(p.y+.025)/64.);
+                if(!soft)return texture(depthMap,st);
+                vec3 d=vec3(.59*texel,.59*texel,0.);
+                return .25*(texture(depthMap,st+d)+texture(depthMap,st-d)
+                           +texture(depthMap,st+vec3(d.x,-d.y,0.))
+                           +texture(depthMap,st+vec3(-d.x,d.y,0.)));
+            }
+            vec3 flashLight(vec3 p,vec3 n){
+                float energy=0.;
+                for(int j=0;j<2;j++){
+                    if(sources[j].w<=0.)continue;
+                    vec3 v=sources[j].xyz-p;
+                    float d2=dot(v,v)+.01;
+                    float facing=max(0.,dot(n,v)*inversesqrt(d2));
+                    energy+=sources[j].w*(.25+.75*facing)/(1.+.21*d2);
+                }
+                return flare*energy;
+            }
+        `;
+        const lights=['depthMap','texel','soft','sources[0]','flare'];
         sea=program(`
             uniform mat4 camera;
             out vec2 world;
@@ -105,6 +162,8 @@ function createCity(host, board, select, onFailure) {
             in vec2 world;
             uniform sampler2D board;
             uniform float time;
+            uniform bool simple;
+            ${lighting}
             out vec4 pixel;
             void main(){
                 vec4 land=texture(board,world/240.+.5);
@@ -112,13 +171,17 @@ function createCity(host, board, select, onFailure) {
                 float swell=sin(p.x*.08+p.y*.23+time*.34);
                 float a=sin(p.x*.29+p.y*.41+time*.7+swell);
                 float b=sin(p.y*1.31+sin(p.x*.67+time)+time*1.7+swell);
-                float c=sin(p.y*3.6+sin(p.x*1.37-time)+a*1.7+time*1.3);
+                float c=simple?0.:sin(p.y*3.6+sin(p.x*1.37-time)+a*1.7+time*1.3);
                 float glint=smoothstep(2.14,2.98,a+b+c);
                 float light=.41+.09*swell+.08*a+.08*b+.06*c+.19*sin(.05*p.y+.034*p.x);
                 vec3 water=mix(vec3(.025,.10,.16),vec3(.07,.29,.35),light);
                 water+=vec3(.24,.41,.42)*glint*.48;
-                pixel=vec4(mix(water,land.rgb,land.a),1.);
-            }`,['camera','time']);
+                vec3 p3=vec3(world.x,0.,world.y);
+                vec3 n=vec3(0.,1.,0.);
+                vec3 base=mix(water,land.rgb,land.a);
+                base*=mix(vec3(.48,.56,.66),vec3(1.),exposure(p3,n));
+                pixel=vec4(base+flashLight(p3,n),1.);
+            }`,['camera','time','simple',...lights]);
         city=program(`
             layout(location=0) in vec3 xyz;
             layout(location=1) in vec3 normal;
@@ -129,17 +192,24 @@ function createCity(host, board, select, onFailure) {
             uniform vec2 facing;
             uniform int removeMask;
             uniform bool shadow;
+            uniform float fall;
             out vec3 n,world;
             out vec2 tex;
             flat out vec2 lot;
             void main(){
                 mat2 turn=mat2(facing.y,-facing.x,facing.x,facing.y);
                 world=xyz*(site.z/256.);
+                n=normal;
+                if(fall>0.){
+                    mat2 down=mat2(cos(fall),-sin(fall),sin(fall),cos(fall));
+                    world.yz=down*world.yz;
+                    n.yz=down*n.yz;
+                }
                 world.xz=turn*world.xz+site.xy;
-                n=normal;n.xz=turn*normal.xz;
+                n.xz=turn*n.xz;
                 tex=uv/8192.;
                 lot=tags.yz;
-                if(shadow)world.xz+=vec2(.60,-.44)*world.y;
+                if(shadow)world.xz+=vec2(.52,-.38)*world.y;
                 gl_Position=camera*vec4(world.x,shadow?0.:world.y,world.z,1.);
                 if(shadow)gl_Position.z=.6;
                 if((int(tags.x)&removeMask)!=0)gl_Position=vec4(2.,2.,2.,1.);
@@ -151,14 +221,17 @@ function createCity(host, board, select, onFailure) {
             uniform bool shadow,facility;
             uniform vec3 tint;
             uniform float detail;
+            uniform vec3 eye;
+            ${lighting}
             out vec4 pixel;
             void main(){
                 if(shadow){pixel=vec4(.018,.049,.089,.46);return;}
                 vec3 normal=normalize(n);
-                float sun=max(0.,dot(normal,normalize(vec3(-.60,1.,.44))));
+                vec3 dir=normalize(vec3(-.52,1.,.38));
+                float sun=max(0.,dot(normal,dir))*exposure(world,normal);
                 vec3 stone=mix(vec3(.65,.62,.55),vec3(.96,.89,.73),fract(lot.x*.137));
                 vec3 albedo=mix(stone,tint,.31);
-                float sparkle=0.;
+                float sparkle=0.,specular=.036;
                 if(lot.y>=4.){
                     albedo=(lot.x/255.)*(lot.y==5.?min(tint*1.4,vec3(1.)):vec3(.92,.98,1.));
                 } else if(facility){
@@ -178,13 +251,28 @@ function createCity(host, board, select, onFailure) {
                     vec2 edge=smoothstep(vec2(.22,.16),vec2(.32,.26),abs(bay-.5));
                     float glass=(1.-max(edge.x,edge.y))*detail*.86;
                     albedo=mix(albedo,vec3(.09,.21,.30),glass);
+                    specular+=glass*.45;
                     sparkle=glass*step(.86,fract(floor(x*2.6)*.37+floor(world.y*2.3)*.57));
                 }
-                vec3 light=vec3(.48,.55,.66)+sun*vec3(.77,.69,.53);
-                float ao=.72+.28*smoothstep(-.1,.68,world.y);
-                pixel=vec4(albedo*light*ao+sparkle*vec3(.82,.60,.21),1.);
-            }`,['camera','shadow','site','removeMask','tint','facility','detail','facing']);
+                float sky=clamp(.48+.52*normal.y,0.,1.);
+                vec3 ambient=mix(vec3(.40,.32,.28),vec3(.48,.61,.79),sky);
+                vec3 light=ambient+sun*vec3(.83,.72,.51);
+                float ao=.66+.34*smoothstep(-.08,.94,world.y);
+                float spec=pow(max(dot(normal,normalize(eye+dir)),0.),28.)*specular*sun;
+                vec3 lit=albedo*light*ao+sparkle*vec3(.82,.60,.21)+vec3(spec);
+                pixel=vec4(lit+flashLight(world,normal)*(.38+albedo),1.);
+            }`,['camera','shadow','site','removeMask','tint','facility','detail','facing','eye','fall',...lights]);
+        particleShader();
     }
+    function setLighting(shader) {
+        gl.uniform1i(shader.depthMap,1);
+        gl.uniform1f(shader.texel,1/shadowSize);
+        gl.uniform1i(shader.soft,quality===presets.high);
+        gl.uniform4fv(shader['sources[0]'],flash);
+        if(clash?.blocked)gl.uniform3f(shader.flare,.14,.88,1.);
+        else gl.uniform3f(shader.flare,1.,.40,.09);
+    }
+
     function texture(image,wrap) {
         const tex=gl.createTexture();
         gl.bindTexture(gl.TEXTURE_2D,tex);
@@ -242,7 +330,10 @@ function createCity(host, board, select, onFailure) {
     const active=i=>i===from || i===to;
     const rim=i=>active(i)?'#ffdc79':targets.has(i)?'#a0ffeb':hex(i);
     const facility=i=>game.cells[i].hall?4:game.cells[i].facility;
-    const garrison=i=>zoom>=2.2&&!facility(i)&&game.cells[i].troops>0;
+    const fighting=i=>clash&&clash.district.includes(i);
+    // A failed launch leaves its original base standing until detonation.
+    const siteType=i=>clash?.base&&i===clash.district[0]?clash.base:facility(i);
+    const garrison=i=>!siteType(i)&&(fighting(i)||(zoom>=2.2&&game.cells[i].troops>0));
     // Paint at map resolution only when control, highlights or sites change.
     // Transparent shelf bands let the moving water show through the shore.
     function paintGround() {
@@ -285,14 +376,31 @@ function createCity(host, board, select, onFailure) {
         upload(surface);
     }
 
-    function camera() {
-        const c=Math.cos(yaw),s=Math.sin(yaw);
-        const tilt=.85-.30*clamp((zoom-1)/3,0,1),rise=Math.sqrt(1-tilt*tilt);
+    // Derive the fly-in from the player's view. Never overwrite that view,
+    // even if the animation is interrupted by a new order or touch gesture.
+    function camera(t=0) {
+        const follow=clash?smooth(0,.57,t)*(1-smooth(1.38,duration/1000,t)):0;
+        const angle=yaw+follow*mix(-.075,.15,smooth(.13,1.72,t));
+        const c=Math.cos(angle),s=Math.sin(angle);
+        const tilt=mix(.85-.30*clamp((zoom-1)/3,0,1),.54,follow),rise=Math.sqrt(1-tilt*tilt);
         const sx=(right-left)*Math.abs(c)+(bottom-top)*Math.abs(s);
         const sz=(right-left)*Math.abs(s)+(bottom-top)*Math.abs(c);
-        const scale=zoom*Math.min(width/(sx+9),height/(sz*.85+12));
+        let scale=zoom*Math.min(width/(sx+9),height/(sz*.85+12));
+        let x0=cx,z0=cz;
+        if(follow) {
+            const [[x,z],[a,b]]=clash.district.map(i=>keys[i]);
+            const dx=Math.abs(c*(a-x)-s*(b-z)),dz=Math.abs(s*(a-x)+c*(b-z));
+            const fit=Math.min(width/(dx+16),height/(tilt*dz+17));
+            // Interpolate perspective in screen space so distant fights pan
+            // into frame before magnification increases.
+            const approach=mix(.9,1,smooth(.55,1.32,t))*fit;
+            const progress=follow*approach/mix(scale,approach,follow);
+            scale=mix(scale,approach,follow);
+            x0=mix(cx,(x+a)/2,progress);
+            z0=mix(cz,(z+b)/2,progress);
+        }
         const ax=scale*2/width,ay=scale*2/height;
-        const rx=c*cx-s*cz,rz=s*cx+c*cz;
+        const rx=c*x0-s*z0,rz=s*x0+c*z0;
         matrix.set([
             ax*c,-ay*s*tilt,-s*rise/320,0,
             0,ay*rise,-tilt/320,0,
@@ -305,49 +413,118 @@ function createCity(host, board, select, onFailure) {
         }
         function world(x,y) {
             const u=(x-width/2)/scale,v=(y-height/2)/(scale*tilt);
-            return [cx+c*u+s*v,cz-s*u+c*v];
+            return [x0+c*u+s*v,z0-s*u+c*v];
         }
-        return {screen,world,scale};
+        return {screen,world,scale,tilt,follow,eye:[s*rise,tilt,c*rise]};
     }
-    function buildings(cam,shadow) {
-        gl.uniform1i(city.shadow,shadow);
-        function draw(parts,mask,x,z,size,type) {
-            gl.uniform3f(city.site,x,z,size);
-            gl.uniform1i(city.removeMask,mask);
-            const tex=type?material(type):null;
-            gl.uniform1i(city.facility,tex?1:0);
-            if(tex)gl.bindTexture(gl.TEXTURE_2D,tex);
-            for(const part of parts) {
-                gl.bindVertexArray(part.vao);
-                gl.drawElements(gl.TRIANGLES,part.count,gl.UNSIGNED_SHORT,0);
-            }
+    function draw(shader,parts,mask,x,z,size) {
+        gl.uniform3f(shader.site,x,z,size);
+        gl.uniform1i(shader.removeMask,mask);
+        for(const part of parts) {
+            gl.bindVertexArray(part.vao);
+            gl.drawElements(gl.TRIANGLES,part.count,gl.UNSIGNED_SHORT,0);
         }
-        gl.uniform1f(city.detail,clamp((cam.scale*dpr-3)/8,.18,1));
-        scene.forEach((group,i)=>{
-            const type=facility(i),tint=color(i);
-            gl.uniform3f(city.tint,(tint>>16)/255,((tint>>8)&255)/255,(tint&255)/255);
+    }
+    function sites(cam,shader) {
+        const lit=shader===city;
+        if(lit) {
+            gl.uniform1i(city.shadow,0);
+            gl.uniform1f(city.fall,0);
             gl.uniform2f(city.facing,0,1);
-            draw(group.parts,type?1<<(type-1):garrison(i)?16:0,0,0,1,0);
+        }
+        scene.forEach((group,i)=>{
+            const [x,z]=keys[i],type=siteType(i);
+            if(lit) {
+                const [u,v]=cam.screen(x,z),r=cam.scale*group.extent;
+                if(u< -r||u>width+r||v< -r||v>height+r)return;
+                tint(color(i));
+                gl.uniform1i(city.facility,0);
+            }
+            draw(shader,group.parts,type?1<<(type-1):garrison(i)?16:0,0,0,1);
             if(type) {
                 const model=models[type-1];
-                draw(model.parts,0,...keys[i],Math.min(1,.8*group.radius/model.radius),type);
-            } else if(garrison(i)) {
-                const [x,z]=keys[i], [u,v]=cam.screen(x,z);
-                const radius=cam.scale*4;
-                if(u< -radius||u>width+radius||v< -radius||v>height+radius)return;
-                const target=clash?.district.includes(i)?clash.district.find(j=>j!==i):
-                    i===from?to:i===to?from:-1;
-                const angle=keys[target]?Math.atan2(keys[target][0]-x,keys[target][1]-z):i*.717;
-                const sn=Math.sin(angle),cs=Math.cos(angle),scale=Math.min(1,.8*group.radius/2.5);
-                gl.uniform2f(city.facing,sn,cs);
-                const troops=game.cells[i].troops, armor=troops>=5;
-                if(armor)draw(tank,0,x,z,scale*1.52,0);
-                const count=Math.min(armor?troops-5:troops,4);
-                for(let j=0;j<count;j++){
-                    const offset=scale*(count===1&&!armor?0:(j%2?1:-1)*(armor?1.42:.62));
-                    const depth=scale*(count<=2?0:j<2?.55:-.65);
-                    draw(infantry,0,x+cs*offset+sn*depth,z-sn*offset+cs*depth,scale*1.35,0);
+                if(lit) {
+                    const tex=material(type);
+                    gl.uniform1i(city.facility,!!tex);
+                    if(tex)gl.bindTexture(gl.TEXTURE_2D,tex);
                 }
+                draw(shader,model.parts,0,x,z,Math.min(1,.8*group.radius/model.radius));
+            }
+        });
+    }
+    function shadows(cam) {
+        const size=Math.min(quality.shadow,maxTextureSize);
+        const key=scene.map((_,i)=>siteType(i)||(garrison(i)?5:0)).join('');
+        if(shadowSize===size&&key===shadowKey)return;
+        gl.activeTexture(gl.TEXTURE1);
+        if(!shadowMap) {
+            shadowMap=gl.createTexture();
+            shadowBuffer=gl.createFramebuffer();
+            gl.bindTexture(gl.TEXTURE_2D,shadowMap);
+            for(const [param,value] of [
+                [gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],
+                [gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],
+                [gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL]
+            ])gl.texParameteri(gl.TEXTURE_2D,param,value);
+        }
+        gl.bindFramebuffer(gl.FRAMEBUFFER,shadowBuffer);
+        if(size!==shadowSize) {
+            gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT16,size,size,0,
+                          gl.DEPTH_COMPONENT,gl.UNSIGNED_SHORT,null);
+            gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,shadowMap,0);
+            gl.drawBuffers([gl.NONE]);
+            gl.readBuffer(gl.NONE);
+            if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)
+                throw Error('Shadow map is incomplete');
+            shadowSize=size;
+        }
+        gl.viewport(0,0,size,size);
+        gl.clear(gl.DEPTH_BUFFER_BIT);
+        gl.useProgram(sun.id);
+        sites(cam,sun);
+        gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+        gl.activeTexture(gl.TEXTURE0);
+        shadowKey=key;
+    }
+    function tint(rgb) {
+        gl.uniform3f(city.tint,(rgb>>16)/255,((rgb>>8)&255)/255,(rgb&255)/255);
+    }
+    function units(cam,t,shadow) {
+        gl.uniform1i(city.shadow,shadow);
+        gl.uniform1i(city.facility,0);
+        scene.forEach((group,i)=>{
+            if(!garrison(i))return;
+            const [x,z]=keys[i], [u,v]=cam.screen(x,z);
+            const radius=cam.scale*4;
+            if(u< -radius||u>width+radius||v< -radius||v>height+radius)return;
+            const side=clash?.district.indexOf(i)??-1;
+            const engaged=side>=0&&t<1.48;
+            const target=engaged?clash.district[1-side]:i===from?to:i===to?from:-1;
+            const angle=keys[target]?Math.atan2(keys[target][0]-x,keys[target][1]-z):i*.717;
+            const sn=Math.sin(angle),cs=Math.cos(angle),scale=Math.min(1,.8*group.radius/2.5);
+            gl.uniform2f(city.facing,sn,cs);
+            tint(engaged?clash.colors[side]:color(i));
+            const troops=engaged?clash.strength[side]:game.cells[i].troops;
+            const armor=troops>=5;
+            const losses=engaged?clash.lost[side]:0;
+            const hit=engaged?t-impact(side):0;
+            const firing=engaged&&!clash.missile&&(!side||!clash.blocked);
+            const recoil=firing&&t>=launch(side) ? .24*(1-smooth(0,.14,t-launch(side))) : 0;
+            if(armor) {
+                gl.uniform1f(city.fall,0);
+                const wreck=troops-losses<5?smooth(.02,.48,hit):0;
+                if(wreck<1)draw(city,tank,0,x-sn*recoil,z-cs*recoil,scale*1.52*(1-wreck));
+            }
+            const count=Math.min(armor?troops-5:troops,4);
+            for(let j=0;j<count;j++){
+                const lost=j>=count-losses;
+                const fall=lost?smooth(.025,.35,hit):0;
+                if(lost&&hit>.48)continue;
+                gl.uniform1f(city.fall,1.45*fall);
+                const offset=scale*(count===1&&!armor?0:(j%2?1:-1)*(armor?1.42:.62));
+                const advance=firing ? .58*smooth(.16,.6,t)*(1-smooth(1,1.46,t))-.45*recoil : 0;
+                const depth=scale*((count<=2?0:j<2?.55:-.65)+advance);
+                draw(city,infantry,0,x+cs*offset+sn*depth,z-sn*offset+cs*depth,scale*1.35);
             }
         });
     }
@@ -357,8 +534,9 @@ function createCity(host, board, select, onFailure) {
         hud.textAlign='center';
         hud.textBaseline='middle';
         const size=clamp(cam.scale*4.5,8,15);
+        hud.save();
         marks=keys.map(([x,z],i)=>{
-            const [u,v]=cam.screen(x,z),type=facility(i),p=owner(i);
+            const [u,v]=cam.screen(x,z),type=siteType(i),p=owner(i);
             const model=models[type-1];
             // Keep the marker just in front of a facility when zoomed in.
             const offset=type?Math.min(.8*scene[i].radius,model.radius)*cam.scale*.55:
@@ -376,6 +554,7 @@ function createCity(host, board, select, onFailure) {
         }
         for(const {i,u,v,r,badge} of marks) {
             if(u< -30||v< -30||u>width+30||v>height+36)continue;
+            hud.globalAlpha=1-cam.follow*(fighting(i)?.15:.70);
             const selected=active(i);
             hud.beginPath();
             hud.arc(u,v,r,0,2*Math.PI);
@@ -402,41 +581,182 @@ function createCity(host, board, select, onFailure) {
                 hud.fillText(badge,u,v+dy);
             }
         }
+        hud.restore();
     }
-    // Playback only. Use the committed casualties, including shield blocks and
-    // missile misfires, without reading from the simulation's random stream.
-    function battle(cam,time) {
+    // Billboards have world positions, so a street or rooftop occludes the
+    // fire behind it. Smoke and luminous particles use separate blend modes.
+    const sprites=new Float32Array(256*11);
+    let spriteCount=0,spriteBuffer,spriteArray;
+    function particleShader() {
+        fx=program(`
+            layout(location=0) in vec3 center;
+            layout(location=1) in vec3 trail;
+            layout(location=2) in float radius;
+            layout(location=3) in vec4 rgba;
+            uniform mat4 camera;
+            uniform vec2 unit;
+            out vec2 uv;
+            out vec4 color;
+            void main(){
+                uv=vec2(gl_VertexID%2,gl_VertexID/2)*2.-1.;
+                vec4 p=camera*vec4(center,1.);
+                vec2 along=(camera*vec4(trail,0.)).xy/unit;
+                vec2 axis=length(along)>.001?normalize(along):vec2(1.,0.);
+                vec2 side=vec2(-axis.y,axis.x);
+                p.xy+=unit*((along+axis*radius)*uv.x+side*radius*uv.y);
+                gl_Position=p;
+                color=rgba;
+            }`,`
+            in vec2 uv;
+            in vec4 color;
+            out vec4 pixel;
+            void main(){
+                float r=dot(uv,uv);
+                float mask=max(0.,1.-r);
+                pixel=vec4(color.rgb,color.a*mask*mask);
+            }`,['camera','unit']);
+        spriteArray=gl.createVertexArray();
+        gl.bindVertexArray(spriteArray);
+        spriteBuffer=gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER,spriteBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER,sprites.byteLength,gl.DYNAMIC_DRAW);
+        for(const [i,n,offset] of [[0,3,0],[1,3,3],[2,1,6],[3,4,7]]) {
+            gl.vertexAttribPointer(i,n,gl.FLOAT,false,44,offset*4);
+            gl.enableVertexAttribArray(i);
+            gl.vertexAttribDivisor(i,1);
+        }
+        gl.bindVertexArray(null);
+    }
+    function sprite(x,y,z,radius,r,g,b,a,dx=0,dy=0,dz=0) {
+        if(a<=0)return;
+        sprites.set([x,y,z,dx,dy,dz,radius,r,g,b,a],spriteCount++*11);
+    }
+    function emit(count,first=0,additive=false) {
+        if(!count)return;
+        gl.blendFunc(gl.SRC_ALPHA,additive?gl.ONE:gl.ONE_MINUS_SRC_ALPHA);
+        gl.bindBuffer(gl.ARRAY_BUFFER,spriteBuffer);
+        gl.bufferSubData(gl.ARRAY_BUFFER,0,sprites,first*11,count*11);
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,count);
+    }
+    const launch=i=>.51+i*.10;
+    const impact=i=>i ? .90 : 1.00;
+    function heightAt(i) {
+        const type=siteType(i);
+        if(!type)return .78;
+        const model=models[type-1];
+        return Math.min(1,.8*scene[i].radius/model.radius)*model.height*.60;
+    }
+    // Only a committed loss, intercepted round or failed launch gets a burst.
+    // Missile malfunctions can destroy a base even with no troop loss.
+    const hit=i=>clash.lost[i]||(i===1?clash.blocked:clash.misfire);
+    function flashes(t) {
+        flash.fill(0);
         if(!clash)return;
-        const elapsed=(time-began)/1000;
-        if(elapsed>1.32){clash=null;return;}
-        const points=clash.district.map(i=>cam.screen(...keys[i],1));
-        hud.save();
-        hud.lineCap='round';
-        for(let side=0;side<2;side++) {
-            if(side===1&&(clash.blocked||clash.missile||clash.orbital)) continue;
-            const dest=clash.missile&&clash.lost[0]?0:1-side;
-            const [x,y]=points[dest];
-            const [sx,sy]=clash.orbital?[x,-20]:points[side];
-            const t=elapsed-.14*side;
-            if(t>=0&&t<.52) {
-                const arc=clash.missile?64:14;
-                const path=f=>[sx+(x-sx)*f,sy+(y-sy)*f-arc*4*f*(1-f)];
-                hud.strokeStyle=side?'#d5ffff':'#ffe293';
-                hud.lineWidth=clash.orbital?5:2;
-                hud.beginPath();hud.moveTo(...path(Math.max(0,t/.52-.14)));
-                hud.lineTo(...path(t/.52));hud.stroke();
+        for(let i=0;i<2;++i) {
+            const d=t-impact(i);
+            if(!hit(i)||d<0||d>.65)continue;
+            const id=clash.district[i], [x,z]=keys[id];
+            const power=clash.critical?1.55:1.04;
+            const heat=.75*(1-smooth(.03,.29,d))+.25*(1-smooth(.03,.65,d));
+            flash.set([x,heightAt(id)+.9+2.1*d,z,power*heat],4*i);
+        }
+    }
+    function projectile(side,t) {
+        if(side&&(clash.blocked||clash.missile))return;
+        const target=clash.misfire?0:1-side;
+        const air=clash.orbital&&!side;
+        const start=clash.missile ? .38 : launch(side);
+        const f=(t-start)/(impact(target)-start);
+        if(f<0||f>=1)return;
+        const src=clash.district[side],dest=clash.district[target];
+        const [x,z]=keys[dest], [a,b]=air?keys[dest]:keys[src];
+        const fromHeight=air?24:heightAt(src), toHeight=heightAt(dest);
+        const arc=clash.missile?7:air?0:2.3;
+        const tone=air?[.25,.86,1.8]:side?[.44,1.1,1.5]:[1.7,.77,.22];
+        const y=u=>mix(fromHeight,toHeight,u)+arc*4*u*(1-u);
+        const trail=air ? .8 : clash.missile ? .17 : .13;
+        const tail=Math.max(0,f-trail),mid=(f+tail)/2;
+        sprite(mix(a,x,mid),y(mid),mix(b,z,mid),air ? .48 : .20,...tone,1,
+               (x-a)*(f-tail)/2,(y(f)-y(tail))/2,(z-b)*(f-tail)/2);
+        sprite(mix(a,x,f),y(f),mix(b,z,f),clash.missile||air?1.22:.58,...tone,1.4);
+        if(!air)sprite(a,fromHeight,b,1.75,...tone,1-smooth(.05,.44,f));
+    }
+    function particles(cam,t) {
+        spriteCount=0;
+        for(let i=0;i<2;++i) {
+            const d=t-impact(i);
+            if(!hit(i)||d<0||d>.77||clash.blocked)continue;
+            const id=clash.district[i], [x,z]=keys[id],y=heightAt(id);
+            for(let j=0;j<quality.sparks/2;++j) {
+                const a=j*2.4,w=.4+(1.6+1.75*(j%5)/4)*d;
+                const lift=(2+4*(j%7)/6)*d;
+                const ember=1-smooth(.07,.32,d);
+                sprite(x+Math.cos(a)*w+d,y+.4+lift,z+Math.sin(a)*w,
+                       .8+1.86*d,.16+.74*ember,.18+.14*ember,.21-.19*ember,
+                       .83*(1-smooth(.26,.76,d)));
             }
-            if(t<.52||(!clash.blocked&&!clash.lost[dest]))continue;
-            const progress=Math.min(1,(t-.52)/.62);
-            const r=10+progress*(clash.critical?45:30);
-            hud.globalAlpha=1-progress;
-            hud.lineWidth=3;
-            hud.strokeStyle=clash.blocked?'#7cfbf2':'#ffb451';
-            hud.beginPath();hud.arc(x,y,r,0,2*Math.PI);hud.stroke();
+        }
+        const smoke=spriteCount;
+        projectile(0,t);
+        projectile(1,t);
+        for(let i=0;i<2;++i) {
+            const d=t-impact(i);
+            if(!hit(i)||d<0||d>.65)continue;
+            const id=clash.district[i], [x,z]=keys[id],y=heightAt(id);
+            const power=clash.critical?1.4:1;
+            const tone=clash.blocked?[.22,.9,1.55]:[1.45,.61,.13];
+            const fire=1-smooth(.02,.34,d);
+            sprite(x,y+.75+2*d,z,4.35*power,...tone,.38*fire);
+            sprite(x,y+.5+2*d,z,1.70*power,1.42,1.07,.40,.80*fire);
+            for(let j=0;j<quality.sparks;++j) {
+                const a=j*2.39996,life=.32+.29*(j%11)/10;
+                if(d>life)continue;
+                const speed=power*(6+9*(j%7)/6),vx=Math.cos(a)*speed,vz=Math.sin(a)*speed;
+                const vy=3+8*(j%13)/12;
+                const heat=1-smooth(.08,life,d);
+                const h=y+(vy-13*d)*d;
+                if(h<=0)continue;
+                sprite(x+vx*d,h,z+vz*d,.1+.12*(j%3),...tone,heat,
+                       vx*.035,(vy-26*d)*.035,vz*.035);
+                // Extra sparks change density but keep the fireball's energy stable.
+                if(j%3===0)sprite(x+vx*d*.47,y+vy*d*.62,z+vz*d*.47,.97,...tone,
+                                  fire*Math.min(.58,11/quality.sparks));
+            }
+        }
+        if(!spriteCount)return;
+        gl.useProgram(fx.id);
+        gl.uniformMatrix4fv(fx.camera,false,matrix);
+        gl.uniform2f(fx.unit,2*cam.scale/width,2*cam.scale/height);
+        gl.bindVertexArray(spriteArray);
+        gl.depthMask(false);
+        gl.enable(gl.BLEND);
+        emit(smoke);
+        emit(spriteCount-smoke,smoke,true);
+        gl.disable(gl.BLEND);
+        gl.depthMask(true);
+    }
+    function battleLabels(cam,t) {
+        hud.save();
+        for(let i=0;i<2;++i) {
+            const d=t-impact(i);
+            if(!hit(i)||d<0||d>.70)continue;
+            const id=clash.district[i], [x,z]=keys[id], [u,v]=cam.screen(x,z,heightAt(id));
+            const radius=clamp(cam.scale,8,24)*(1.45+2.72*smooth(0,.43,d));
+            hud.lineWidth=2;
+            hud.strokeStyle=clash.blocked?'#9cffff':'#ffbd59';
+            hud.globalAlpha=1-smooth(.05,.45,d);
+            hud.beginPath();
+            hud.ellipse(u,v,radius,radius*(clash.blocked?1:cam.tilt),0,0,2*Math.PI);
+            hud.stroke();
+            const label=clash.blocked?'Shield':clash.misfire?'Misfire':'−'+clash.lost[i];
+            const top=Math.max(16,v-27-42*d);
+            hud.globalAlpha=1-smooth(.39,.69,d);
+            hud.lineWidth=4;
+            hud.strokeStyle='#111923';
             hud.fillStyle=clash.blocked?'#ccffff':'#fff2bf';
             hud.font='bold 18px system-ui,sans-serif';
-            hud.fillText(clash.blocked?'Shield':'−'+clash.lost[dest],x,y-r-7);
-            hud.globalAlpha=1;
+            hud.strokeText(label,u,top);
+            hud.fillText(label,u,top);
         }
         hud.restore();
     }
@@ -445,59 +765,94 @@ function createCity(host, board, select, onFailure) {
         if(dead||!ready||!width||!height||!game||document.hidden||paused)return;
         try {
             const animate=!still&&!reduced.matches;
+            if(animate&&time<nextFrame-.6) {schedule();return;}
+            const step=1000/fps;
+            nextFrame=animate?(nextFrame>time-step?nextFrame:time)+step:0;
+            const t=clash?Math.max(0,(time-began)/1000):0;
+            if(!animate||t>=duration/1000)clash=null;
+            if(clash?.base&&t>=impact(0))clash.base=0;
             if(dirty)paintGround();
-            const cam=camera();
-            gl.viewport(0,0,view.width,view.height);
+            const cam=visibleCamera=camera(t);
             gl.enable(gl.DEPTH_TEST);
+            shadows(cam);
+            flashes(t);
+            gl.viewport(0,0,view.width,view.height);
             gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
             gl.useProgram(sea.id);
+            setLighting(sea);
             gl.uniformMatrix4fv(sea.camera,false,matrix);
             gl.uniform1f(sea.time,animate?time*.001:0);
+            gl.uniform1i(sea.simple,quality===presets.low);
             gl.bindTexture(gl.TEXTURE_2D,land);
             gl.bindVertexArray(null);
             gl.drawArrays(gl.TRIANGLES,0,3);
             gl.useProgram(city.id);
+            setLighting(city);
+            gl.uniform3fv(city.eye,cam.eye);
+            gl.uniform1f(city.detail,quality===presets.low?0:clamp((cam.scale*dpr-3)/8,.18,1));
             gl.uniformMatrix4fv(city.camera,false,matrix);
-            // Constant shadow depth means overlapping casters darken only once.
+            // Moving units cast cheap planar shadows without invalidating
+            // the city's static depth map. Overlapping silhouettes blend once.
             gl.enable(gl.BLEND);
             gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
-            buildings(cam,true);
+            units(cam,t,true);
             gl.disable(gl.BLEND);
-            buildings(cam,false);
+            sites(cam,city);
+            units(cam,t,false);
+            if(clash)particles(cam,t);
             badges(cam);
-            if(animate)battle(cam,time);
+            if(clash)battleLabels(cam,t);
             dirty=false;
-            if(animate)wake=setTimeout(schedule,clash?24:100);
+            if(clash)schedule();
+            else if(animate)wake=setTimeout(schedule,1000/quality.idle);
         } catch(error) {fail(error);}
     }
     function schedule() {
         clearTimeout(wake);
         if(!dead&&!frame&&!document.hidden&&!paused)frame=requestAnimationFrame(render);
     }
-    function setReduced(value) {
-        still=!!value;
-        if(still)clash=null;
+    function motionChange() {
+        if(still||reduced.matches)stopClash();
         schedule();
     }
+    function setReduced(value) {
+        still=!!value;
+        motionChange();
+    }
     function setPaused(value) {
+        if(paused===!!value)return;
         paused=!!value;
         if(paused) {
+            frozen=performance.now();
             clearTimeout(wake);
             cancelAnimationFrame(frame);
             frame=0;
             pointers.clear();
             tap=null;
-        } else schedule();
+        } else {
+            if(clash)began+=performance.now()-frozen;
+            schedule();
+        }
+    }
+    function setGraphics(name,rate) {
+        quality=Object.hasOwn(presets,name)?presets[name]:presets.balanced;
+        fps=[30,60,120].includes(Number(rate))?Number(rate):60;
+        nextFrame=0;
+        resize();
     }
     function resize() {
         const rect=labels.getBoundingClientRect();
         width=rect.width;
         height=rect.height;
         if(!width||!height)return;
-        dpr=Math.min(2.5,window.devicePixelRatio||1,Math.sqrt(1700000/(width*height)));
-        for(const el of [view,labels]) {
-            el.width=Math.round(width*dpr);
-            el.height=Math.round(height*dpr);
+        const ratio=window.devicePixelRatio||1;
+        const budget=(cap,pixels)=>Math.min(cap,ratio,Math.sqrt(pixels/(width*height)));
+        dpr=budget(2.5,1700000);
+        const sceneRatio=budget(quality.dpr,quality.pixels);
+        for(const [el,r] of [[view,sceneRatio],[labels,dpr]]) {
+            const w=Math.round(width*r),h=Math.round(height*r);
+            if(el.width!==w)el.width=w;
+            if(el.height!==h)el.height=h;
         }
         schedule();
     }
@@ -508,7 +863,7 @@ function createCity(host, board, select, onFailure) {
             if(d<=mark.r+5&&d<best) {best=d;hit=mark.i;}
         }
         if(hit>=0)return hit;
-        const [a,b]=camera().world(x,y);
+        const [a,b]=(visibleCamera||camera()).world(x,y);
         ground.save();
         ground.resetTransform();
         const index=paths.findIndex(path=>ground.isPointInPath(path,a,b,'evenodd'));
@@ -516,6 +871,7 @@ function createCity(host, board, select, onFailure) {
         return index;
     }
     function change(factor) {
+        stopClash();
         if(!factor) {
             zoom=1; yaw=0; cx=middleX; cz=middleZ;
         } else {
@@ -525,6 +881,7 @@ function createCity(host, board, select, onFailure) {
         schedule();
     }
     function rotate(degrees) {
+        stopClash();
         yaw+=degrees*radians;
         schedule();
     }
@@ -540,6 +897,11 @@ function createCity(host, board, select, onFailure) {
     labels.onpointerdown=e=>{
         labels.setPointerCapture(e.pointerId);
         const p=point(e);
+        // Capture the district under the finger before restoring the view.
+        if(clash) {
+            p.hit=pick(p.x,p.y);
+            stopClash();
+        }
         pointers.set(e.pointerId,p);
         tap=pointers.size===1?p:null;
     };
@@ -560,7 +922,7 @@ function createCity(host, board, select, onFailure) {
     };
     labels.onpointerup=e=>{
         pointers.delete(e.pointerId);
-        if(tap&&ready&&!paused)select(pick(tap.x,tap.y));
+        if(tap&&ready&&!paused)select(tap.hit??pick(tap.x,tap.y));
         tap=null;
     };
     labels.onpointercancel=labels.onlostpointercapture=e=>{
@@ -581,9 +943,16 @@ function createCity(host, board, select, onFailure) {
         if(dead)return;
         if(districts.length!==keys.length||facilities.length!==4)throw Error('Invalid city model');
         shaders();
-        surface.width=surface.height=Math.min(2048,gl.getParameter(gl.MAX_TEXTURE_SIZE));
+        maxTextureSize=gl.getParameter(gl.MAX_TEXTURE_SIZE);
+        surface.width=surface.height=Math.min(2048,maxTextureSize);
         land=texture(null,gl.CLAMP_TO_EDGE);
-        scene=districts.map(([radius,parts])=>({radius,parts:parts.map(mesh)}));
+        scene=districts.map(([radius,parts],i)=>{
+            const [x,z]=keys[i];
+            // Include spires and large facilities at the edge of the viewport.
+            const extent=Math.max(32,...board.districts[i].contours.flat().map(
+                ([u,v])=>Math.hypot(x-u,z-v)+16));
+            return {radius,extent,parts:parts.map(mesh)};
+        });
         models=facilities.map(([radius,height,parts])=>({radius,height,parts:parts.map(mesh)}));
         infantry=[mesh(soldier)];
         tank=[mesh(vehicle)];
@@ -595,7 +964,7 @@ function createCity(host, board, select, onFailure) {
         }
         window.addEventListener('resize',resize);
         document.addEventListener('visibilitychange',schedule);
-        reduced.addEventListener('change',schedule);
+        reduced.addEventListener('change',motionChange);
         resize();
     }
     initialize().catch(fail);
@@ -607,9 +976,28 @@ function createCity(host, board, select, onFailure) {
         previous=key;
         schedule();
     }
-    function playClash(action) {
-        if(!action||action.district[0]<0||still||reduced.matches)return;
-        clash=action;began=performance.now();schedule();
+    function stopClash() {
+        if(!clash)return;
+        clash=null;
+        schedule();
     }
-    return {change,rotate,paint,destroy,setReduced,setPaused,playClash};
+    function clashRemaining() {
+        return clash?Math.max(0,duration-((paused?frozen:performance.now())-began)):0;
+    }
+    function playClash(action,before=game) {
+        stopClash();
+        if(!action||!game||dead||still||reduced.matches||pointers.size||
+           !keys[action.district[0]]||!keys[action.district[1]])return 0;
+        const units=action.district.map(i=>before.cells[i]);
+        const src=action.district[0];
+        const base=action.missile&&!facility(src)?units[0].facility:0;
+        clash={...action,base,
+            colors:units.map(c=>before.players[c.owner]?.color??0x54717a),
+            strength:units.map(c=>c.troops),
+            misfire:action.missile&&(action.lost[0]||base)};
+        began=paused?frozen:performance.now();
+        schedule();
+        return duration;
+    }
+    return {change,rotate,paint,destroy,setReduced,setPaused,setGraphics,playClash,stopClash,clashRemaining};
 }

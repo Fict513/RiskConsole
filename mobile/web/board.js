@@ -49,6 +49,15 @@ function createBoard(host, board, select) {
         svg.setPointerCapture(e.pointerId);
         touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
         tap=touches.size===1 ? {x:e.clientX,y:e.clientY,id:e.target.closest('[data-id]')?.dataset.id} : null;
+        // Expand tiny counter targets without overriding a direct hit on a counter.
+        if(tap&&!e.target.closest('g[data-id]')){
+            let radius=15;
+            marks.forEach(({circle},i)=>{
+                const r=circle.getBoundingClientRect();
+                const distance=Math.hypot(tap.x-r.left-r.width/2,tap.y-r.top-r.height/2);
+                if(distance<radius){tap.id=i;radius=distance;}
+            });
+        }
     };
     svg.onpointermove=e=>{
         if (!touches.has(e.pointerId)) return;
@@ -67,7 +76,7 @@ function createBoard(host, board, select) {
     svg.onpointercancel=e=>{touches.delete(e.pointerId);tap=null;};
     svg.onpointerup=e=>{
         touches.delete(e.pointerId);
-        if (tap) select(tap.id===undefined ? -1 : Number(tap.id));
+        if (tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<8) select(tap.id===undefined ? -1 : Number(tap.id));
         tap=null;
     };
     draw();
