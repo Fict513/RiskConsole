@@ -1,0 +1,77 @@
+name: Mobile iOS
+on:
+  push:
+    branches: [main, mobile-03]
+    paths: ['mobile/**', 'native/**', 'assets/commanders/**', '.github/workflows/mobile-ios.yml']
+  pull_request:
+    paths: ['mobile/**', 'native/**', 'assets/commanders/**', '.github/workflows/mobile-ios.yml']
+  workflow_dispatch:
+    inputs:
+      testflight:
+        description: Sign and upload this main build to App Store Connect
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Stage verified runtime data
+        run: |
+          curl -fLsS --retry 3 https://github.com/Fict513/RiskConsole/releases/download/v1.6-rc1/RiskConsole-1.6-rc1-Windows-x64.zip -o data.zip
+          echo '4fc5030ae22814757bab07771be2a66a8beb233ffff9ec92fb33bc851ea40a5d  data.zip' | shasum -a 256 -c -
+          unzip -q data.zip 'boards/*' 'cities/*' 'commanders/*' 'media/*' -d build
+      - name: Build the shared engine and offline bundle
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          source "$RUNNER_TEMP/venv/bin/activate"
+          pip install imageio-ffmpeg==0.6.0
+          export FFMPEG="$(python -c 'import imageio_ffmpeg as ff; print(ff.get_ffmpeg_exe())')"
+          git clone --depth 1 --branch 4.0.23 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+          "$RUNNER_TEMP/emsdk/emsdk" install 4.0.23
+          "$RUNNER_TEMP/emsdk/emsdk" activate 4.0.23
+          source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          python -B mobile/build.py --ios
+          node mobile/test-core.cjs
+      - name: Compile packaged project for simulator and device
+        run: |
+          unzip -q build/mobile/RiskConsole-iOS.zip -d "$RUNNER_TEMP/project"
+          cd "$RUNNER_TEMP/project"
+          for sdk in iphonesimulator iphoneos; do
+            xcodebuild -quiet -project RiskConsole.xcodeproj -target RiskConsole -configuration Release -sdk "$sdk" CODE_SIGNING_ALLOWED=NO build
+            test -s "build/Release-$sdk/RiskConsole.app/www/risk.js"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RiskConsole-iOS
+          path: build/mobile/RiskConsole-iOS.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 5
+  testflight:
+    needs: compile
+    if: github.event_name == 'workflow_dispatch' && inputs.testflight && github.ref == 'refs/heads/main'
+    runs-on: macos-26
+    timeout-minutes: 40
+    environment: testflight
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: RiskConsole-iOS
+      - name: Upload signed archive
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          unzip -q RiskConsole-iOS.zip -d project
+          cd project
+          bash testflight.sh
