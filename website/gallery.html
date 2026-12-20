@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gallery — Risk Urban Assault</title>
+  <meta name="description" content="Screenshots and cinematic stills from Risk Urban Assault on Windows and mobile.">
+  <link rel="canonical" href="https://fict513.github.io/RiskConsole/gallery.html">
+  <meta property="og:title" content="Risk Urban Assault gallery">
+  <meta property="og:image" content="https://fict513.github.io/RiskConsole/assets/images/live-battle.jpg">
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <link rel="stylesheet" href="css/animations.css">
+</head>
+<body data-page="gallery">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <a class="brand" href="index.html"><img src="assets/icons/icon.png" alt=""><span class="brand-text"><strong>Risk Urban Assault</strong><span>Official command site</span></span></a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+    <nav class="site-nav" id="site-nav" aria-label="Primary">
+      <a data-nav="home" href="index.html">Home</a>
+      <a data-nav="features" href="features.html">Features</a>
+      <a data-nav="commanders" href="commanders.html">Commanders</a>
+      <a data-nav="cities" href="cities.html">Cities</a>
+      <a data-nav="gallery" href="gallery.html">Gallery</a>
+      <a data-nav="downloads" href="downloads.html">Downloads</a>
+      <a data-nav="roadmap" href="roadmap.html">Roadmap</a>
+      <a data-nav="docs" href="docs.html">Documentation</a>
+      <a href="https://github.com/Fict513/RiskConsole">GitHub</a>
+    </nav>
+    <a class="nav-download" href="downloads.html">Download</a>
+  </header>
+  <main id="main" class="section">
+    <div class="wrap">
+      <p class="kicker">Media</p>
+      <h1>Gallery</h1>
+      <p class="lede">Every image here is a genuine screenshot, city artwork or cinematic still from the game. Filter the gallery, then open an image fullscreen. Use the arrow keys or swipe to move between images.</p>
+      <div class="filter-bar" data-gallery-filters>
+        <button type="button" data-filter="All" aria-pressed="true">All</button>
+        <button type="button" data-filter="3D Graphics" aria-pressed="false">3D Graphics</button>
+        <button type="button" data-filter="Combat" aria-pressed="false">Combat</button>
+        <button type="button" data-filter="Commanders" aria-pressed="false">Commanders</button>
+        <button type="button" data-filter="Cinematics" aria-pressed="false">Cinematics</button>
+        <button type="button" data-filter="Campaign" aria-pressed="false">Campaign</button>
+        <button type="button" data-filter="Windows" aria-pressed="false">Windows</button>
+        <button type="button" data-filter="Android" aria-pressed="false">Android</button>
+        <button type="button" data-filter="Mobile and tablet gameplay" aria-pressed="false">Mobile and tablet gameplay</button>
+      </div>
+      <div class="media-grid" data-gallery></div>
+    </div>
+  </main>
+  <div class="lightbox" data-lightbox role="dialog" aria-modal="true" aria-label="Screenshot viewer">
+    <div>
+      <div class="lightbox-bar">
+        <button type="button" data-prev>Previous</button>
+        <button type="button" data-close>Close</button>
+        <button type="button" data-next>Next</button>
+      </div>
+      <figure>
+        <img alt="">
+        <figcaption></figcaption>
+      </figure>
+    </div>
+  </div>
+  <footer class="site-footer"><div class="wrap"><p>Windows captures come from the repository screenshots. Mobile captures come from the 0.3 client.</p><p><a href="index.html">Home</a></p></div></footer>
+  <script src="js/main.js"></script>
+  <script src="js/gallery.js"></script>
+</body>
+</html>

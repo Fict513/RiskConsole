@@ -2,6 +2,11 @@
 # Keep the batch scripts' checked-in CRLF bytes intact.
 *.cmd -text whitespace=cr-at-eol
 *.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
 *.mp4 binary
+*.webm binary
+*.webp binary
 assets/*.jsonl -text
 assets/*.txt -text

@@ -1,0 +1,34 @@
+# Changelog
+
+This file records published game releases and documentation changes. Dates are the GitHub release publication dates.
+
+## Unreleased
+
+- Redesigned the repository presentation for players, with a new README, player documentation and a GitHub Pages website.
+- Added genuine mobile and tablet captures from the mobile 0.3 client.
+- No gameplay, save format or release binary changes.
+
+## Mobile preview 0.3 — 2026-12-19
+
+- Signed Android APK for Android 9 or newer.
+- iPhone and iPad Xcode project for iOS 16 or newer.
+- Sun shadows, moving troops, projectiles, explosions, smoke and a battle camera.
+- Selection and idle animation for all ten commanders.
+- Low, Balanced and High graphics presets with 30, 60 and 120 FPS targets.
+
+## Mobile preview 0.2 — 2026-12-19
+
+- First Android and iOS offline preview.
+- Touch controls, six 3D cities, campaign, Anika Vale animation, cinematics and soundtrack.
+
+## Windows 1.6-rc1 — 2026-12-18
+
+- Windows x64 preview.
+- Anika Vale selection gesture and idle loop.
+- Reduced Motion still portrait and menu pause during commander selection.
+- Version labels identify the build as 1.6-rc1.
+
+## Windows 1.5 — 2026-12-16
+
+- Latest stable Windows x64 release.
+- 3D turn overview, battle camera tracking and IRIS suggestions.

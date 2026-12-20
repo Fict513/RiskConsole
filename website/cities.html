@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cities — Risk Urban Assault</title>
+  <meta name="description" content="Explore London, Shanghai, New York, Paris, Hamburg and Port Meridian in Risk Urban Assault.">
+  <link rel="canonical" href="https://fict513.github.io/RiskConsole/cities.html">
+  <meta property="og:title" content="Risk Urban Assault cities">
+  <meta property="og:image" content="https://fict513.github.io/RiskConsole/assets/images/mobile-london-3d.jpg">
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <link rel="stylesheet" href="css/animations.css">
+</head>
+<body data-page="cities">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <a class="brand" href="index.html"><img src="assets/icons/icon.png" alt=""><span class="brand-text"><strong>Risk Urban Assault</strong><span>Official command site</span></span></a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+    <nav class="site-nav" id="site-nav" aria-label="Primary">
+      <a data-nav="home" href="index.html">Home</a>
+      <a data-nav="features" href="features.html">Features</a>
+      <a data-nav="commanders" href="commanders.html">Commanders</a>
+      <a data-nav="cities" href="cities.html">Cities</a>
+      <a data-nav="gallery" href="gallery.html">Gallery</a>
+      <a data-nav="downloads" href="downloads.html">Downloads</a>
+      <a data-nav="roadmap" href="roadmap.html">Roadmap</a>
+      <a data-nav="docs" href="docs.html">Documentation</a>
+      <a href="https://github.com/Fict513/RiskConsole">GitHub</a>
+    </nav>
+    <a class="nav-download" href="downloads.html">Download</a>
+  </header>
+  <main id="main" class="section">
+    <div class="wrap" data-cities>
+      <p class="kicker">Theatres</p>
+      <h1>Cities</h1>
+      <p class="lede">Choose a city to see its district count, borough bonuses and a genuine gameplay capture. Click the large image to open it fullscreen.</p>
+      <div class="city-stage" style="margin-top:28px">
+        <div class="city-list" data-city-list></div>
+        <div>
+          <figure class="city-hero frame">
+            <img data-city-image alt="">
+          </figure>
+          <h2 data-city-name></h2>
+          <p class="gold" data-city-meta></p>
+          <p data-city-summary></p>
+          <p data-city-tactics></p>
+          <ul class="region-list" data-city-regions></ul>
+          <p class="muted" data-city-note></p>
+          <figure class="frame" style="margin-top:16px">
+            <img data-city-close alt="" loading="lazy">
+            <figcaption class="caption">Close view of the same city.</figcaption>
+          </figure>
+          <div class="stage-nav">
+            <button type="button" data-prev>Previous city</button>
+            <button type="button" data-next>Next city</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <div class="lightbox" data-city-lightbox data-lightbox>
+    <div>
+      <div class="lightbox-bar">
+        <button type="button" data-close>Close</button>
+      </div>
+      <figure>
+        <img alt="">
+        <figcaption></figcaption>
+      </figure>
+    </div>
+  </div>
+  <footer class="site-footer"><div class="wrap"><p>District counts and borough bonuses come from the game maps.</p><p><a href="gallery.html">Gallery</a></p></div></footer>
+  <script src="js/main.js"></script>
+  <script src="js/cities.js"></script>
+  <script>
+    document.querySelector("[data-city-lightbox]").addEventListener("click", function (event) {
+      if (event.target.closest("[data-close]") || event.target === this) this.classList.remove("open");
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") document.querySelector("[data-city-lightbox]").classList.remove("open");
+    });
+  </script>
+</body>
+</html>

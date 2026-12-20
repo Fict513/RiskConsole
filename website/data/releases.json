@@ -1,0 +1,53 @@
+{
+  "repository": "Fict513/RiskConsole",
+  "api": "https://api.github.com/repos/Fict513/RiskConsole/releases",
+  "fallback": {
+    "windowsStable": {
+      "tag": "v1.5",
+      "name": "Risk Urban Assault 1.5 · Windows x64",
+      "published": "2026-12-16",
+      "prerelease": false,
+      "notesUrl": "https://github.com/Fict513/RiskConsole/releases/tag/v1.5",
+      "asset": "RiskConsole-1.5-Windows-x64.zip",
+      "size": 1292217691,
+      "sha256": "97c749f7cfbee6df5b35d1ea8fcdc7b67972d84fe504847f0dff2dc67113d906",
+      "url": "https://github.com/Fict513/RiskConsole/releases/download/v1.5/RiskConsole-1.5-Windows-x64.zip"
+    },
+    "windowsPreview": {
+      "tag": "v1.6-rc1",
+      "name": "Risk Urban Assault 1.6-rc1 (Release Candidate)",
+      "published": "2026-12-18",
+      "prerelease": true,
+      "notesUrl": "https://github.com/Fict513/RiskConsole/releases/tag/v1.6-rc1",
+      "asset": "RiskConsole-1.6-rc1-Windows-x64.zip",
+      "size": 1298337186,
+      "sha256": "4fc5030ae22814757bab07771be2a66a8beb233ffff9ec92fb33bc851ea40a5d",
+      "url": "https://github.com/Fict513/RiskConsole/releases/download/v1.6-rc1/RiskConsole-1.6-rc1-Windows-x64.zip",
+      "checksums": "https://github.com/Fict513/RiskConsole/releases/download/v1.6-rc1/SHA256SUMS.txt"
+    },
+    "android": {
+      "tag": "mobile-v0.3",
+      "name": "Risk Urban Assault — Mobile preview 0.3",
+      "published": "2026-12-19",
+      "prerelease": true,
+      "notesUrl": "https://github.com/Fict513/RiskConsole/releases/tag/mobile-v0.3",
+      "asset": "RiskConsole-0.3-Android.apk",
+      "size": 694580518,
+      "sha256": "29d4fd13a2598cd2fc8de645d604f543ece224d2c97456232240ffff4d71d989",
+      "url": "https://github.com/Fict513/RiskConsole/releases/download/mobile-v0.3/RiskConsole-0.3-Android.apk",
+      "checksums": "https://github.com/Fict513/RiskConsole/releases/download/mobile-v0.3/SHA256SUMS.txt"
+    },
+    "ios": {
+      "tag": "mobile-v0.3",
+      "name": "Risk Urban Assault — Mobile preview 0.3",
+      "published": "2026-12-19",
+      "prerelease": true,
+      "notesUrl": "https://github.com/Fict513/RiskConsole/releases/tag/mobile-v0.3",
+      "asset": "RiskConsole-iOS.zip",
+      "size": 694278316,
+      "sha256": "ecaa6da880764830420e1519718cf588607b441dbadc6b6c36f818daf321d1c9",
+      "url": "https://github.com/Fict513/RiskConsole/releases/download/mobile-v0.3/RiskConsole-iOS.zip",
+      "checksums": "https://github.com/Fict513/RiskConsole/releases/download/mobile-v0.3/SHA256SUMS.txt"
+    }
+  }
+}

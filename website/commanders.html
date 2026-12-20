@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Commanders — Risk Urban Assault</title>
+  <meta name="description" content="Meet the ten commanders of Risk Urban Assault, their factions and special abilities.">
+  <link rel="canonical" href="https://fict513.github.io/RiskConsole/commanders.html">
+  <meta property="og:title" content="Risk Urban Assault commanders">
+  <meta property="og:image" content="https://fict513.github.io/RiskConsole/assets/images/commander-vale.jpg">
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <link rel="stylesheet" href="css/animations.css">
+</head>
+<body data-page="commanders">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <a class="brand" href="index.html"><img src="assets/icons/icon.png" alt=""><span class="brand-text"><strong>Risk Urban Assault</strong><span>Official command site</span></span></a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+    <nav class="site-nav" id="site-nav" aria-label="Primary">
+      <a data-nav="home" href="index.html">Home</a>
+      <a data-nav="features" href="features.html">Features</a>
+      <a data-nav="commanders" href="commanders.html">Commanders</a>
+      <a data-nav="cities" href="cities.html">Cities</a>
+      <a data-nav="gallery" href="gallery.html">Gallery</a>
+      <a data-nav="downloads" href="downloads.html">Downloads</a>
+      <a data-nav="roadmap" href="roadmap.html">Roadmap</a>
+      <a data-nav="docs" href="docs.html">Documentation</a>
+      <a href="https://github.com/Fict513/RiskConsole">GitHub</a>
+    </nav>
+    <a class="nav-download" href="downloads.html">Download</a>
+  </header>
+  <main id="main" class="section">
+    <div class="wrap" data-commanders>
+      <p class="kicker">Roster</p>
+      <h1>Commanders</h1>
+      <p class="lede">Select a commander to read the faction, ability and a playstyle based on the implemented power. Use the buttons, tap a portrait, or press the left and right arrow keys.</p>
+      <div class="commander-stage" style="margin-top:28px">
+        <div class="roster-list" data-commander-list role="listbox" aria-label="Commanders"></div>
+        <div class="commander-detail">
+          <div>
+            <div class="portrait-frame" data-commander-portrait></div>
+            <div class="stage-nav">
+              <button type="button" data-prev>Previous</button>
+              <button type="button" data-next>Next</button>
+              <button type="button" data-idle hidden>Play Vale idle</button>
+            </div>
+          </div>
+          <div>
+            <p class="label" data-commander-faction></p>
+            <h2 data-commander-name></h2>
+            <p><strong data-commander-ability></strong></p>
+            <p data-commander-help></p>
+            <p data-commander-playstyle></p>
+            <p class="muted" data-commander-animation></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <footer class="site-footer"><div class="wrap"><p>Ability text is taken from the game data.</p><p><a href="docs.html">Documentation</a></p></div></footer>
+  <script src="js/main.js"></script>
+  <script src="js/commanders.js"></script>
+</body>
+</html>

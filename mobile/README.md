@@ -1,5 +1,7 @@
 # RiskConsole mobile preview 0.3
 
+Player notes for this preview are also in [docs/mobile.md](../docs/mobile.md) and [docs/installation.md](../docs/installation.md). The official website is [https://fict513.github.io/RiskConsole/](https://fict513.github.io/RiskConsole/).
+
 The Android and iOS apps run offline. Emscripten builds the Windows game's C++17 Match, campaign, strategy and order validation code into WebAssembly. The WebView draws a WebGL 2 city from the original meshes and falls back to the touch map when 3D is unavailable. Each package is about 695 MB.
 
 ## Get the preview

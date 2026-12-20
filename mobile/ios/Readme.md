@@ -1,5 +1,7 @@
 # RiskConsole for iPhone and iPad
 
+Player installation notes are in [docs/installation.md](../../docs/installation.md). The current release is an Xcode project. It is not an App Store or TestFlight listing.
+
 Unzip the complete archive on a Mac. Keep the www folder alongside RiskConsole.xcodeproj. All game content is included for offline play.
 
 Open RiskConsole.xcodeproj in Xcode and run the RiskConsole target on an iOS 16 or newer simulator. For a device, select your team under Signing & Capabilities and use a unique bundle identifier if the development team requires it. An app icon and privacy manifest are included. Signing credentials are separate.
