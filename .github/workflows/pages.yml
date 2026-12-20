@@ -5,6 +5,11 @@ on:
     branches: [main]
     paths:
       - "website/**"
+      - "assets/commanders-ink.png"
+      - "mobile/web/portraits.js"
+      - "mobile/**/*.md"
+      - "CHANGELOG.md"
+      - "CONTRIBUTING.md"
       - "docs/**"
       - "README.md"
       - "ROADMAP.md"
@@ -12,13 +17,16 @@ on:
   pull_request:
     paths:
       - "website/**"
+      - "assets/commanders-ink.png"
+      - "mobile/web/portraits.js"
+      - "mobile/**/*.md"
+      - "CHANGELOG.md"
+      - "CONTRIBUTING.md"
       - "docs/**"
       - "README.md"
       - "ROADMAP.md"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
-  release:
-    types: [published]
 
 permissions:
   contents: read
@@ -34,11 +42,15 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - name: Validate website and documentation
-        run: python3 website/tools/validate.py
+      - name: Validate documentation and build the static site
+        run: python3 -B website/tools/build.py
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          path: build/pages/public/RiskConsole
 
   deploy:
-    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch' || github.event_name == 'release')
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: validate
     runs-on: ubuntu-latest
     permissions:
@@ -49,12 +61,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: website
       - id: deployment
         uses: actions/deploy-pages@v4
