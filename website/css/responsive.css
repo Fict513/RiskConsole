@@ -50,7 +50,9 @@
   h1 { font-size: 3.1rem; }
   .media-grid { grid-template-columns: 1fr; }
   .brand-text span { display: none; }
-  .brand strong { font-size: 1.05rem; }
+  .brand { gap: 8px; }
+  .brand strong { font-size: 0.98rem; letter-spacing: 0.04em; }
+  .nav-toggle { margin-left: 8px; }
 }
 
 @media (max-height: 500px) {
