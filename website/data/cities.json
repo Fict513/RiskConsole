@@ -1,0 +1,82 @@
+[
+  {
+    "id": "london",
+    "name": "London",
+    "districts": 36,
+    "campaign": true,
+    "unlock": "Available from the start",
+    "banner": "assets/images/city-london.jpg",
+    "overview": "assets/images/wide-london-overview.jpg",
+    "close": "assets/images/wide-london-close.jpg",
+    "windows": "assets/images/city-overview.jpg",
+    "regions": ["Kensington and Chelsea +3", "Camden +4", "Westminster +3", "Tower Hamlets +5", "Lambeth +2", "Southwark +6"],
+    "summary": "The flooded capital is split by the Thames. Borough bonuses reward holding whole banks of the city, and the campaign opens here.",
+    "tactics": "Southwark and Tower Hamlets pay the largest borough bonuses. River crossings decide who can reinforce a threatened bank."
+  },
+  {
+    "id": "shanghai",
+    "name": "Shanghai",
+    "districts": 34,
+    "campaign": true,
+    "unlock": "Campaign: 2 medals",
+    "banner": "assets/images/city-shanghai.jpg",
+    "overview": "assets/images/wide-shanghai-overview.jpg",
+    "close": "assets/images/wide-shanghai-close.jpg",
+    "regions": ["Zhabei +3", "Hongkou +2", "Jing'an +3", "Luwan +5", "Huangpu +6", "Pudong +6"],
+    "summary": "A dense river city where Huangpu and Pudong sit across the water from the older western districts.",
+    "tactics": "Huangpu and Pudong each award six bonus troops. Crossing the river at the wrong time leaves a rich borough exposed."
+  },
+  {
+    "id": "newyork",
+    "name": "New York",
+    "districts": 38,
+    "campaign": true,
+    "unlock": "Campaign: 3 medals",
+    "banner": "assets/images/city-newyork.jpg",
+    "overview": "assets/images/wide-newyork-overview.jpg",
+    "close": "assets/images/wide-newyork-close.jpg",
+    "regions": ["Lower Manhattan +4", "Upper Manhattan +5", "West Bronx +3", "East Bronx +2", "Queens +7", "Brooklyn +4"],
+    "summary": "Manhattan, the Bronx, Queens and Brooklyn form a long, broken front. Queens is the largest single bonus on the map.",
+    "tactics": "Queens pays seven troops if held in full. Manhattan is narrow and easy to cut, so a single lost bridge can isolate a borough."
+  },
+  {
+    "id": "paris",
+    "name": "Paris",
+    "districts": 38,
+    "campaign": true,
+    "unlock": "Campaign: 6 medals",
+    "banner": "assets/images/city-paris.jpg",
+    "overview": "assets/images/wide-paris-overview.jpg",
+    "close": "assets/images/wide-paris-close.jpg",
+    "regions": ["L'Ouest +5", "Le Nord +4", "Centreville +7", "Le Nord-Est +2", "Le Sud +4", "L'Est +3"],
+    "summary": "Paris is a cluster of island districts around a flooded centre. Centreville is the prize borough.",
+    "tactics": "Centreville awards seven troops. Island districts have few neighbours, so a captured centre can be held or cut off quickly."
+  },
+  {
+    "id": "hamburg",
+    "name": "Hamburg",
+    "districts": 42,
+    "campaign": true,
+    "unlock": "Campaign: 10 medals",
+    "banner": "assets/images/city-hamburg.jpg",
+    "overview": "assets/images/wide-hamburg-overview.jpg",
+    "close": "assets/images/wide-hamburg-close.jpg",
+    "regions": ["Eimsbuttel +6", "Nord +4", "Wandsbek +3", "Altona +4", "Mitte +8", "Docks +2"],
+    "summary": "The largest classic map, with 42 districts around the Elbe and a high-value Mitte borough.",
+    "tactics": "Mitte pays eight troops, the highest borough bonus in the campaign cities. The docks are cheaper to hold but easier to raid."
+  },
+  {
+    "id": "port-meridian",
+    "name": "Port Meridian",
+    "districts": 25,
+    "campaign": false,
+    "unlock": "Local matches",
+    "banner": null,
+    "overview": "assets/images/wide-port-meridian-overview.jpg",
+    "close": "assets/images/wide-port-meridian-close.jpg",
+    "regions": ["North Quay +3", "Tideworks +3", "Ember Point +3", "Saltmarsh +3", "Pilots' Reach +3", "Council Isles +5"],
+    "summary": "An experimental harbour city laid out as concentric wards around a central basin. It is available in local matches.",
+    "tactics": "Five outer wards pay three troops each. Council Isles pays five. The circular layout makes every neighbouring ward a front line.",
+    "note": "Port Meridian is marked Experimental in the game. It has no city-specific movie set in the original cinematic catalog."
+  }
+]

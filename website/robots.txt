@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://fict513.github.io/RiskConsole/sitemap.xml

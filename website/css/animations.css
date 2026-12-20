@@ -1,0 +1,32 @@
+.hero-media img { transform: scale(1.04); }
+.panel, .download-card, .doc-card, .media-grid button, .roster-list button, .city-list button {
+  transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
+}
+.media-grid button:hover, .download-card:hover, .doc-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(212, 179, 106, 0.45);
+}
+.city-hero img, .portrait-frame img, .portrait-frame video {
+  transition: opacity 220ms ease;
+}
+.scan {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent, rgba(61, 205, 192, 0.05), transparent);
+  animation: scan 9s linear infinite;
+}
+@keyframes scan {
+  from { transform: translateY(-40%); }
+  to { transform: translateY(40%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .hero-media img { transform: none; }
+  .scan { display: none; }
+}

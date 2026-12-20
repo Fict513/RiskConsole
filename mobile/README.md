@@ -1,5 +1,7 @@
 # RiskConsole mobile preview 0.3
 
+[Mobile player guide](../docs/mobile.md) · [Installation and checksums](../docs/installation.md) · [Your first battle](../docs/getting-started.md) · [Website](https://fict513.github.io/RiskConsole/)
+
 The Android and iOS apps run offline. Emscripten builds the Windows game's C++17 Match, campaign, strategy and order validation code into WebAssembly. The WebView draws a WebGL 2 city from the original meshes and falls back to the touch map when 3D is unavailable. Each package is about 695 MB.
 
 ## Get the preview
@@ -13,13 +15,7 @@ The [release page](https://github.com/Fict513/RiskConsole/releases/tag/mobile-v0
 | --- | --- | --- |
 | ![Mateo Rojas](../docs/screenshots/mobile-commander.png) | ![Touch controls in London](../docs/screenshots/mobile-orders.png) | ![Battle in Knightsbridge](../docs/screenshots/mobile-impact.png) |
 
-## Play
-
-- Choose **Local match** to play against the computer. Under **Match setup**, choose two to five local players for pass-and-play or **Watch AI** to observe. The first player picks a commander. Other seats are filled automatically.
-- Pick **Campaign** to play the five missions. Medals unlock more cities. Local matches and each campaign mission have independent autosaves. Starting a replacement match asks first.
-- Pinch or use **+** and **−** to zoom, drag to pan, twist two fingers to rotate and tap **Fit** to reset. At close zoom the center of each occupied district shows troops or a facility. The counter gives the exact troop total. Tap **2D** or **3D** to switch views.
-- Tap an eligible district, use the − and + controls or choose an exact amount, then confirm. To attack, pick the source, then a highlighted target. The dice control sets a maximum. Tracers and loss indicators use the engine's recorded battle data.
-- **Orders** lists every available command, including facilities, powers, offers, military actions and council choices. **Hint** previews a legal suggestion. Tap the commander for the standings. The menu pauses AI turns and offers speed and sound controls.
+## Saves
 
 The mobile journal replays the original options, seed and accepted commands. It is separate from desktop saves because different C++ standard libraries can deal different starting positions. Android uses local Web Storage on a private origin. iOS persists the journal in app preferences. Uninstalling may remove this data.
 
@@ -34,9 +30,11 @@ The mobile journal replays the original options, seed and accepted commands. It 
 
 ## Build from the game checkout
 
-Use Python 3.10+, Node.js and an activated Emscripten SDK. The tested compiler was Emscripten 4.0.23. The build also recognizes an unpacked Windows release at `build/mobile/sdk/install/emscripten/em++.py`. Run from the checkout root.
+Use Python 3.10+, Node.js and an activated Emscripten SDK. The tested compiler was Emscripten 4.0.23. The build also recognizes an unpacked Emscripten SDK for Windows at `build/mobile/sdk/install/emscripten/em++.py`. Run from the checkout root.
 
-Stage the matching game data under `build/` as described in the desktop README. Supply the complete `boards`, `commanders`, `cities` and `media` folders, including all clips, captions, indexes and PCM banks. Use FFmpeg with AAC support on the path or set `FFMPEG` to its executable. The media test also uses NumPy.
+[Stage the Windows 1.6-rc1 game data](../docs/building.md#stage-the-game-data) under `build/`. Supply the complete `boards`, `commanders`, `cities` and `media` folders, including all clips, captions, indexes and PCM banks. Use FFmpeg with AAC support on the path or set `FFMPEG` to its executable. The media test also uses NumPy.
+
+The full sequence below builds both packages. For the WebView alone, run the build without platform flags and skip the final archive check. The archive check requires both the Android APK and the iOS ZIP.
 
 ```sh
 python -B mobile/build.py --ios --android
