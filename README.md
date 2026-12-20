@@ -68,13 +68,19 @@ Switch between a 2D board and a 3D city. Use commander abilities, watch cinemati
 
 | London · 36 districts | Shanghai · 34 districts | New York · 38 districts |
 | --- | --- | --- |
-| [![London 3D overview](docs/media/mobile-london-3d.jpg)](docs/media/mobile-london-3d.jpg) | [![Shanghai 3D overview](docs/media/mobile-shanghai-3d.jpg)](docs/media/mobile-shanghai-3d.jpg) | [![New York 3D overview](docs/media/mobile-newyork-3d.jpg)](docs/media/mobile-newyork-3d.jpg) |
+| [![London battlefield overview](docs/media/wide-london-overview.jpg)](docs/media/wide-london-overview.jpg) | [![Shanghai battlefield overview](docs/media/wide-shanghai-overview.jpg)](docs/media/wide-shanghai-overview.jpg) | [![New York battlefield overview](docs/media/wide-newyork-overview.jpg)](docs/media/wide-newyork-overview.jpg) |
 | Campaign start. Southwark +6 and Tower Hamlets +5. | Unlocks at 2 medals. Huangpu +6 and Pudong +6. | Unlocks at 3 medals. Queens +7. |
 
 | Paris · 38 districts | Hamburg · 42 districts | Port Meridian · 25 districts |
 | --- | --- | --- |
-| [![Paris 3D overview](docs/media/mobile-paris-3d.jpg)](docs/media/mobile-paris-3d.jpg) | [![Hamburg 3D overview](docs/media/mobile-hamburg-3d.jpg)](docs/media/mobile-hamburg-3d.jpg) | [![Port Meridian 3D overview](docs/media/mobile-port-meridian-3d.jpg)](docs/media/mobile-port-meridian-3d.jpg) |
+| [![Paris battlefield overview](docs/media/wide-paris-overview.jpg)](docs/media/wide-paris-overview.jpg) | [![Hamburg battlefield overview](docs/media/wide-hamburg-overview.jpg)](docs/media/wide-hamburg-overview.jpg) | [![Port Meridian battlefield overview](docs/media/wide-port-meridian-overview.jpg)](docs/media/wide-port-meridian-overview.jpg) |
 | Unlocks at 6 medals. Centreville +7. | Unlocks at 10 medals. Mitte +8. | Local matches. Experimental harbour map. Council Isles +5. |
+
+Zoom in and the same cities show streets, buildings, units and water:
+
+| London close view | Hamburg close view | Port Meridian close view |
+| --- | --- | --- |
+| [![London close 3D view](docs/media/wide-london-close.jpg)](docs/media/wide-london-close.jpg) | [![Hamburg close 3D view](docs/media/wide-hamburg-close.jpg)](docs/media/wide-hamburg-close.jpg) | [![Port Meridian close 3D view](docs/media/wide-port-meridian-close.jpg)](docs/media/wide-port-meridian-close.jpg) |
 
 Click a screenshot for the full image. City notes: [docs/cities.md](docs/cities.md).
 

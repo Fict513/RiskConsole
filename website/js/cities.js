@@ -24,7 +24,7 @@
     image.alt = city.name + " battlefield overview";
     if (close) {
       close.src = city.close;
-      close.alt = city.name + " close view";
+      close.alt = city.name + " close 3D view of streets, buildings and water";
     }
     name.textContent = city.name;
     meta.textContent = city.districts + " districts · " + city.unlock;
@@ -41,14 +41,23 @@
     if (event.key === "ArrowRight" && root.matches(":hover, :focus-within")) show(index + 1);
   });
 
-  image.addEventListener("click", function () {
+  function openCityImage(source, caption) {
     const lightbox = document.querySelector("[data-city-lightbox]");
     if (!lightbox) return;
-    lightbox.querySelector("img").src = image.src;
-    lightbox.querySelector("img").alt = image.alt;
-    lightbox.querySelector("figcaption").textContent = cities[index].name + " battlefield";
+    lightbox.querySelector("img").src = source.src;
+    lightbox.querySelector("img").alt = source.alt;
+    lightbox.querySelector("figcaption").textContent = caption;
     lightbox.classList.add("open");
+  }
+
+  image.addEventListener("click", function () {
+    openCityImage(image, cities[index].name + " battlefield overview");
   });
+  if (close) {
+    close.addEventListener("click", function () {
+      openCityImage(close, cities[index].name + " close 3D view");
+    });
+  }
 
   fetch("data/cities.json").then(function (response) { return response.json(); }).then(function (data) {
     cities = data;
