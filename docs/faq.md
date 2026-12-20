@@ -1,47 +1,35 @@
 # Frequently asked questions
 
-[Back to README](../README.md)
+[Back to README](../README.md) · [Installation](installation.md) · [Troubleshooting](troubleshooting.md)
 
-## How do I install the game?
+## Which download should I choose?
 
-See [installation.md](installation.md).
+For Windows x64, use stable 1.5 or try preview 1.6-rc1 for Vale's animated portrait. Mobile preview 0.3 offers an APK for Android 9+ and an Xcode project for iOS 16+. [Compare requirements](system-requirements.md) and [download the complete package](installation.md).
 
-## Which devices are supported?
+## Can I install the iPhone version directly?
 
-Windows x64, Android 9 or newer, and iPhone or iPad on iOS 16 or newer.
+The ZIP contains source and game data. Open the project in Xcode on a Mac and sign a build for your device. See the [iOS instructions](../mobile/ios/Readme.md).
 
-## What are the minimum requirements?
+## Can I play offline or with friends?
 
-See [system-requirements.md](system-requirements.md). No Windows CPU or memory minimum is published here.
+After installation, play offline against the computer or share one device with up to five local players. Choose **Player setup** on Windows or **Match setup → Local players** on mobile. Online multiplayer is unavailable.
 
-## How do I install the Android APK?
+## Why can I pick Hamburg in one mode but not another?
 
-Download the signed APK and open it on the device. Allow installation from the browser or file manager if asked.
+All six cities are available for local matches. The campaign opens Hamburg at ten medals. Each objective awards a medal once, even if you lose the match. [Compare the campaign unlocks](cities.md#campaign-unlocks).
 
-## Why does iOS need a Mac?
+## Can I undo a roll?
 
-The current iOS download is an Xcode project. Device builds require signing.
+Once issued, an order is final. Preview the odds before attacking. On Windows, hover over a highlighted target in **One roll** mode. On mobile, choose a target and check the forecast before tapping **Roll**.
 
-## Does the game work offline?
+## Where did my saves go?
 
-Yes, after the package is downloaded.
+Windows uses `%LOCALAPPDATA%\RiskConsole` for default saves. Each campaign city has its own checkpoint. Mobile progress stays on the device, separate from Windows. The signed Android 0.3 app also keeps its data separate from 0.2. [Find the right save slot](troubleshooting.md#i-cannot-find-my-save).
 
-## Is online multiplayer available?
+## Can I turn off the camera and portrait animations?
 
-No. Current play is local.
+Yes. Select **Reduced motion** in the [presentation settings](graphics-settings.md). On Windows, **F3** toggles automatic battle tracking independently.
 
-## Where are saves stored?
+## What should I include in a bug report?
 
-Windows: `%LOCALAPPDATA%\RiskConsole`. Mobile saves are separate. Uninstalling a mobile app may remove its progress.
-
-## How do I improve graphics performance?
-
-Windows: use the Performance preset or `--no-dxr`. Mobile: use Low or Balanced and a lower frame-rate target.
-
-## Why are maps or media missing?
-
-Source archives omit the large game data. Use a release package.
-
-## How do I report a bug?
-
-Use [GitHub Issues](https://github.com/Fict513/RiskConsole/issues).
+Include the game version, platform, city, steps and exact error text if available. [See the reporting guide](../CONTRIBUTING.md#reporting-a-problem).

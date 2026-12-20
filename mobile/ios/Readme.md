@@ -1,12 +1,14 @@
 # RiskConsole for iPhone and iPad
 
-Player installation notes are in [docs/installation.md](../../docs/installation.md). The current release is an Xcode project. It is not an App Store or TestFlight listing.
+[Installation and checksums](https://github.com/Fict513/RiskConsole/blob/main/docs/installation.md) · [Mobile player guide](https://github.com/Fict513/RiskConsole/blob/main/docs/mobile.md)
 
-Unzip the complete archive on a Mac. Keep the www folder alongside RiskConsole.xcodeproj. All game content is included for offline play.
+## Run the project on a Mac
 
-Open RiskConsole.xcodeproj in Xcode and run the RiskConsole target on an iOS 16 or newer simulator. For a device, select your team under Signing & Capabilities and use a unique bundle identifier if the development team requires it. An app icon and privacy manifest are included. Signing credentials are separate.
+The [mobile 0.3 ZIP](https://github.com/Fict513/RiskConsole/releases/download/mobile-v0.3/RiskConsole-iOS.zip) contains the Xcode project and offline game data. Extract it and keep `www` beside `RiskConsole.xcodeproj`. If working from a source checkout instead, build the offline client in `build/mobile/www` first.
 
-For an unsigned simulator build from this directory run
+Open `RiskConsole.xcodeproj` in Xcode and run the RiskConsole target on an iOS 16 or newer simulator. For a device, select your team under Signing & Capabilities and use a unique bundle identifier if the development team requires it. An app icon and privacy manifest are included. Signing credentials are separate.
+
+For an unsigned simulator build, run this command from the folder containing the project.
 
 ```sh
 xcodebuild -project RiskConsole.xcodeproj -target RiskConsole -configuration Debug -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO build
@@ -16,7 +18,7 @@ Verify touch selection, safe areas in both orientations, sound, pause, and recov
 
 ## GitHub Actions and TestFlight
 
-**Mobile iOS** verifies the Windows data archive, rebuilds the shared engine and media, checks the simulation and compiles the packaged project for both simulator and device without signing. Download the Xcode project from the run's artifacts. No ordinary push or pull request can trigger the upload job.
+The [Mobile iOS workflow](https://github.com/Fict513/RiskConsole/actions/workflows/mobile-ios.yml) verifies the Windows data archive, rebuilds the shared engine and media, checks the simulation and compiles the packaged project for both simulator and device without signing. Download the Xcode project from the run's artifacts. No ordinary push or pull request can trigger the upload job.
 
 For an optional TestFlight upload, register `com.fict513.riskconsole` for the team and create its App Store Connect app record. Configure the GitHub environment `testflight` with required reviewers, restrict deployment to main and add four environment secrets. Use a team API key with permission to manage signing and upload builds.
 

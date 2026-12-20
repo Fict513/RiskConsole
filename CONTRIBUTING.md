@@ -1,32 +1,31 @@
 # Contributing
 
-[Back to README](README.md)
+[Back to README](README.md) · [Architecture](docs/architecture.md) · [Build instructions](docs/building.md)
 
-Thank you for helping with Risk Urban Assault.
+## Reporting a problem
 
-## Before you start
+Check the [troubleshooting guide](docs/troubleshooting.md), then [open an issue](https://github.com/Fict513/RiskConsole/issues). Include the platform, game version, city, rules, player setup and the steps that reproduce the problem. For a simulation issue, include the seed if known. Review any attached journals for private notes.
 
-- Keep gameplay, platform and release claims tied to the repository or a published GitHub release.
-- Do not invent screenshots, supported features, store availability, performance results or release dates.
-- Do not commit game packages, signing keys, keystores or private credentials.
-- Leave published releases unchanged.
+## Guides and website
 
-## Documentation and website
+Keep player instructions in [docs](docs/) and the static site in [website](website/). Check control names against the corresponding client. When changing a city, commander or download, update the relevant guide and [site data](website/data/) together. Use captures from the game and distinguish test observations from hardware requirements.
 
-Player guides live in `docs/`. The static website lives in `website/`. If you change a commander ability, city bonus or download link, update the matching Markdown page and the website data files.
-
-Serve the website locally from the `website` folder:
+From the checkout root, validate the site and start a local preview.
 
 ```sh
-python3 -m http.server 8080 --directory website
+python3 -B website/tools/validate.py
+python3 -m http.server 8080 --bind 127.0.0.1 --directory website
 ```
 
-Then open `http://127.0.0.1:8080/`.
+On Windows, use `python` if that is the installed command. Open [the local preview](http://127.0.0.1:8080/) at phone and desktop widths. Check links and images, including filename case. See [GitHub Pages](docs/pages.md) for deployment.
 
 ## Game changes
 
-Windows and mobile build steps are in [docs/building.md](docs/building.md), [mobile/README.md](mobile/README.md) and [mobile/ios/Readme.md](mobile/ios/Readme.md).
+- Keep simulation decisions independent of rendering, camera position and playback speed. Update the relevant regression test with a fix.
+- Check [Windows builds and tests](docs/building.md), [mobile tests](mobile/README.md) and [iOS compilation](mobile/ios/Readme.md) as applicable.
+- Preserve saves and replay compatibility. For changes to bot messages, review the [seat protocol](SEAT_PROTOCOL.md).
+- Keep packages, signing keys, keystores and credentials out of commits. Leave published releases unchanged.
 
 ## Pull requests
 
-Describe what changed, how you checked it, and any remaining limitation. Documentation and website pull requests should keep existing player links working.
+Explain what changed and how to reproduce it. List checks you ran, any skipped checks and which devices or input methods you actually tested. Include a screenshot for visible changes when useful.

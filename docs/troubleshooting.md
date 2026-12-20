@@ -1,35 +1,43 @@
 # Troubleshooting
 
-[Back to README](../README.md)
+[Back to README](../README.md) · [Installation](installation.md) · [System requirements](system-requirements.md)
 
-## The Windows game opens without maps or media
+## The Windows game cannot find maps or media
 
-You probably launched a source checkout or a Source code archive. Those archives omit `boards`, `cities`, `commanders` and `media`. Use a release ZIP, or copy those folders from a matching Windows package.
+Check that `RiskConsole.exe`, `boards`, `cities`, `commanders` and `media` are in the same extracted folder. Launching inside a ZIP or moving only the executable leaves required files behind. GitHub's automatic source archives omit those files. [Install the release ZIP](installation.md#windows-x64) or [stage the data for a local build](building.md#stage-the-game-data).
 
-## Windows starts, then graphics fail
+## Windows graphics fail at startup
 
-Try `RiskConsole.exe --no-dxr`. Ray tracing is optional and needs compatible hardware. You can also switch to the Performance preset.
+Open PowerShell in the extracted game folder and try `.\RiskConsole.exe --no-dxr`. If the game opens, try **F2 → Lighting → Graphics presets → Performance**. Note whether starting without DXR changed the result when reporting the issue.
+
+## I cannot advance to the next phase
+
+Use all your Draft troops and place any required town hall. In Attack, you may stop before capturing a district. Choose **Finish attacks** on Windows. On mobile, tap **Clear** if an order is selected, then **Fortify**. A transfer is optional before **End turn**.
+
+## A commander power is unavailable
+
+You need the Attack phase, a commander on the board and a charge left. Vale also needs a star. If your commander was captured, rehire them for two stars during Draft. [Check the power and its conditions](commanders.md).
 
 ## Android will not install the APK
 
-Allow installation from the browser or file manager if Android asks. Confirm the file is `RiskConsole-0.3-Android.apk` from the mobile-v0.3 release. This preview is not on Google Play.
+Confirm Android 9 or newer, check the [download and checksum](installation.md#check-your-download) and open the signed APK from your browser or file manager. If Android asks, grant installation permission to that app. Preview 0.3 installs alongside 0.2. Removing an earlier app can erase its saves.
 
 ## iOS will not install from the ZIP
 
-The ZIP is an Xcode project, not an IPA. Extract it on a Mac, open it in Xcode, and sign a device build. Simulator builds do not produce an App Store install.
+The ZIP contains a project for Xcode. Open it on a Mac and keep the `www` folder beside the project. [Choose a simulator or sign for your device](../mobile/ios/Readme.md).
 
-## Saves are missing after switching platforms
+## I cannot find my save
 
-Windows and mobile saves use different storage. Mobile 0.3 also keeps saves separate from mobile 0.2.
+On Windows, open **F2 → Match → Resume latest autosave** for a local game, or press **P**, select a campaign city and press **R** for its checkpoint. Default saves are in `%LOCALAPPDATA%\RiskConsole`. On mobile, [choose the corresponding local or campaign slot](mobile.md#resume-a-match). Saves do not transfer between Windows and mobile.
 
 ## A cinematic or portrait does not play
 
-Enable cinematics if they were turned off. Reduced motion replaces automatic animation with still presentation. Missing or damaged media also falls back to a still portrait.
+Check [presentation settings](graphics-settings.md) for **Reduced motion** and the cinematic switches. Fast playback can skip scenes. On Windows, only Vale has portrait animation in 1.6-rc1. Port Meridian has no city-specific films. Check that the release data is intact if a clip is missing.
 
-## Mobile frame rate is below the selected target
+## The mobile frame rate is below the selected target
 
-The 30, 60 and 120 FPS values are targets. Display refresh rate, device capability and WebView performance can limit the actual rate.
+The map slows down while idle. During play, the display, hardware and WebView can limit frame rate. Try **Settings → 3D graphics → Low** or switch to **2D**.
 
 ## Reporting a bug
 
-Open a [GitHub issue](https://github.com/Fict513/RiskConsole/issues) with the platform, version, and what happened.
+[Open a GitHub issue](https://github.com/Fict513/RiskConsole/issues) with the build, platform, city, settings, what you did, what you expected and what happened. Include any error message. Remove private details from screenshots and logs.

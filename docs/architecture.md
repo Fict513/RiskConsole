@@ -1,29 +1,25 @@
 # Architecture
 
-[Back to README](../README.md)
+[Back to README](../README.md) · [Build and test](building.md) · [Seat protocol](../SEAT_PROTOCOL.md)
 
-## Native Windows game
+## From player input to a battle result
 
-`native/` contains the C++ game, campaign data, match rules, rendering, audio and presentation. `build.cmd` compiles shaders and the Windows executable. `tools/package_build.py` creates the portable ZIP.
+Both clients use the same C++17 simulation. Follow an attack through these files to see where a change belongs.
 
-The game loads city boards, 3D city data, commander art and media from folders beside the executable. Those large runtime folders are distributed in the Windows release packages, not in the source archives.
+1. [Windows play controls](../native/play.cpp) or the [mobile touch panel](../mobile/web/game.js) select an origin, target and dice limit. Mobile sends the order through the [WebAssembly bridge](../mobile/core/bridge.cpp).
+2. [Order validation](../native/orders.cpp) checks the active player, phase, ownership, route and amount. The same rules govern available actions.
+3. [Match](../native/match.cpp) resolves dice, powers, occupation and victory. [Strategy](../native/strategy.cpp) provides computer decisions and suggestions. [Campaign code](../native/campaign.cpp) tracks the objectives defined in [campaign data](../native/campaign_data.h).
+4. [Windows presentation](../native/presentation.cpp) and the [mobile renderer](../mobile/web/city.js) display the recorded outcome. Camera movement, animation settings and playback speed must leave orders and random draws unchanged.
 
-## Rules and commanders
+## Data and saves
 
-Faction names, commander names and ability text live in `native/match.cpp`. Campaign missions and medal unlocks live in `native/campaign_data.h`. City districts and borough bonuses live in the board data shipped with the game.
+Windows loads boards, 3D geometry, commanders and media beside the executable. [Runtime setup](building.md#stage-the-game-data) covers the files omitted from source archives. The [mobile generator](../mobile/core/generate.py) embeds board topology and rules in the WebAssembly build. District and link order affect simulation behaviour.
 
-## Mobile client
+[Windows saves](../native/save.cpp) and [mobile journals](../mobile/web/game.js) are separate. Mobile reconstructs a match from options, seed and accepted orders, then checks its history. Different C++ standard libraries can produce different deals for the same seed. For offline bots, use the [seat protocol](../SEAT_PROTOCOL.md).
 
-`mobile/` builds the shared C++ rules to WebAssembly and packages an offline WebView app for Android and iOS. `mobile/web/` contains the touch interface, city renderer and media playback. Saves stay on the device and are separate from Windows saves.
+## Presentation and distribution
 
-## Presentation assets
-
-Commander ink art is in `assets/commanders-ink.png` and related portrait files. Vale's recorded clips are documented in `assets/commanders/vale/README.md`. Existing Windows screenshots are in `docs/screenshots/`. Optimised presentation images are in `docs/media/`.
-
-## Website
-
-`website/` is a static HTML, CSS and JavaScript site for GitHub Pages. Release metadata is loaded from the public GitHub Releases API, with verified fallback links in `website/data/releases.json`.
-
-## Offline tools
-
-[SEAT_PROTOCOL.md](../SEAT_PROTOCOL.md) documents the local seat protocol for offline bot matches. No model, API key or server is required.
+- [Windows build](../build.cmd) compiles shaders, version resources and native code. The [packager](../tools/package_build.py) checks the staged runtime files and version.
+- [Mobile build](../mobile/build.py) compiles the shared engine with Emscripten, prepares the offline WebView bundle and optionally packages Android or Xcode projects.
+- [Vale portrait sources](../assets/commanders/vale/README.md), [screenshots](screenshots/) and [documentation media](media/) serve different purposes. Keep source assets separate from optimised website images.
+- [GitHub Pages](pages.md) publishes the static [website](../website/). Its [release data](../website/data/releases.json) supplies fallback download links when the release API is unavailable.

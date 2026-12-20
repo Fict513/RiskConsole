@@ -1,101 +1,39 @@
 # Commanders
 
-[Back to README](../README.md)
+[Back to README](../README.md) · [Combat rules](gameplay.md#attack) · [Controls](controls.md)
 
-There are ten commanders and five factions. Each faction has a leader and a field commander. Ability text is taken from the game data.
+Pick a faction leader or a field commander for a local game. Campaign missions offer a smaller selection of leaders. Each commander adds one to the highest die when attacking from or defending their district, even without using a power.
+
+## Using a power
+
+1. During **Attack**, check that your commander is on the board and has an enemy within reach.
+2. On Windows, press **I** to read the power and **A** to arm it. On mobile, tap the commander to read the ability, then open **Orders**, choose the ability by name and confirm.
+3. Attack **from the commander's district**. Other districts can attack without spending the charge. Unused powers disarm when you leave Attack.
+
+Most commanders get one charge per turn. Weller gets two. If an opponent captures your commander, you can spend two stars in Draft to rehire them in a friendly district.
 
 ## Leaders
 
-### Brin — Future Corp — Orbital strike
-
-Before a roll, remove up to three defenders. At least one remains to contest the district.
-
-Recommended play: thin a stacked defence, then attack while at least one defender remains.
-
-![Brin](media/commander-brin.jpg)
-
-### Chen — Cressian Cartel — Gunships
-
-Double the defender's losses on a roll, up to four troops.
-
-Recommended play: use Gunships on a contested district when a successful roll can remove several defenders.
-
-![Chen](media/commander-chen.jpg)
-
-### Ross — Arkadia — Forcefield
-
-Protect the attacking district against the next three incoming attack rolls.
-
-Recommended play: attack from a district you need to hold, then rely on the forcefield if rivals counterattack.
-
-![Ross](media/commander-ross.jpg)
-
-### Brook — Confederation of Gaia — Anti-air cover
-
-Prevent two double-loss rolls against this target while Brook leads the attack.
-
-Recommended play: press an attack on a key district and blunt powers that would otherwise double your losses.
-
-![Brook](media/commander-brook.jpg)
-
-### Weller — Obsidian Order — Mech support
-
-Roll a support die. A 1 costs a friendly troop, 2–3 costs the enemy one, and 4–6 costs the enemy two. Two charges per turn.
-
-Recommended play: spend the two charges on important fights.
-
-![Weller](media/commander-weller.jpg)
+| Commander | Power | When to use it |
+| --- | --- | --- |
+| <img src="media/commander-brin.jpg" alt="Brin" width="110"><br>**Brin**<br>Future Corp | **Orbital strike** removes up to three defenders before the roll. At least one remains. | Target four or more defenders to get the full effect. |
+| <img src="media/commander-chen.jpg" alt="Chen" width="110"><br>**Chen**<br>Cressian Cartel | **Gunships** doubles enemy losses on one roll, up to four troops. | Attack a reinforced district with at least two dice. |
+| <img src="media/commander-ross.jpg" alt="Ross" width="110"><br>**Ross**<br>Arkadia | **Forcefield** shields the district Ross attacks from against the next three incoming attack rolls. | Start from a town hall you want to protect while Ross moves on. |
+| <img src="media/commander-brook.jpg" alt="Brook" width="110"><br>**Brook**<br>Confederation of Gaia | **Anti-air cover** cancels the next two rolls that would cost you two troops each while Brook leads against this target. | Fight a defended position that can roll two dice. A single loss still counts. |
+| <img src="media/commander-weller.jpg" alt="Weller" width="110"><br>**Weller**<br>Obsidian Order | **Mech support** rolls a support die. A 1 costs one friendly troop, 2–3 removes one defender, and 4–6 removes two. At least one defender remains for combat. | Bring a spare troop. A malfunction can end an attack from a two-troop district. |
 
 ## Field commanders
 
-### Anika Vale — Future Corp — Field reserve
+| Commander | Power | When to use it |
+| --- | --- | --- |
+| <img src="media/commander-vale.jpg" alt="Anika Vale" width="110"><br>**Anika Vale**<br>Future Corp | **Field reserve** spends one star to add two troops to Vale's district before the roll. | Save a star during Draft. Two troops can become four, enough for a three-die roll. |
+| <img src="media/commander-rojas.jpg" alt="Mateo Rojas" width="110"><br>**Mateo Rojas**<br>Cressian Cartel | **Street relay** draws one troop from each of up to two friendly neighbours before a roll. Each donor keeps at least one. | Check that neighbouring defenders can spare a troop. |
+| <img src="media/commander-venn.jpg" alt="Mara Venn" width="110"><br>**Mara Venn**<br>Arkadia | **Vigil** shields a district against one incoming attack. It protects the captured district on success or Venn's starting district if she stays. | Take an exposed hall that rivals could attack next turn. |
+| <img src="media/commander-okoro.jpg" alt="Nia Okoro" width="110"><br>**Nia Okoro**<br>Confederation of Gaia | **Triage** prevents one attacking casualty on Okoro's next roll. | Protect a small attacking force that cannot afford a loss. |
+| <img src="media/commander-kade.jpg" alt="Jun Kade" width="110"><br>**Jun Kade**<br>Obsidian Order | **Dual telemetry** adds one to Kade's second-highest attacking die on a roll of at least two dice. | Attack two or more defenders so the second die gets compared. |
 
-Spend one star to bring two extra troops to Vale's district before a roll.
+## Portraits
 
-Recommended play: save a star for a decisive attack from Vale's district.
+Windows 1.6-rc1 and mobile 0.3 play Vale's [selection clip](media/vale-selection.gif) followed by an [idle loop](media/vale-idle.gif). The other nine portraits stay still on Windows and use animated illustrations on mobile 0.3. [Reduced motion](graphics-settings.md) keeps portraits still.
 
-![Anika Vale](media/commander-vale.jpg)
-
-Windows 1.6-rc1 and the mobile previews play Vale's recorded selection clip, then an idle loop. Reduced motion uses a still portrait.
-
-![Vale selection](media/vale-selection.gif)
-
-![Vale idle](media/vale-idle.gif)
-
-### Mateo Rojas — Cressian Cartel — Street relay
-
-Draw one troop from each of up to two neighboring friendly districts before a roll. Each donor keeps a garrison.
-
-Recommended play: gather nearby troops into Rojas's district just before an attack.
-
-![Mateo Rojas](media/commander-rojas.jpg)
-
-### Mara Venn — Arkadia — Vigil
-
-Shield the district Venn captures on this roll against one incoming attack. If she stays, the shield protects her starting district.
-
-Recommended play: capture a district you intend to keep, or hold position and shield the district Venn already occupies.
-
-![Mara Venn](media/commander-venn.jpg)
-
-### Nia Okoro — Confederation of Gaia — Triage
-
-Prevent one attacking casualty on Okoro's next roll.
-
-Recommended play: take a risky attack knowing Triage can cancel one attacking loss.
-
-![Nia Okoro](media/commander-okoro.jpg)
-
-### Jun Kade — Obsidian Order — Dual telemetry
-
-Add one to Kade's second-highest attacking die on a roll with at least two dice.
-
-Recommended play: attack with two or more dice so Dual telemetry can raise the second-highest result.
-
-![Jun Kade](media/commander-kade.jpg)
-
-## Animation
-
-On mobile 0.3, all ten commanders have selection and idle animation. Vale uses the recorded clips. The other nine use animated illustrated portraits. On Windows 1.6-rc1, Vale is animated and the other portraits remain still.
-
-See also [assets/commanders/vale/README.md](../assets/commanders/vale/README.md).
+[Vale portrait asset notes](../assets/commanders/vale/README.md)

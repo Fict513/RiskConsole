@@ -10,9 +10,8 @@
   <meta property="og:image" content="https://fict513.github.io/RiskConsole/assets/images/og-cover.jpg">
   <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="preload" href="assets/fonts/barlow-condensed-800.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/source-sans-3.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/responsive.css">
   <link rel="stylesheet" href="css/animations.css">
@@ -20,7 +19,10 @@
 <body data-page="features">
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
-    <a class="brand" href="index.html"><img src="assets/icons/icon.png" alt=""><span class="brand-text"><strong>Risk Urban Assault</strong><span>Official command site</span></span></a>
+    <a class="brand" href="index.html">
+      <img src="assets/icons/icon.png" alt="" width="40" height="40">
+      <strong>Risk <span>Urban Assault</span></strong>
+    </a>
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
     <nav class="site-nav" id="site-nav" aria-label="Primary">
       <a data-nav="home" href="index.html">Home</a>
@@ -28,12 +30,11 @@
       <a data-nav="commanders" href="commanders.html">Commanders</a>
       <a data-nav="cities" href="cities.html">Cities</a>
       <a data-nav="gallery" href="gallery.html">Gallery</a>
-      <a data-nav="downloads" href="downloads.html">Downloads</a>
       <a data-nav="roadmap" href="roadmap.html">Roadmap</a>
-      <a data-nav="docs" href="docs.html">Documentation</a>
-      <a href="https://github.com/Fict513/RiskConsole">GitHub</a>
+      <a data-nav="docs" href="docs.html">Guides</a>
+      <a href="https://github.com/Fict513/RiskConsole">GitHub ↗</a>
     </nav>
-    <a class="nav-download" href="downloads.html">Download</a>
+    <a class="nav-download" data-nav="downloads" href="downloads.html"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg> Download</a>
   </header>
   <main id="main" class="section">
     <div class="wrap">

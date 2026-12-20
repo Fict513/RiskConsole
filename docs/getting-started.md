@@ -1,88 +1,64 @@
-# Your First Battle
+# Your first battle
 
-[Back to README](../README.md)
+[Back to README](../README.md) · [Installation](installation.md) · [Controls](controls.md)
 
-This guide walks through a first match in plain language. You do not need earlier strategy-game experience.
+Try a local match in **London** against two computer opponents. Your goal is to hold **three town halls** at once. The game deals the districts each time, so look for the same opportunities even if you start somewhere else.
 
-## 1. Download the game
+Need the game? [Choose a download](../README.md#download-and-play) and [install the full package](installation.md). On Windows you can also watch a guided example before playing. Press **J**, then **Home** in the city browser. Press **Right** to follow each order and **Esc** twice to return. The example leaves your saves alone.
 
-Choose a platform on the [download section](../README.md#download-and-play).
+## 1. Set up London
 
-- Windows stable: version 1.5
-- Windows preview: version 1.6-rc1
-- Android: mobile 0.3 signed APK
-- iPhone and iPad: mobile 0.3 Xcode project
+**Windows** — Use the arrows above the map to find London. Open **Choose commander** or press **C**, select a portrait and press **Enter**. Keep the default three seats, or use **Player setup** to leave one human and two computer players. Apply any changes and choose **Play match**.
 
-## 2. Install or extract it
+[![London on Windows with borough bonuses on the map and Play match on the right](media/city-overview.jpg)](screenshots/city-overview.png)
 
-On Windows, extract the entire ZIP and open `RiskConsole.exe`. Keep the `boards`, `cities`, `commanders` and `media` folders in the same place as the game.
+*The numbers beside the borough names are bonus troops. Hold every district in Southwark and you'll receive six extra troops at the start of your next turn.*
 
-On Android, open the APK and allow installation if the device asks.
+**Mobile** — Choose **Local match → Cities → London**. Tap the commander card to choose a commander. Under **Match setup**, use **3** factions, **Solo** and **3 halls**. Leave manual placement off. Tap **Done**, then **Start match**. If you already have a game in progress, **Resume** keeps that game.
 
-On iPhone or iPad, build the Xcode project on a Mac. See [installation.md](installation.md).
+| Mobile setup | Windows commander selection |
+| --- | --- |
+| <img src="media/mobile-home.jpg" width="230" alt="London, Anika Vale, three factions and three halls selected on mobile"> | [![Anika Vale selected in the Field Team tab with Field reserve explained in the dossier](media/commander-selection.jpg)](screenshots/commander-selection.png) |
 
-## 3. Select a city
+## 2. Draft troops
 
-Start with London. It is the first campaign city and has 36 districts.
+Find a district you own beside a weak enemy. The number on each district tells you how many troops are there. Try to build a group of four so you can attack with three dice and leave a guard behind.
 
-![London city picker on mobile](media/mobile-cities.jpg)
+- **Windows** — Set the deployment amount in the side panel **before** clicking a friendly district. Each click deploys troops. Spend all your reinforcements, then choose **Begin attack**.
+- **Mobile** — Tap a highlighted friendly district, choose a quantity and tap **Deploy**. Repeat until no troops remain to place. Tap **Attack phase**.
 
-*The mobile city list shows every playable city and its district count.*
+| Draft | Attack |
+| --- | --- |
+| [![Mobile Draft with four troops left and two selected for Chelsea](media/mobile-deploy.jpg)](media/mobile-deploy.jpg) | [![Attack from Hyde Park with four troops against one in Knightsbridge, with three dice selected](media/mobile-attack.jpg)](media/mobile-attack.jpg) |
+| Two of the four available troops are ready to deploy to Chelsea. | Hyde Park can roll three dice against one defender in Knightsbridge. The estimated chance of capture on this roll is 66%. |
 
-## 4. Choose a commander
+## 3. Attack a neighbour
 
-Each commander has one special ability. Read it before you confirm. Anika Vale, for example, can spend one star to bring two extra troops to her district before a roll.
+Pick a friendly district with **at least two troops**. Look for a highlighted enemy next door with only one defender.
 
-![Commander selection on Windows](media/commander-selection.jpg)
+- **Windows** — Set **Attack mode** to **One roll**. Select your district, hover over the enemy to see the odds, then click that enemy to roll.
+- **Mobile** — Tap your district, then the enemy. Check the dice limit and forecast. Tap **Roll** to attack or **Clear** to choose again.
 
-*Windows commander selection. The dossier shows the faction and ability.*
+The highest dice face each other first. Ties favour the defender. If the enemy survives, you can roll again while you have at least two troops, pick a different attack or stop.
 
-## 5. Configure opponents
+**Using a power** — During Attack, press **A** on Windows or open **Orders**, choose the ability by name and confirm on mobile. Then attack **from your commander's district**. Anika Vale needs one star for **Field reserve**. If you have none, capture a district this turn to earn a star when the turn ends.
 
-A first match against the computer is the simplest start. On Windows, **Play match** faces two computer opponents. On mobile, **Local match** starts a game against the computer. You can later add local players and pass the device when a turn ends.
+## 4. Secure the district
 
-![Windows player setup](media/player-setup.jpg)
+When the last defender falls, the game moves troops in automatically. To change the split, use **Redistribute after capture** on Windows or **Orders → Redistribute** on mobile when available.
 
-*Player setup chooses human and computer seats.*
+If your capture completes a borough without a hall, choose a site there before continuing. On mobile, confirm with **Place hall**. Capturing a district with an existing town hall gives you that hall too.
 
-## 6. Deploy troops
+[![Windows battle report showing Pimlico captured and a prompt to place a town hall in Westminster](media/live-battle.jpg)](screenshots/live-battle.png)
 
-Your turn begins in Draft. You receive troops. Place them on districts you already control. A district with more troops is harder to take.
+*In this two-hall match, Nia Okoro has just taken Pimlico. The gold prompt asks for a site in Westminster. IRIS suggests Pimlico.*
 
-![Deploying troops to Chelsea](media/mobile-deploy.jpg)
+## 5. Fortify and end your turn
 
-*On mobile, select a friendly district, set the number of troops, then tap Deploy.*
+Choose **Finish attacks** on Windows or **Fortify** on mobile. If the mobile panel still shows **Roll**, tap **Clear** first.
 
-## 7. Attack a district
+You can make one optional transfer. Pick a friendly district with spare troops and a highlighted friendly neighbour. On Windows, set **Transfer amount** before clicking the two districts. On mobile, check the number and tap **Transfer**. At least one troop stays behind.
 
-After Draft comes Attack. Choose one of your districts, then a neighbouring enemy district. Roll the dice. Higher rolls remove enemy troops. If the defenders are gone, you capture the district and must move troops in.
+Choose **End turn**. Next turn, look for the last district in a borough or an exposed enemy hall. Keep taking and defending halls until you hold three.
 
-![Attack from Hyde Park to Knightsbridge](media/mobile-attack.jpg)
-
-*The attack panel shows the chosen districts, dice and a capture estimate.*
-
-## 8. Reinforce territory
-
-The last main phase is Fortify, sometimes shown as a move between friendly districts. Send troops from a quiet district to a threatened border. Leave at least one troop behind.
-
-## 9. Use commander abilities
-
-Arm your commander's ability when it can change the next fight. On Windows, press **I** to read the ability and **A** to arm it. On mobile, open **Orders** to find commander powers.
-
-## 10. Win a match
-
-Most matches are won by building or capturing the required number of town halls. A borough that you fully control can receive a town hall. Some custom matches use last-faction-standing instead.
-
-![Windows street battle in London](media/live-battle.jpg)
-
-*A captured district, town halls and the current faction standing on Windows.*
-
-## Controls
-
-Windows and mobile controls are listed in [controls.md](controls.md).
-
-## Next
-
-- [Gameplay](gameplay.md)
-- [Commanders](commanders.md)
-- [Cities](cities.md)
+**Stuck?** Press **G** to focus the Windows IRIS suggestion or tap **Hint** on mobile. Review it before confirming. See [gameplay](gameplay.md) for dice, stars and council decisions, or compare [commanders](commanders.md) and [cities](cities.md).

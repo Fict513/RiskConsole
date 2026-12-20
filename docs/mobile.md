@@ -1,43 +1,42 @@
-# Mobile preview
+# Mobile preview 0.3
 
-[Back to README](../README.md)
+[Back to README](../README.md) · [Installation and checksums](installation.md) · [Your first battle](getting-started.md)
 
-Mobile preview 0.3 runs offline on Android 9+ and iOS 16+. The Windows game rules are compiled to WebAssembly. The WebView draws a WebGL 2 city and falls back to the touch map when 3D is unavailable.
+Play offline on a phone or tablet. The mobile client uses the same match rules as Windows, with touch controls and a separate save on the device.
 
-## Downloads
+| Android 9 or newer | iPhone and iPad on iOS 16 or newer |
+| --- | --- |
+| [Signed APK](https://github.com/Fict513/RiskConsole/releases/download/mobile-v0.3/RiskConsole-0.3-Android.apk) · Open it on Android. | [Xcode project](https://github.com/Fict513/RiskConsole/releases/download/mobile-v0.3/RiskConsole-iOS.zip) · Build on a Mac. Signing is required for a device. |
 
-- [Signed Android APK](https://github.com/Fict513/RiskConsole/releases/download/mobile-v0.3/RiskConsole-0.3-Android.apk)
-- [iPhone and iPad Xcode project](https://github.com/Fict513/RiskConsole/releases/download/mobile-v0.3/RiskConsole-iOS.zip)
+These preview packages include game data. The release has no Google Play, App Store or TestFlight listing.
 
-The iOS download requires a Mac, Xcode and device signing. There is no App Store, Google Play or TestFlight listing in the current release.
+## Pick a game
 
-## What the mobile build includes
+| Home | Choose a commander | Battle |
+| --- | --- | --- |
+| [![London local match with Anika Vale](media/mobile-home.jpg)](media/mobile-home.jpg) | [![Mobile commander selection](media/mobile-commander.jpg)](media/mobile-commander.jpg) | [![Battle effects in Knightsbridge](media/mobile-impact.jpg)](media/mobile-impact.jpg) |
 
-- Campaign and local matches
-- Pass-and-play for two to five local players
-- Touch controls, portrait and landscape layouts, and tablet layouts
-- 2D and 3D cities
-- Animated commanders
-- Cinematic battle effects
-- Full soundtrack
-- Offline play
-- Low, Balanced and High graphics presets
-- 30, 60 and 120 FPS targets
+- **Local match** — Select a city, tap the commander card and choose **Start match** to play against the computer.
+- **Pass-and-play** — Under **Match setup**, choose the total number of factions first, then two to five local players. The first player chooses a commander. The game fills the other seats. Pass the device when prompted and tap **Ready**.
+- **Watch AI** — Select this under **Match setup → Local players**, tap **Done**, then **Watch match**.
+- **Campaign** — Start in London. Open **Missions** to see which cities your medals have unlocked. Tap **Goals** for the selected mission's objectives.
 
-Actual frame rates depend on device capability, display refresh rate and WebView performance. Physical device performance remains unverified.
+## Read the map
 
-![Mobile home](media/mobile-home.jpg)
+Pinch to zoom, drag to pan and twist two fingers to rotate in 3D. Tap **Fit** to see the whole city. Tap **2D** for a flat map. If WebGL 2 is unavailable, the game falls back to the touch map.
 
-![Mobile commander](media/mobile-commander.jpg)
+Numbers show troop totals. A star on the map marks a commander, a flag marks a hall and a diamond marks a shield. Tap the active commander to see the match report. **Orders** lists legal actions. **Hint** previews a suggestion. See [touch controls](controls.md#mobile).
 
-![Mobile battle](media/mobile-impact.jpg)
+[![London in landscape on a tablet](media/tablet-landscape-london.jpg)](media/tablet-landscape-london.jpg)
 
-## Saves
+## Resume a match
 
-Mobile saves are separate from Windows saves. Android uses local Web Storage. iOS stores the journal in app preferences. Uninstalling may remove this data.
+The app saves after each order. Choose **Local match** or the relevant campaign mission, then **Resume**. There is one local match slot and one checkpoint per mission. Starting a replacement game asks for confirmation. If **Autosave unavailable** appears, leaving the game can lose progress.
+
+Android keeps saves in local Web Storage. iOS uses app preferences. Uninstalling can remove progress. Windows saves stay separate, and the signed Android 0.3 app uses a different save area from 0.2.
 
 ## Differences from Windows
 
-The mobile renderer uses simplified buildings and military miniatures. The desktop ray-tracing pipeline, Map Studio and Windows save tools are outside this build.
+Mobile uses simpler buildings and units, its own battle effects and [graphics and sound settings](graphics-settings.md#mobile-03). It omits desktop ray tracing, Map Studio layouts and Windows save tools. The 30, 60 and 120 FPS options are targets. Physical device performance remains unverified.
 
-Build notes remain in [mobile/README.md](../mobile/README.md) and [mobile/ios/Readme.md](../mobile/ios/Readme.md).
+[Mobile builds and test coverage](../mobile/README.md) · [Xcode instructions](../mobile/ios/Readme.md)

@@ -15,11 +15,13 @@
   let index = 0;
 
   function show(next) {
+    if (!cities.length) return;
     index = (next + cities.length) % cities.length;
     const city = cities[index];
     list.querySelectorAll("button").forEach(function (button, i) {
-      button.setAttribute("aria-selected", i === index ? "true" : "false");
+      button.setAttribute("aria-pressed", i === index ? "true" : "false");
     });
+    history.replaceState(null, "", "#" + city.id);
     image.src = city.overview;
     image.alt = city.name + " battlefield overview";
     if (close) {
@@ -30,44 +32,47 @@
     meta.textContent = city.districts + " districts · " + city.unlock;
     summary.textContent = city.summary;
     tactics.textContent = city.tactics;
-    regions.innerHTML = city.regions.map(function (region) { return "<li>" + region + "</li>"; }).join("");
+    regions.replaceChildren(...city.regions.map(region => {
+      const row = document.createElement("li");
+      row.textContent = region;
+      return row;
+    }));
     note.textContent = city.note || (city.campaign ? "Campaign city." : "Available in local matches.");
   }
 
   root.querySelector("[data-prev]").addEventListener("click", function () { show(index - 1); });
   root.querySelector("[data-next]").addEventListener("click", function () { show(index + 1); });
-  document.addEventListener("keydown", function (event) {
-    if (event.key === "ArrowLeft" && root.matches(":hover, :focus-within")) show(index - 1);
-    if (event.key === "ArrowRight" && root.matches(":hover, :focus-within")) show(index + 1);
+  root.addEventListener("keydown", e => {
+    if (!cities.length || !["ArrowLeft","ArrowRight"].includes(e.key)) return;
+    e.preventDefault();
+    show(index + (e.key === "ArrowLeft" ? -1 : 1));
+    list.children[index].focus();
   });
 
-  function openCityImage(source, caption) {
-    const lightbox = document.querySelector("[data-city-lightbox]");
-    if (!lightbox) return;
-    lightbox.querySelector("img").src = source.src;
-    lightbox.querySelector("img").alt = source.alt;
-    lightbox.querySelector("figcaption").textContent = caption;
-    lightbox.classList.add("open");
-  }
-
-  image.addEventListener("click", function () {
-    openCityImage(image, cities[index].name + " battlefield overview");
-  });
-  if (close) {
-    close.addEventListener("click", function () {
-      openCityImage(close, cities[index].name + " close 3D view");
-    });
+  const view = imageViewer(document.querySelector("[data-lightbox]"));
+  for (const [n,pic] of [image,close].entries()) {
+    const button = pic.closest("button");
+    button.onclick = () => {
+      if (!cities.length) return;
+      view([image, close].map(i => ({src:i.src, alt:i.alt, caption:i.alt})), n, button);
+    };
   }
 
   fetch("data/cities.json").then(function (response) { return response.json(); }).then(function (data) {
     cities = data;
-    list.innerHTML = cities.map(function (city, i) {
-      return '<button type="button" data-index="' + i + '"><span><strong>' + city.name + "</strong><br><small>" + city.districts + " districts</small></span></button>";
-    }).join("");
-    list.addEventListener("click", function (event) {
-      const button = event.target.closest("button[data-index]");
-      if (button) show(Number(button.getAttribute("data-index")));
+    cities.forEach((city, i) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      const title = document.createElement("strong");
+      title.textContent = city.name;
+      const info = document.createElement("small");
+      info.textContent = city.districts + " districts";
+      const label = document.createElement("span");
+      label.append(title,document.createElement("br"),info);
+      button.append(label);
+      button.onclick = () => show(i);
+      list.append(button);
     });
-    show(0);
-  });
+    show(Math.max(0, cities.findIndex(city => city.id === location.hash.slice(1))));
+  }).catch(() => { list.textContent = "City maps could not load. Please reload the page."; });
 })();

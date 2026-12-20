@@ -4,12 +4,9 @@
 
   const filters = document.querySelector("[data-gallery-filters]");
   const lightbox = document.querySelector("[data-lightbox]");
-  const image = lightbox.querySelector("img");
-  const caption = lightbox.querySelector("figcaption");
   let items = [];
   let visible = [];
-  let index = 0;
-  let touchX = null;
+  const open = imageViewer(lightbox);
 
   function currentFilter() {
     const pressed = filters && filters.querySelector("[aria-pressed='true']");
@@ -21,26 +18,19 @@
     visible = items.filter(function (item) {
       return filter === "All" || item.categories.indexOf(filter) !== -1;
     });
-    grid.innerHTML = visible.map(function (item, i) {
-      return '<button type="button" data-index="' + i + '">' +
-        '<img src="' + item.src + '" alt="' + item.alt + '" loading="lazy" width="640" height="400">' +
-        "<span>" + item.caption + "</span></button>";
-    }).join("");
-  }
-
-  function open(i) {
-    if (!visible.length) return;
-    index = (i + visible.length) % visible.length;
-    const item = visible[index];
-    image.src = item.full || item.src;
-    image.alt = item.alt;
-    caption.textContent = item.caption;
-    lightbox.classList.add("open");
-    lightbox.querySelector("[data-close]").focus();
-  }
-
-  function close() {
-    lightbox.classList.remove("open");
+    grid.replaceChildren(...visible.map((item, i) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.index = i;
+      const img = new Image(640,400);
+      img.loading = "lazy";
+      img.alt = item.alt;
+      img.src = item.src;
+      const caption = document.createElement("span");
+      caption.textContent = item.caption;
+      button.append(img,caption);
+      return button;
+    }));
   }
 
   filters && filters.addEventListener("click", function (event) {
@@ -54,34 +44,11 @@
 
   grid.addEventListener("click", function (event) {
     const button = event.target.closest("button[data-index]");
-    if (button) open(Number(button.getAttribute("data-index")));
-  });
-
-  lightbox.addEventListener("click", function (event) {
-    if (event.target === lightbox || event.target.closest("[data-close]")) close();
-    if (event.target.closest("[data-prev]")) open(index - 1);
-    if (event.target.closest("[data-next]")) open(index + 1);
-  });
-
-  document.addEventListener("keydown", function (event) {
-    if (!lightbox.classList.contains("open")) return;
-    if (event.key === "Escape") close();
-    if (event.key === "ArrowLeft") open(index - 1);
-    if (event.key === "ArrowRight") open(index + 1);
-  });
-
-  lightbox.addEventListener("touchstart", function (event) {
-    touchX = event.changedTouches[0].clientX;
-  }, { passive: true });
-  lightbox.addEventListener("touchend", function (event) {
-    if (touchX == null) return;
-    const delta = event.changedTouches[0].clientX - touchX;
-    if (Math.abs(delta) > 40) open(index + (delta < 0 ? 1 : -1));
-    touchX = null;
+    if (button) open(visible, Number(button.dataset.index), button);
   });
 
   fetch("data/gallery.json").then(function (response) { return response.json(); }).then(function (data) {
     items = data;
     render();
-  });
+  }).catch(() => { grid.textContent = "The gallery could not load. Please reload the page."; });
 })();

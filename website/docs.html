@@ -10,9 +10,8 @@
   <meta property="og:image" content="https://fict513.github.io/RiskConsole/assets/images/og-cover.jpg">
   <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="preload" href="assets/fonts/barlow-condensed-800.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/source-sans-3.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/responsive.css">
   <link rel="stylesheet" href="css/animations.css">
@@ -20,7 +19,10 @@
 <body data-page="docs">
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
-    <a class="brand" href="index.html"><img src="assets/icons/icon.png" alt=""><span class="brand-text"><strong>Risk Urban Assault</strong><span>Official command site</span></span></a>
+    <a class="brand" href="index.html">
+      <img src="assets/icons/icon.png" alt="" width="40" height="40">
+      <strong>Risk <span>Urban Assault</span></strong>
+    </a>
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
     <nav class="site-nav" id="site-nav" aria-label="Primary">
       <a data-nav="home" href="index.html">Home</a>
@@ -28,18 +30,17 @@
       <a data-nav="commanders" href="commanders.html">Commanders</a>
       <a data-nav="cities" href="cities.html">Cities</a>
       <a data-nav="gallery" href="gallery.html">Gallery</a>
-      <a data-nav="downloads" href="downloads.html">Downloads</a>
       <a data-nav="roadmap" href="roadmap.html">Roadmap</a>
-      <a data-nav="docs" href="docs.html">Documentation</a>
-      <a href="https://github.com/Fict513/RiskConsole">GitHub</a>
+      <a data-nav="docs" href="docs.html">Guides</a>
+      <a href="https://github.com/Fict513/RiskConsole">GitHub ↗</a>
     </nav>
-    <a class="nav-download" href="downloads.html">Download</a>
+    <a class="nav-download" data-nav="downloads" href="downloads.html"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg> Download</a>
   </header>
   <main id="main" class="section">
     <div class="wrap">
       <p class="kicker">Guides</p>
       <h1>Documentation</h1>
-      <p class="lede">Player guides explain how to install and play. Developer pages cover building, architecture and the existing technical notes.</p>
+      <p class="lede">Start with a guided London match, find the controls for your device or jump to the <a href="#faq">frequently asked questions</a>.</p>
       <div class="doc-grid">
         <a class="doc-card" href="https://github.com/Fict513/RiskConsole/blob/main/docs/getting-started.md"><h3>Getting started</h3><p>Your first match, from download to victory.</p></a>
         <a class="doc-card" href="https://github.com/Fict513/RiskConsole/blob/main/docs/installation.md"><h3>Installation</h3><p>Windows, Android and the iOS Xcode project.</p></a>
@@ -60,13 +61,13 @@
 
       <section class="faq" id="faq" style="margin-top:48px">
         <h2>Frequently asked questions</h2>
-        <details><summary>How do I install the Windows game?</summary><p>Download the ZIP from the download center, extract the entire archive, and run RiskConsole.exe. Keep the boards, cities, commanders and media folders beside it.</p></details>
+        <details><summary>How do I install the Windows game?</summary><p><a href="downloads.html#windowsStable">Download the Windows ZIP</a>, extract the entire archive, and run RiskConsole.exe. Keep the boards, cities, commanders and media folders beside it.</p></details>
         <details><summary>Which devices are supported?</summary><p>Windows x64, Android 9 or newer, and iPhone or iPad on iOS 16 or newer. The iOS download is an Xcode project, not an App Store install.</p></details>
         <details><summary>What are the minimum requirements?</summary><p>The repository does not publish a CPU or memory minimum. Windows needs the x64 package. Ray tracing is optional and needs compatible hardware. Android needs version 9 or newer. iOS needs version 16 or newer.</p></details>
-        <details><summary>How do I install the Android APK?</summary><p>Download RiskConsole-0.3-Android.apk and open it on the device. Android may ask you to allow installation from the browser or file manager. This is not a Google Play listing.</p></details>
+        <details><summary>How do I install the Android APK?</summary><p><a href="downloads.html#android">Download the signed APK</a> and open it on the device. Android may ask you to allow installation from the browser or file manager. This is not a Google Play listing.</p></details>
         <details><summary>Why does iOS need a Mac?</summary><p>The current iOS distribution is an Xcode project. A device build requires signing. There is no IPA, TestFlight invitation or App Store listing in the current release.</p></details>
         <details><summary>Does the game work offline?</summary><p>Yes. Windows and mobile builds include the maps, media and soundtrack for offline play.</p></details>
-        <details><summary>Is there online multiplayer?</summary><p>No. Current play is local: campaign, computer opponents, or pass-and-play on one device.</p></details>
+        <details><summary>Is there online multiplayer?</summary><p>No. You can play the campaign, challenge the computer or pass one device between friends.</p></details>
         <details><summary>Where are saves stored?</summary><p>Windows saves and settings are in %LOCALAPPDATA%\RiskConsole. Mobile saves are separate from desktop saves. Uninstalling a mobile app may remove its local progress.</p></details>
         <details><summary>How do I improve graphics performance?</summary><p>On Windows, try the Performance preset or launch with --no-dxr. On mobile, use Low or Balanced and a lower frame-rate target. Actual mobile frame rates depend on the device and WebView.</p></details>
         <details><summary>The game starts without maps or media.</summary><p>The GitHub Source code archives omit the large game data. Use a release package, or copy boards, cities, commanders and media from a matching Windows ZIP.</p></details>

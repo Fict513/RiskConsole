@@ -8,5 +8,6 @@
 *.mp4 binary
 *.webm binary
 *.webp binary
+*.woff2 binary
 assets/*.jsonl -text
 assets/*.txt -text

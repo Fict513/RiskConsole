@@ -1,7 +1,7 @@
 # Risk Urban Assault
 
 <p align="center">
-  <img src="docs/media/hero-banner.jpg" alt="Risk Urban Assault hero banner showing Anika Vale beside a flooded 3D London battlefield" width="100%">
+  <a href="https://fict513.github.io/RiskConsole/"><img src="docs/media/hero-banner.jpg" alt="Risk Urban Assault hero banner showing Anika Vale beside a flooded 3D London battlefield" width="100%"></a>
 </p>
 
 <p align="center">
@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Fict513/RiskConsole/releases/tag/v1.5"><img src="https://img.shields.io/github/v/release/Fict513/RiskConsole?label=stable&style=flat-square" alt="Latest stable release"></a>
+  <a href="https://github.com/Fict513/RiskConsole/actions/workflows/pages.yml"><img src="https://github.com/Fict513/RiskConsole/actions/workflows/pages.yml/badge.svg?branch=main" alt="GitHub Pages deployment"></a>
   <a href="https://github.com/Fict513/RiskConsole/releases/tag/v1.6-rc1"><img src="https://img.shields.io/badge/preview-1.6--rc1-b45309?style=flat-square" alt="Windows preview 1.6-rc1"></a>
   <a href="https://github.com/Fict513/RiskConsole/releases/tag/mobile-v0.3"><img src="https://img.shields.io/badge/mobile-0.3-0f766e?style=flat-square" alt="Mobile preview 0.3"></a>
   <a href="https://github.com/Fict513/RiskConsole/actions/workflows/mobile-ios.yml"><img src="https://github.com/Fict513/RiskConsole/actions/workflows/mobile-ios.yml/badge.svg" alt="Mobile iOS build status"></a>
@@ -20,38 +20,20 @@
 
 Take command of a faction and fight for six flooded cities. Play a five-mission campaign, challenge the computer, or share one device with friends. The game runs offline, with 3D cities, ten commanders, cinematic battles and the full soundtrack.
 
-**[Download and play](#download-and-play)** · **[Your first battle](#your-first-battle)** · **[Commanders](#meet-your-commanders)** · **[Cities](#explore-six-cities)** · **[Documentation](#documentation)** · **[Official website](https://fict513.github.io/RiskConsole/)**
-
-## Welcome to Risk Urban Assault
-
-You lead one of five factions across a city divided into districts. Each turn you reinforce your ground, attack a neighbour and move troops to hold what you captured. Complete a borough for bonus troops. Build or capture town halls to win, or fight until one faction remains.
-
-The Windows game is the full desktop edition. Mobile preview 0.3 brings the same campaign and cities to Android, iPhone and iPad, with touch controls and animated commanders.
-
-<p align="center">
-  <img src="docs/media/cinematic-london-attack.gif" alt="Looping London attack cinematic with dropships over a city street" width="720">
-</p>
-
-<p align="center"><em>London attack cinematic from the game media. The official website has a playable clip with controls and no autoplay audio.</em></p>
+**[Download and play](#download-and-play)** · **[Your first battle](#your-first-battle)** · **[Commanders](#meet-your-commanders)** · **[Cities](#explore-six-cities)** · **[Documentation](#documentation)** · **[Watch gameplay](https://fict513.github.io/RiskConsole/#trailer)**
 
 ## Download and Play
 
-| Platform | Build | Size | Requirements | Download |
-| --- | --- | --- | --- | --- |
-| Windows x64 | **Stable 1.5** | 1.29 GB | Windows x64 | [RiskConsole-1.5-Windows-x64.zip](https://github.com/Fict513/RiskConsole/releases/download/v1.5/RiskConsole-1.5-Windows-x64.zip) |
-| Windows x64 | **Preview 1.6-rc1** | 1.30 GB | Windows x64 | [RiskConsole-1.6-rc1-Windows-x64.zip](https://github.com/Fict513/RiskConsole/releases/download/v1.6-rc1/RiskConsole-1.6-rc1-Windows-x64.zip) |
-| Android | **Mobile 0.3 signed APK** | 695 MB | Android 9 or newer | [RiskConsole-0.3-Android.apk](https://github.com/Fict513/RiskConsole/releases/download/mobile-v0.3/RiskConsole-0.3-Android.apk) |
-| iPhone and iPad | **Mobile 0.3 Xcode project** | 694 MB | iOS 16+, Mac, Xcode, device signing | [RiskConsole-iOS.zip](https://github.com/Fict513/RiskConsole/releases/download/mobile-v0.3/RiskConsole-iOS.zip) |
+| Platform | Download | Getting started |
+| --- | --- | --- |
+| Windows x64 | **[Stable 1.5 ZIP](https://github.com/Fict513/RiskConsole/releases/download/v1.5/RiskConsole-1.5-Windows-x64.zip)** · 1.29 GB | Extract the whole ZIP and run `RiskConsole.exe`. |
+| Windows x64 | [Preview 1.6-rc1 ZIP](https://github.com/Fict513/RiskConsole/releases/download/v1.6-rc1/RiskConsole-1.6-rc1-Windows-x64.zip) · 1.30 GB | Try Vale’s recorded animations in a separate folder. |
+| Android 9+ | [Mobile 0.3 APK](https://github.com/Fict513/RiskConsole/releases/download/mobile-v0.3/RiskConsole-0.3-Android.apk) · 695 MB | Open the signed APK. This preview installs alongside 0.2 with separate saves. |
+| iPhone and iPad · iOS 16+ | [Mobile 0.3 project](https://github.com/Fict513/RiskConsole/releases/download/mobile-v0.3/RiskConsole-iOS.zip) · 694 MB | Open `RiskConsole.xcodeproj` in Xcode on a Mac. Use a simulator or sign for your device. |
 
-The latest GitHub release marked stable is **Windows 1.5**. Version 1.6-rc1 and mobile 0.3 are previews. The game is not currently on the Microsoft Store, Google Play, the Apple App Store or TestFlight.
+**New here?** Keep the game folders together. GitHub’s automatic *Source code* archives leave out the maps and media needed to play. The mobile previews are available here through GitHub Releases. There is no store or TestFlight download.
 
-- Windows: extract the entire ZIP and run `RiskConsole.exe`. Keep `boards`, `cities`, `commanders` and `media` beside it.
-- Android: open the signed APK. Android may ask you to allow installation from your browser or file manager. Version 0.3 installs alongside 0.2 with separate saves.
-- iPhone and iPad: the download is an Xcode project, not an installable IPA. Extract it on a Mac, open `RiskConsole.xcodeproj`, and sign the app for a device.
-
-Checksums: [1.5 notes](https://github.com/Fict513/RiskConsole/releases/tag/v1.5) · [1.6-rc1 SHA256SUMS](https://github.com/Fict513/RiskConsole/releases/download/v1.6-rc1/SHA256SUMS.txt) · [mobile 0.3 SHA256SUMS](https://github.com/Fict513/RiskConsole/releases/download/mobile-v0.3/SHA256SUMS.txt)
-
-The **Source code** archives omit the maps and media required to play. Full installation notes are in [docs/installation.md](docs/installation.md).
+[Installation guide](docs/installation.md) · [Verify a download](https://fict513.github.io/RiskConsole/downloads.html) · [All releases](https://github.com/Fict513/RiskConsole/releases)
 
 ## Game Features
 
@@ -62,7 +44,7 @@ The **Source code** archives omit the maps and media required to play. Full inst
 | Pass-and-play | Share one Windows PC or mobile device. |
 | Watch AI | Observe computer opponents at Easy, Normal, Hard or Expert difficulty. |
 
-Switch between a 2D board and a 3D city. Use commander abilities, watch cinematic battles, and play the soundtrack offline. Details: [docs/gameplay.md](docs/gameplay.md).
+Switch between a 2D board and a 3D city. Use commander abilities, watch cinematic battles, and play the soundtrack offline. [Learn how to play](docs/gameplay.md).
 
 ## Explore Six Cities
 
@@ -76,47 +58,53 @@ Switch between a 2D board and a 3D city. Use commander abilities, watch cinemati
 | [![Paris battlefield overview](docs/media/wide-paris-overview.jpg)](docs/media/wide-paris-overview.jpg) | [![Hamburg battlefield overview](docs/media/wide-hamburg-overview.jpg)](docs/media/wide-hamburg-overview.jpg) | [![Port Meridian battlefield overview](docs/media/wide-port-meridian-overview.jpg)](docs/media/wide-port-meridian-overview.jpg) |
 | Unlocks at 6 medals. Centreville +7. | Unlocks at 10 medals. Mitte +8. | Local matches. Experimental harbour map. Council Isles +5. |
 
-Zoom in and the same cities show streets, buildings, units and water:
+See the streets, buildings and river crossings up close.
 
 | London close view | Hamburg close view | Port Meridian close view |
 | --- | --- | --- |
 | [![London close 3D view](docs/media/wide-london-close.jpg)](docs/media/wide-london-close.jpg) | [![Hamburg close 3D view](docs/media/wide-hamburg-close.jpg)](docs/media/wide-hamburg-close.jpg) | [![Port Meridian close 3D view](docs/media/wide-port-meridian-close.jpg)](docs/media/wide-port-meridian-close.jpg) |
 
-Click a screenshot for the full image. City notes: [docs/cities.md](docs/cities.md).
+[Explore the interactive maps](https://fict513.github.io/RiskConsole/cities.html) · [Read the city guide](docs/cities.md)
 
 ## Meet Your Commanders
 
-Each faction has a leader and a field commander. Ability text below matches the game data.
+Each faction has a leader and a field commander. Pick a portrait to watch the animation and see when to use that commander’s power.
 
-| Commander | Faction | Ability |
-| --- | --- | --- |
-| [![Brin](docs/media/commander-brin.jpg)](docs/media/commander-brin.jpg)<br>**Brin** · Leader | Future Corp | Orbital strike. Before a roll, remove up to three defenders. At least one remains. |
-| [![Chen](docs/media/commander-chen.jpg)](docs/media/commander-chen.jpg)<br>**Chen** · Leader | Cressian Cartel | Gunships. Double the defender's losses on a roll, up to four troops. |
-| [![Ross](docs/media/commander-ross.jpg)](docs/media/commander-ross.jpg)<br>**Ross** · Leader | Arkadia | Forcefield. Protect the attacking district against the next three incoming attack rolls. |
-| [![Brook](docs/media/commander-brook.jpg)](docs/media/commander-brook.jpg)<br>**Brook** · Leader | Confederation of Gaia | Anti-air cover. Prevent two double-loss rolls against this target while Brook leads the attack. |
-| [![Weller](docs/media/commander-weller.jpg)](docs/media/commander-weller.jpg)<br>**Weller** · Leader | Obsidian Order | Mech support. Roll a support die. Two charges per turn. |
-| [![Anika Vale](docs/media/commander-vale.jpg)](docs/media/commander-vale.jpg)<br>**Anika Vale** · Field commander | Future Corp | Field reserve. Spend one star to bring two extra troops to Vale's district before a roll. |
-| [![Mateo Rojas](docs/media/commander-rojas.jpg)](docs/media/commander-rojas.jpg)<br>**Mateo Rojas** · Field commander | Cressian Cartel | Street relay. Draw one troop from each of up to two neighbouring friendly districts. |
-| [![Mara Venn](docs/media/commander-venn.jpg)](docs/media/commander-venn.jpg)<br>**Mara Venn** · Field commander | Arkadia | Vigil. Shield a captured district, or her starting district if she stays. |
-| [![Nia Okoro](docs/media/commander-okoro.jpg)](docs/media/commander-okoro.jpg)<br>**Nia Okoro** · Field commander | Confederation of Gaia | Triage. Prevent one attacking casualty on Okoro's next roll. |
-| [![Jun Kade](docs/media/commander-kade.jpg)](docs/media/commander-kade.jpg)<br>**Jun Kade** · Field commander | Obsidian Order | Dual telemetry. Add one to Kade's second-highest attacking die on a roll with at least two dice. |
+| Brin | Chen | Ross | Brook | Weller |
+| :---: | :---: | :---: | :---: | :---: |
+| [![Brin of Future Corp](docs/media/commander-brin.jpg)](https://fict513.github.io/RiskConsole/commanders.html#brin) | [![Chen of Cressian Cartel](docs/media/commander-chen.jpg)](https://fict513.github.io/RiskConsole/commanders.html#chen) | [![Ross of Arkadia](docs/media/commander-ross.jpg)](https://fict513.github.io/RiskConsole/commanders.html#ross) | [![Brook of Confederation of Gaia](docs/media/commander-brook.jpg)](https://fict513.github.io/RiskConsole/commanders.html#brook) | [![Weller of Obsidian Order](docs/media/commander-weller.jpg)](https://fict513.github.io/RiskConsole/commanders.html#weller) |
+| Orbital strike | Gunships | Forcefield | Anti-air cover | Mech support |
 
-Anika Vale uses recorded selection and idle animation on Windows 1.6-rc1 and mobile. On mobile 0.3 the other nine commanders use animated illustrated portraits. Windows 1.6-rc1 keeps still artwork for those nine.
+| Anika Vale | Mateo Rojas | Mara Venn | Nia Okoro | Jun Kade |
+| :---: | :---: | :---: | :---: | :---: |
+| [![Anika Vale of Future Corp](docs/media/commander-vale.jpg)](https://fict513.github.io/RiskConsole/commanders.html#vale) | [![Mateo Rojas of Cressian Cartel](docs/media/commander-rojas.jpg)](https://fict513.github.io/RiskConsole/commanders.html#rojas) | [![Mara Venn of Arkadia](docs/media/commander-venn.jpg)](https://fict513.github.io/RiskConsole/commanders.html#venn) | [![Nia Okoro of Confederation of Gaia](docs/media/commander-okoro.jpg)](https://fict513.github.io/RiskConsole/commanders.html#okoro) | [![Jun Kade of Obsidian Order](docs/media/commander-kade.jpg)](https://fict513.github.io/RiskConsole/commanders.html#kade) |
+| Field reserve | Street relay | Vigil | Triage | Dual telemetry |
+
+On Windows 1.6-rc1 and mobile 0.3, Anika Vale has recorded selection and idle clips. The other nine commanders have animated portraits on mobile 0.3 and still portraits on Windows.
+
+<details>
+<summary>Watch Anika Vale’s selection and idle animations</summary>
 
 <p align="center">
   <img src="docs/media/vale-selection.gif" alt="Anika Vale selection animation" width="240">
   <img src="docs/media/vale-idle.gif" alt="Anika Vale idle animation" width="240">
 </p>
+</details>
 
-Full roster: [docs/commanders.md](docs/commanders.md).
+[Compare the ten commander powers](docs/commanders.md)
 
 ## Cinematic Warfare
+
+[![London attack cinematic with dropships over a city street](docs/media/cinematic-london-attack.gif)](https://fict513.github.io/RiskConsole/#trailer)
+
+**[Watch Battle for London · 18 seconds](https://fict513.github.io/RiskConsole/#trailer)** — Follow Vale’s attack from Mayfair to Paddington with mobile gameplay, London cinematics and the game’s soundtrack. The video starts muted and has English captions.
+
 
 | Windows street battle | Mobile battle effects |
 | --- | --- |
 | [![Live battle in London](docs/media/live-battle.jpg)](docs/screenshots/live-battle.png) | [![Battle impact in Knightsbridge](docs/media/mobile-impact.jpg)](docs/screenshots/mobile-impact.png) |
 
-Street battles, commander scenes and dropship landings are presentation. They do not change the dice or the orders. Reduced motion skips automatic scenes.
+Dice and orders decide the battle. Turn on reduced motion to skip automatic scenes. [Browse the screenshot gallery](https://fict513.github.io/RiskConsole/gallery.html).
 
 ## Take Command Anywhere
 
@@ -134,7 +122,7 @@ Street battles, commander scenes and dropship landings are presentation. They do
 | Frame-rate targets | 30, 60, uncapped | 30, 60, 120 FPS targets |
 | Ray tracing | Optional DXR | Not included |
 | Touch controls | Mouse and keyboard first | Yes |
-| Controller | XInput; physical testing outstanding | Not documented |
+| Controller | XInput, hardware testing pending | Not documented |
 | Autosaves | `%LOCALAPPDATA%\RiskConsole` | Separate from desktop saves |
 | Map Studio layouts | Can load layouts | Outside this build |
 | Offline play | Yes | Yes |
@@ -144,26 +132,16 @@ Mobile frame rates depend on the device, display and WebView. Physical device pe
 
 ## Your First Battle
 
-1. **Download** the build for your platform from [Download and Play](#download-and-play).
-2. **Install or extract** it. Windows users extract the ZIP. Android users open the APK. iOS users build the Xcode project on a Mac.
-3. **Select a city.** Start with London.
-4. **Choose a commander.** Read the ability before you confirm.
-5. **Configure opponents.** Pick computer players, or add local players for pass-and-play.
-6. **Deploy troops** onto districts you already control.
-7. **Attack** a neighbouring enemy district and roll the dice.
-8. **Reinforce** by moving troops between friendly districts.
-9. **Use your commander ability** when it can change the next roll.
-10. **Win** by taking the required town halls, or by holding the city if that is the victory rule.
+Start a local match in **London** with two computer opponents. Aim to hold **three town halls** at once. The districts are dealt again each match, so your starting position may differ from the pictures.
 
-![Deploy troops to Chelsea](docs/media/mobile-deploy.jpg)
+| 1 · Draft troops | 2 · Attack a neighbour |
+| --- | --- |
+| <img src="docs/media/mobile-deploy.jpg" alt="Four reinforcements available and two selected for Chelsea" width="230"> | <img src="docs/media/mobile-attack.jpg" alt="Hyde Park attacking one defender in Knightsbridge with three dice" width="230"> |
+| On mobile, tap a friendly district, pick a quantity and tap **Deploy**. | Choose a district with spare troops and tap a highlighted enemy. Check the odds before tapping **Roll**. |
 
-*Draft: choose a friendly district, set the troop count, then deploy.*
+**3 · Fortify.** Move spare troops to a friendly neighbour, then end your turn. Capture a borough to place a town hall or take one from a rival.
 
-![Attack from Hyde Park to Knightsbridge](docs/media/mobile-attack.jpg)
-
-*Attack: choose your district, then a highlighted neighbour, then roll.*
-
-Windows and mobile controls: [docs/controls.md](docs/controls.md). Illustrated walkthrough: [docs/getting-started.md](docs/getting-started.md).
+On Windows, set your troop count before clicking a district. That click places the troops immediately. [Follow the illustrated walkthrough](docs/getting-started.md) or [check the controls](docs/controls.md).
 
 ## Game Modes
 
@@ -195,7 +173,7 @@ See [docs/graphics-settings.md](docs/graphics-settings.md).
 | Open the menu | F2 or Start | Menu button |
 | Hint | G or RB | Hint |
 
-Full lists: [docs/controls.md](docs/controls.md).
+[See all controls](docs/controls.md).
 
 ## System Requirements
 
@@ -205,7 +183,7 @@ Full lists: [docs/controls.md](docs/controls.md).
 | Android | Android 9 or newer. An up-to-date Android System WebView is recommended. |
 | iPhone and iPad | iOS 16 or newer. A Mac and Xcode are required to build the current project. |
 
-Details: [docs/system-requirements.md](docs/system-requirements.md).
+[Check system requirements](docs/system-requirements.md).
 
 ## Installation
 
@@ -217,11 +195,11 @@ Follow [docs/installation.md](docs/installation.md). Keep the release package in
 
 **Can I play online with friends?** Not in the current releases. Pass-and-play uses one shared device.
 
-**Where are my saves?** Windows: `%LOCALAPPDATA%\RiskConsole`. Mobile saves are separate and may be removed if the app is uninstalled.
+**Where are my saves?** Windows saves are in `%LOCALAPPDATA%\RiskConsole`. Mobile saves are separate and may be removed if the app is uninstalled.
 
 **Why is the iOS download a ZIP?** The current preview ships an Xcode project. It needs a Mac and signing for a device.
 
-More answers: [docs/faq.md](docs/faq.md) and [docs/troubleshooting.md](docs/troubleshooting.md).
+[Read the FAQ](docs/faq.md) · [Troubleshoot a problem](docs/troubleshooting.md)
 
 ## Development Roadmap
 
@@ -247,13 +225,13 @@ See [ROADMAP.md](ROADMAP.md).
 
 ## Building from Source
 
-Windows builds need Visual Studio x64 C++ tools, a Windows SDK, and the `fxc` and `dxc` shader compilers. From the repository root:
+Windows builds need Visual Studio x64 C++ tools, a Windows SDK, and the `fxc` and `dxc` shader compilers. Run the build script from the repository root.
 
 ```powershell
 .\build.cmd
 ```
 
-Copy `boards`, `cities`, `commanders` and `media` from a matching Windows release into `build\`, then run the built executable. Mobile builds are documented in [mobile/README.md](mobile/README.md). Full steps: [docs/building.md](docs/building.md).
+Copy `boards`, `cities`, `commanders` and `media` from a matching Windows release into `build\`, then run the built executable. Mobile builds are documented in [mobile/README.md](mobile/README.md). [See all build steps](docs/building.md).
 
 ## Contributing
 
@@ -263,6 +241,6 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Please ke
 
 Risk Urban Assault is published in this repository by [Fict513](https://github.com/Fict513). Commander artwork, city media and the soundtrack ship with the game packages.
 
-This repository does not currently include a license file. Do not assume reuse rights beyond what the repository owner grants.
+The game has no repository-wide license. The website includes [Barlow Condensed](website/assets/fonts/barlowcondensed-OFL.txt) and [Source Sans 3](website/assets/fonts/sourcesans3-OFL.txt) under their respective SIL Open Font Licenses.
 
 Historical verification notes remain in [reports/](reports/). The original detailed Windows guide remains at [docs/Quick start.txt](docs/Quick%20start.txt).

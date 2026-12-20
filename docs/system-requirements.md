@@ -1,32 +1,30 @@
 # System requirements
 
-[Back to README](../README.md)
+[Back to README](../README.md) · [Installation](installation.md) · [Graphics settings](graphics-settings.md)
 
-This repository does not publish a CPU, memory or GPU minimum for Windows. The notes below list only requirements stated by the releases and project documentation.
+| Platform | What you need | Approximate download |
+| --- | --- | ---: |
+| Windows 1.5 | Windows x64 and the complete release ZIP | 1.29 GB |
+| Windows 1.6-rc1 | Windows x64 and the complete preview ZIP | 1.30 GB |
+| Android 0.3 | Android 9 or newer, signed APK | 695 MB |
+| iPhone and iPad 0.3 | iOS 16 or newer, a Mac with Xcode and signing for a device | 694 MB |
+
+Allow additional space for extracted game files, installation and saves. A source build also needs [development tools and runtime data](building.md).
 
 ## Windows
 
-- Windows x64 package
-- Extract the full ZIP, including maps and media
-- Optional ray tracing requires compatible hardware
-- Launch with `RiskConsole.exe --no-dxr` if you want to start without ray tracing
+The [renderer](../native/graphics.cpp) uses Direct3D 12. Optional [ray tracing](../native/lighting.cpp) checks for DXR tier 1.1 and Shader Model 6.5. You can disable it with `RiskConsole.exe --no-dxr`.
 
-Release checks for 1.6-rc1 covered all six maps through 3840 × 2160 at 200% scaling. That is a verification note, not a minimum requirement.
+The project has no published minimum CPU, RAM or GPU model. The 1.6-rc1 [release checks](https://github.com/Fict513/RiskConsole/releases/tag/v1.6-rc1) covered all six maps at resolutions up to 3840 × 2160 with 200% scaling. Physical XInput controller testing remains outstanding.
 
 ## Android
 
-- Android 9 or newer
-- Signed mobile 0.3 APK
-- An up-to-date Android System WebView is recommended
-- The 0.3 preview was tested on an Android 15 emulator
+The [app manifest](../mobile/android/AndroidManifest.xml) specifies API 28 as the minimum. Use an up-to-date Android System WebView. The preview was tested on an Android 15 emulator.
 
 ## iPhone and iPad
 
-- iOS 16 or newer
-- Current distribution is an Xcode project
-- A Mac and Xcode are required
-- Device builds require signing
+The [Xcode target](../mobile/ios/RiskConsole.xcodeproj/project.pbxproj) uses iOS 16.0. The download includes the game files. A simulator can run without device signing. See [iOS build instructions](../mobile/ios/Readme.md).
 
-## Disk space
+## Mobile graphics
 
-Use the published download sizes as a guide: about 1.29 GB for Windows 1.5, 1.30 GB for Windows 1.6-rc1, and about 695 MB for each mobile 0.3 package. Extracted Windows installs need additional space for the unpacked folders.
+The 3D city uses WebGL 2 and falls back to a touch map if unavailable. Frame rates depend on the display, device and WebView. Physical device performance and battery life remain unverified.

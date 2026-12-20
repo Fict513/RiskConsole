@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import json
-import os
 import re
 import sys
 from html.parser import HTMLParser
@@ -79,14 +78,6 @@ def local_target(base: Path, url: str) -> Path | None:
 def check_case(path: Path, errors: list[str]) -> None:
     if not path.exists():
         return
-    current = path
-    parts = []
-    while current != current.parent:
-        parts.append(current.name)
-        current = current.parent
-        if current == ROOT.parent:
-            break
-    # Walk from ROOT downward using the actual path relative to ROOT when possible.
     try:
         relative = path.relative_to(ROOT)
     except ValueError:
@@ -114,10 +105,18 @@ def validate_html(errors: list[str]) -> None:
         parser = RefParser()
         parser.feed(text)
         for _tag, url in parser.refs:
+            prefix = "https://github.com/Fict513/RiskConsole/blob/main/"
+            if url.startswith(prefix):
+                target = local_target(ROOT, url[len(prefix):])
+                if target is None or not target.is_file() or not target.is_relative_to(ROOT):
+                    fail(errors, f"{html.name} missing repository target: {url}")
+                else:
+                    check_case(target, errors)
+                continue
             target = local_target(html.parent, url)
             if target is None:
                 continue
-            if not str(target).startswith(str(WEBSITE.resolve())):
+            if not target.is_relative_to(WEBSITE):
                 fail(errors, f"{html.name} references a path outside website/: {url}")
                 continue
             if not target.exists():
@@ -137,6 +136,11 @@ def validate_json(errors: list[str]) -> None:
         except json.JSONDecodeError as exc:
             fail(errors, f"Invalid JSON in {rel}: {exc}")
             continue
+        if isinstance(data, list):
+            for item in data:
+                for key in ("src", "full", "portrait", "selection", "idle", "overview", "close"):
+                    if item.get(key):
+                        check_case(WEBSITE / item[key], errors)
         if rel.endswith("gallery.json"):
             for item in data:
                 for key in ("src", "full"):
@@ -144,6 +148,8 @@ def validate_json(errors: list[str]) -> None:
                     if not target.exists():
                         fail(errors, f"Gallery asset missing: {item[key]}")
         if rel.endswith("commanders.json"):
+            if sorted(c["card"] for c in data) != list(range(10)):
+                fail(errors, "The commander cards must match the ten mobile portrait slots")
             if len(data) != 10:
                 fail(errors, "commanders.json must list ten commanders")
             for item in data:
@@ -164,7 +170,8 @@ def validate_json(errors: list[str]) -> None:
             fallback = data.get("fallback", {})
             for key in ("windowsStable", "windowsPreview", "android", "ios"):
                 item = fallback.get(key) or {}
-                if not item.get("url") or not item.get("sha256"):
+                expected = f"https://github.com/Fict513/RiskConsole/releases/download/{item.get('tag')}/{item.get('asset')}"
+                if item.get("url") != expected or not re.fullmatch(r"[a-f0-9]{64}", item.get("sha256", "")):
                     fail(errors, f"Fallback release incomplete: {key}")
 
 
@@ -179,6 +186,7 @@ def markdown_links(path: Path) -> list[str]:
 def validate_markdown(errors: list[str]) -> None:
     files = [ROOT / "README.md", ROOT / "CHANGELOG.md", ROOT / "ROADMAP.md", ROOT / "CONTRIBUTING.md"]
     files += sorted(DOCS.glob("*.md"))
+    files += [ROOT / "mobile/README.md", ROOT / "mobile/ios/Readme.md"]
     for path in files:
         if not path.exists():
             fail(errors, f"Missing documentation file: {path.relative_to(ROOT)}")
@@ -199,6 +207,14 @@ def main() -> int:
     errors: list[str] = []
     validate_html(errors)
     validate_json(errors)
+    for css in (WEBSITE / "css").glob("*.css"):
+        for ref in re.findall(r"""url\(["']?([^"')]+)""", css.read_text(encoding="utf-8")):
+            target = local_target(css.parent, ref)
+            if target:
+                if not target.is_file() or not target.is_relative_to(WEBSITE):
+                    fail(errors, f"{css.name} missing local asset: {ref}")
+                else:
+                    check_case(target, errors)
     validate_markdown(errors)
     if errors:
         print("Validation failed:")

@@ -1,144 +1,132 @@
+// Resolve each package separately. A new release might only update one platform.
 (function () {
-  const roots = document.querySelectorAll("[data-releases]");
-  if (!roots.length) return;
-
-  function formatSize(bytes) {
-    if (!bytes && bytes !== 0) return "Size unavailable";
-    if (bytes >= 1000000000) return (bytes / 1000000000).toFixed(2) + " GB";
-    return Math.round(bytes / 1000000) + " MB";
-  }
-
-  function formatDate(value) {
-    if (!value) return "Date unavailable";
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return value;
-    return date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-  }
-
-  function assetByName(release, names) {
-    const assets = (release && release.assets) || [];
-    for (const name of names) {
-      const found = assets.find(function (asset) { return asset.name === name; });
-      if (found) return found;
+  const root = document.querySelector("[data-releases]");
+  if (!root) return;
+  const grid = root.querySelector("[data-release-grid]");
+  const status = root.querySelector("[data-release-status]");
+  const repo = "https://github.com/Fict513/RiskConsole/releases";
+  const windows = /^RiskConsole-.*Windows-x64\.zip$/i;
+  const builds = {
+    windowsStable: {
+      title: "Windows x64", file: windows, preview: false,
+      requirements: "The stable edition for 64-bit Windows.",
+      install: "Extract the whole ZIP and run RiskConsole.exe. Keep boards, cities, commanders and media beside the executable."
+    },
+    windowsPreview: {
+      title: "Windows x64", file: windows, preview: true,
+      requirements: "Try the preview features on 64-bit Windows.",
+      install: "Extract the ZIP into a separate folder and run RiskConsole.exe. Keep all four data folders together."
+    },
+    android: {
+      title: "Android", file: /^RiskConsole(?:-[\d.]+(?:-[\w.]+)?)?-Android\.apk$/i,
+      requirements: "Signed APK for Android 9 or newer.",
+      install: "Open the APK on your device. Android may ask you to allow installs from your browser or file manager. The 0.3 app installs alongside 0.2 with separate saves."
+    },
+    ios: {
+      title: "iPhone & iPad", file: /^RiskConsole(?:-[\d.]+(?:-[\w.]+)?)?-iOS\.zip$/i,
+      requirements: "Xcode project for iOS 16 or newer. Requires a Mac.",
+      install: "Extract on a Mac and open RiskConsole.xcodeproj. Choose an iOS simulator or sign with your development team for a device. The ZIP contains the game data."
     }
-    return null;
-  }
+  };
 
-  function windowsZip(release) {
-    return ((release && release.assets) || []).find(function (asset) {
-      return /RiskConsole-.*Windows-x64\.zip$/i.test(asset.name);
-    }) || null;
-  }
-
-  function pickLatest(releases, predicate) {
-    return releases.find(predicate) || null;
-  }
-
-  function fromRelease(release, asset, extras) {
-    if (!release || !asset) return null;
-    const checksum = assetByName(release, ["SHA256SUMS.txt"]);
-    return {
-      tag: release.tag_name,
-      name: release.name || release.tag_name,
-      published: release.published_at,
-      prerelease: !!release.prerelease,
-      notesUrl: release.html_url,
-      notes: release.body || "",
-      asset: asset.name,
-      size: asset.size,
-      sha256: (asset.digest || "").replace(/^sha256:/, "") || (extras && extras.sha256) || "",
-      url: asset.browser_download_url,
-      checksums: checksum ? checksum.browser_download_url : (extras && extras.checksums) || ""
-    };
-  }
-
-  function classify(releases, fallback) {
-    const windowsStableRelease = pickLatest(releases, function (release) {
-      return !release.prerelease && !release.draft && /^v\d/.test(release.tag_name) && windowsZip(release);
-    });
-    const windowsPreviewRelease = pickLatest(releases, function (release) {
-      return release.prerelease && !release.draft && /^v\d/.test(release.tag_name) && windowsZip(release);
-    });
-    const androidRelease = pickLatest(releases, function (release) {
-      return !release.draft && /^mobile-v/.test(release.tag_name) && assetByName(release, ["RiskConsole-0.3-Android.apk", "RiskConsole-Android.apk"]);
-    }) || pickLatest(releases, function (release) {
-      return !release.draft && /^mobile-v/.test(release.tag_name) && ((release.assets || []).some(function (asset) { return /\.apk$/i.test(asset.name); }));
-    });
-    const iosRelease = pickLatest(releases, function (release) {
-      return !release.draft && /^mobile-v/.test(release.tag_name) && assetByName(release, ["RiskConsole-iOS.zip"]);
-    });
-
-    const androidAsset = androidRelease && (
-      assetByName(androidRelease, ["RiskConsole-0.3-Android.apk"]) ||
-      (androidRelease.assets || []).find(function (asset) { return /\.apk$/i.test(asset.name); })
-    );
-
-    return {
-      windowsStable: fromRelease(windowsStableRelease, windowsZip(windowsStableRelease), fallback.windowsStable) || fallback.windowsStable,
-      windowsPreview: fromRelease(windowsPreviewRelease, windowsZip(windowsPreviewRelease), fallback.windowsPreview) || fallback.windowsPreview,
-      android: fromRelease(androidRelease, androidAsset, fallback.android) || fallback.android,
-      ios: fromRelease(iosRelease, assetByName(iosRelease, ["RiskConsole-iOS.zip"]), fallback.ios) || fallback.ios
-    };
-  }
-
-  function card(title, item, kind, requirements) {
-    const checksum = item.sha256
-      ? "<p><strong>SHA-256</strong><br><code>" + item.sha256 + "</code></p>"
-      : "";
-    const sums = item.checksums
-      ? '<p><a href="' + item.checksums + '">SHA-256 checksum file</a></p>'
-      : (item.tag === "v1.5"
-        ? '<p><a href="' + item.notesUrl + '">Checksum published in the release notes</a></p>'
-        : "");
-    return (
-      '<article class="download-card">' +
-        '<span class="badge ' + (item.prerelease ? "preview" : "stable") + '">' + (item.prerelease ? "Preview" : "Stable") + "</span>" +
-        "<h3>" + title + "</h3>" +
-        "<p><strong>" + (item.name || item.tag) + "</strong></p>" +
-        "<p>Version " + item.tag + " · " + formatDate(item.published) + " · " + formatSize(item.size) + "</p>" +
-        "<p>" + requirements + "</p>" +
-        '<div class="button-row"><a class="button button-primary" href="' + item.url + '">Download ' + item.asset + "</a>" +
-        '<a class="button button-secondary" href="' + item.notesUrl + '">Release notes</a></div>' +
-        checksum + sums +
-        '<details><summary>Installation</summary><div>' + kind + "</div></details>" +
-      "</article>"
-    );
-  }
-
-  function render(target, data, source) {
-    const status = target.querySelector("[data-release-status]");
-    const grid = target.querySelector("[data-release-grid]");
-    if (status) {
-      status.textContent = source === "api"
-        ? "Release information loaded from the public GitHub Releases API."
-        : "GitHub Releases API unavailable. Showing verified fallback download links.";
+  function latest(releases, build, fallback) {
+    for (const release of releases) {
+      if (release.draft || !Array.isArray(release.assets)) continue;
+      const mobile = build.preview === undefined;
+      if (mobile ? !/^mobile-v\d/.test(release.tag_name)
+                 : (!/^v\d/.test(release.tag_name) || release.prerelease !== build.preview)) continue;
+      const available = release.assets.filter(a => a.state === "uploaded" && a.size > 0);
+      const asset = available.find(a => build.file.test(a.name) && !/debug/i.test(a.name));
+      if (!asset) continue;
+      const notesUrl = repo + "/tag/" + encodeURIComponent(release.tag_name);
+      const fileBase = repo + "/download/" + encodeURIComponent(release.tag_name) + "/";
+      const sha256 = /^sha256:[a-f0-9]{64}$/i.test(asset.digest) ? asset.digest.slice(7) : "";
+      return {
+        tag: release.tag_name, published: release.published_at, prerelease: release.prerelease,
+        asset: asset.name, size: asset.size, url: fileBase + encodeURIComponent(asset.name),
+        notesUrl, sha256,
+        checksums: available.some(a => a.name === "SHA256SUMS.txt") ? fileBase + "SHA256SUMS.txt" : ""
+      };
     }
-    if (!grid) return;
-    grid.innerHTML =
-      card("Windows x64", data.windowsStable, "<p>Extract the entire ZIP and run RiskConsole.exe. Keep boards, cities, commanders and media beside the executable. The Source code archives omit the maps and media required to play.</p>", "Windows x64. This is the latest stable Windows release.") +
-      card("Windows x64 preview", data.windowsPreview, "<p>Extract the entire ZIP and run RiskConsole.exe. This preview adds Anika Vale's selection and idle animation and identifies itself as 1.6-rc1.</p>", "Windows x64 preview. Not the stable release.") +
-      card("Android", data.android, "<p>Open the signed APK on the device. Android may ask you to allow installation from the browser or file manager. The 0.3 app installs alongside 0.2 with separate saves.</p>", "Android 9 or newer. Signed APK, not a Google Play listing.") +
-      card("iPhone and iPad", data.ios, "<p>This download is an Xcode project, not an App Store or TestFlight build. Extract it on a Mac, open RiskConsole.xcodeproj, and sign the app for a device. A simulator build does not require a paid distribution channel.</p>", "iOS 16 or newer. Requires a Mac, Xcode and device signing.");
+    return fallback;
+  }
+
+  function card(id, item) {
+    const build = builds[id];
+    const article = document.createElement("article");
+    article.id = id;
+    article.className = "download-card";
+    const size = item.size < 1e9 ? Math.round(item.size/1e6) + " MB" : (item.size/1e9).toFixed(2) + " GB";
+    const date = new Date(item.published).toLocaleDateString("en-GB", {day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
+    article.innerHTML = `
+      <span class="badge ${item.prerelease ? "preview" : "stable"}">${item.prerelease ? "Preview" : "Stable"}</span>
+      <h2>${build.title}</h2>
+      <p class="version"></p>
+      <p>${build.requirements}</p>
+      <div class="button-row"><a class="button button-primary"></a><a class="notes">Release notes</a></div>
+      <details><summary>How to install</summary><p>${build.install}</p></details>
+      <details><summary>Verify download</summary><p class="filename"></p></details>`;
+    article.querySelector(".version").textContent = [item.tag,date,size].join("  ·  ");
+    const download = article.querySelector(".button");
+    download.href = item.url;
+    download.textContent = id === "ios" ? "Get Xcode project" : id === "android" ? "Download APK" : "Download ZIP";
+    download.setAttribute("aria-label", download.textContent + " · " + build.title + " " + item.tag);
+    article.querySelector(".notes").href = item.notesUrl;
+    const file = article.querySelector(".filename");
+    file.textContent = item.asset;
+    if (item.sha256) {
+      const code = document.createElement("code");
+      code.textContent = "SHA-256 " + item.sha256;
+      file.after(code);
+    }
+    const link = document.createElement("a");
+    link.href = item.checksums || item.notesUrl;
+    link.textContent = item.checksums ? "SHA-256 checksum file" : "View release details";
+    file.parentElement.append(link);
+    return article;
   }
 
   async function load() {
-    const meta = await fetch("data/releases.json").then(function (response) { return response.json(); });
-    let data = meta.fallback;
-    let source = "fallback";
-    try {
-      const response = await fetch(meta.api, { headers: { Accept: "application/vnd.github+json" } });
-      if (!response.ok) throw new Error("Release API " + response.status);
-      const releases = await response.json();
-      data = classify(releases, meta.fallback);
-      source = "api";
-    } catch (error) {
-      source = "fallback";
+    const meta = await fetch("data/releases.json").then(r => r.json());
+    const cards = new Map();
+    for (const key of Object.keys(builds)) {
+      const article = card(key, meta.fallback[key]);
+      grid.append(article);
+      cards.set(key, article);
     }
-    roots.forEach(function (root) { render(root, data, source); });
-    document.querySelectorAll("[data-latest-stable]").forEach(function (node) {
-      node.textContent = data.windowsStable.tag + " · " + formatDate(data.windowsStable.published);
-    });
+    const target = cards.get(location.hash.slice(1));
+    if (target) target.scrollIntoView({behavior:"instant"});
+    status.textContent = "";
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 6000);
+    try {
+      const response = await fetch(meta.api + "?per_page=100", {signal:controller.signal});
+      if (!response.ok) throw Error("GitHub unavailable");
+      const releases = (await response.json()).sort((a,b) => Date.parse(b.published_at) - Date.parse(a.published_at));
+      for (const [key,article] of cards) {
+        const item = latest(releases, builds[key], meta.fallback[key]);
+        // Keep keyboard focus and expanded details when metadata arrives.
+        if (item === meta.fallback[key]) continue;
+        const updated = card(key,item);
+        if (updated.innerHTML === article.innerHTML) continue;
+        for (const [i,detail] of [...article.querySelectorAll("details")].entries()) {
+          updated.querySelectorAll("details")[i].open = detail.open;
+        }
+        const selector = "a,summary";
+        const focus = [...article.querySelectorAll(selector)].indexOf(document.activeElement);
+        article.replaceWith(updated);
+        if (focus >= 0) updated.querySelectorAll(selector)[focus].focus({preventScroll:true});
+      }
+    } catch {
+      status.textContent = "Showing saved download links. Check GitHub Releases for newer builds.";
+    } finally {
+      clearTimeout(timeout);
+    }
   }
-
-  load();
+  load().catch(() => {
+    const link = document.createElement("a");
+    link.href = repo;
+    link.textContent = "Get all downloads on GitHub Releases";
+    status.replaceChildren(link);
+  });
 })();

@@ -14,9 +14,8 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="preload" href="assets/fonts/barlow-condensed-800.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/source-sans-3.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/responsive.css">
   <link rel="stylesheet" href="css/animations.css">
@@ -25,8 +24,8 @@
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
     <a class="brand" href="index.html">
-      <img src="assets/icons/icon.png" alt="">
-      <span class="brand-text"><strong>Risk Urban Assault</strong><span>Official command site</span></span>
+      <img src="assets/icons/icon.png" alt="" width="40" height="40">
+      <strong>Risk <span>Urban Assault</span></strong>
     </a>
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
     <nav class="site-nav" id="site-nav" aria-label="Primary">
@@ -35,80 +34,73 @@
       <a data-nav="commanders" href="commanders.html">Commanders</a>
       <a data-nav="cities" href="cities.html">Cities</a>
       <a data-nav="gallery" href="gallery.html">Gallery</a>
-      <a data-nav="downloads" href="downloads.html">Downloads</a>
       <a data-nav="roadmap" href="roadmap.html">Roadmap</a>
-      <a data-nav="docs" href="docs.html">Documentation</a>
-      <a href="https://github.com/Fict513/RiskConsole">GitHub</a>
+      <a data-nav="docs" href="docs.html">Guides</a>
+      <a href="https://github.com/Fict513/RiskConsole">GitHub ↗</a>
     </nav>
-    <a class="nav-download" href="downloads.html">Download</a>
+    <a class="nav-download" data-nav="downloads" href="downloads.html"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg> Download</a>
   </header>
 
   <main id="main">
-    <section class="hero">
-      <div class="hero-media">
-        <img src="assets/images/hero.jpg" alt="Anika Vale beside a darkened 3D overview of flooded London">
-        <div class="scan" aria-hidden="true"></div>
+    <section class="hero" aria-label="Risk Urban Assault">
+      <div class="hero-media" aria-hidden="true">
+        <img src="assets/images/vale-ink.jpg" alt="" fetchpriority="high" data-hero-art>
       </div>
-      <div class="hero-copy">
-        <p class="kicker">Strategy command</p>
-        <h1>Risk<br>Urban Assault</h1>
-        <p class="lede">Take command of a faction and fight for control of six flooded cities. Play the five-mission campaign, challenge the computer, or share a device with friends. The game runs offline.</p>
+      <div class="wrap hero-copy">
+        <p class="kicker">Turn-based strategy</p>
+        <h1>Risk <span>Urban Assault</span></h1>
+        <p class="lede">Fight for six flooded cities. Choose a commander, seize districts and hold the town halls. Play offline against the AI or pass the device between friends.</p>
         <div class="hero-actions">
-          <a class="button button-primary" href="downloads.html">Download now</a>
-          <a class="button button-secondary" href="#trailer">Watch gameplay</a>
+          <a class="button button-primary" href="downloads.html"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg> Download now</a>
+          <a class="button button-secondary" href="#trailer" data-play><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path stroke="none" fill="currentColor" d="M6 3v18l15-9Z"/></svg> Watch gameplay</a>
         </div>
         <div class="platform-row">
-          <span><strong>Windows x64</strong> stable 1.5 and preview 1.6-rc1</span>
-          <span><strong>Android 9+</strong> signed mobile 0.3 APK</span>
-          <span><strong>iPhone and iPad</strong> iOS 16+ Xcode project</span>
+          <a href="downloads.html#windowsStable"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path fill="currentColor" stroke="none" d="M2 5l8-1.15V11H2zm9.3-1.35L22 2v9H11.3zM2 12.3h8v7.8L2 19zm9.3 0H22V22l-10.7-1.66z"/></svg> Windows x64</a>
+          <a href="downloads.html#android"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M2 17a10 10 0 0 1 20 0H2Z" fill="currentColor"/><path d="M6 9 3 4m15 5 3-5"/><path d="M7 13h.1m9.9 0h.1" stroke="#08171d" stroke-width="2.6"/></svg> Android</a>
+          <a href="downloads.html#ios"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M10 18h4"/></svg> iOS project</a>
         </div>
       </div>
-    </section>
-
-    <section class="section">
-      <div class="wrap stat-strip">
-        <div class="panel"><span class="label">Latest stable</span><strong data-latest-stable>v1.5</strong><p class="muted">Windows x64</p></div>
-        <div class="panel"><span class="label">Cities</span><strong>6</strong><p class="muted">London to Port Meridian</p></div>
-        <div class="panel"><span class="label">Commanders</span><strong>10</strong><p class="muted">Five factions</p></div>
-        <div class="panel"><span class="label">Play</span><strong>Offline</strong><p class="muted">No online matchmaking</p></div>
+      <div class="hero-select" hidden>
+        <a href="commanders.html#vale" aria-live="polite"><small>Future Corp</small><strong>Anika Vale</strong></a>
+        <button type="button" aria-label="Previous commander" data-hero-step="-1"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="m14 5-7 7 7 7"/></svg></button>
+        <button type="button" aria-label="Next commander" data-hero-step="1"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="m10 5 7 7-7 7"/></svg></button>
       </div>
     </section>
 
     <section class="section" id="trailer">
       <div class="wrap split">
         <div class="video-shell frame">
-          <video data-trailer controls muted playsinline preload="metadata" poster="assets/images/cinematic-london-attack.jpg">
-            <source src="assets/videos/attack-london.webm" type="video/webm">
-            <source src="assets/videos/attack-london.mp4" type="video/mp4">
-            Your browser cannot play this gameplay clip. <a href="gallery.html">Open the gallery</a>.
+          <video data-trailer aria-label="Battle for London gameplay trailer" controls muted playsinline preload="none" poster="assets/images/battle-for-london.jpg">
+            <source src="assets/videos/battle-for-london.mp4" type="video/mp4">
+            <track kind="captions" label="English" srclang="en" src="assets/videos/london.vtt">
+            <a href="assets/videos/battle-for-london.mp4">Watch the London gameplay video</a>
           </video>
         </div>
         <div>
-          <p class="kicker">Gameplay</p>
-          <h2>Watch the city fight back</h2>
-          <p>This clip is taken from the London attack cinematic included with the game. Playback starts only when you press play. Audio stays muted unless you unmute it.</p>
-          <p class="muted">The game also includes welcome films, campaign briefings and street-battle effects. Port Meridian has no city-specific movie set in the original catalog.</p>
+          <p class="kicker">Gameplay &amp; cinematics</p>
+          <h2>Battle for London</h2>
+          <p>Four reinforcements. A foothold in Mayfair. Is it time to push into Paddington? Watch Anika Vale’s opening turn in the mobile game, cut with scenes from the London cinematics.</p>
           <div class="button-row">
-            <a class="button button-secondary" href="gallery.html">Open gallery</a>
-            <a class="button button-secondary" href="features.html">See features</a>
+            <a class="button button-secondary" href="https://github.com/Fict513/RiskConsole/blob/main/docs/getting-started.md">Your first battle <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+            <a class="button" href="gallery.html">Gallery <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="section">
+    <section class="section theatres">
       <div class="wrap">
         <div class="section-head">
           <div>
-            <p class="kicker">Battlefield</p>
-            <h2>Six cities, one campaign</h2>
+            <p class="kicker">Choose a map</p>
+            <h2>Six cities to conquer</h2>
           </div>
-          <p>The campaign opens in London. Medals unlock Shanghai, New York, Paris and Hamburg. Port Meridian is available in local matches.</p>
+          <p>Earn medals to unlock five campaign cities, starting in London. Try the harbour of Port Meridian in a local match.</p>
         </div>
         <div class="feature-grid">
-          <a class="frame" href="cities.html"><img src="assets/images/wide-london-close.jpg" alt="Close 3D view of London streets, buildings and the Thames" loading="lazy"><p class="caption">London · 36 districts</p></a>
-          <a class="frame" href="cities.html"><img src="assets/images/wide-hamburg-close.jpg" alt="Close 3D view of Hamburg streets, canals and district ownership" loading="lazy"><p class="caption">Hamburg · 42 districts</p></a>
-          <a class="frame" href="cities.html"><img src="assets/images/wide-port-meridian-close.jpg" alt="Close 3D view of Port Meridian harbour wards and the central basin" loading="lazy"><p class="caption">Port Meridian · 25 districts</p></a>
+          <a class="frame" href="cities.html#london"><img loading="lazy" src="assets/images/wide-london-close.jpg" alt="Street view of London in 3D"><span><b>London</b> 36 districts <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></span></a>
+          <a class="frame" href="cities.html#hamburg"><img loading="lazy" src="assets/images/wide-hamburg-close.jpg" alt="Street view of Hamburg in 3D"><span><b>Hamburg</b> 42 districts <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></span></a>
+          <a class="frame" href="cities.html#port-meridian"><img loading="lazy" src="assets/images/wide-port-meridian-close.jpg" alt="Street view of Port Meridian in 3D"><span><b>Port Meridian</b> 25 districts <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></span></a>
         </div>
       </div>
     </section>
@@ -131,7 +123,7 @@
     <section class="section">
       <div class="wrap split">
         <div class="frame">
-          <img src="assets/images/mobile-home.jpg" alt="Mobile home screen for a London match" loading="lazy">
+          <img src="assets/images/tablet-landscape-london.jpg" alt="London match in landscape mode on a tablet" loading="lazy">
         </div>
         <div>
           <p class="kicker">Mobile preview 0.3</p>
