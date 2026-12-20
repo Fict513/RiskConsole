@@ -10,14 +10,14 @@ Check the [troubleshooting guide](docs/troubleshooting.md), then [open an issue]
 
 Keep player instructions in [docs](docs/) and the static site in [website](website/). Check control names against the corresponding client. When changing a city, commander or download, update the relevant guide and [site data](website/data/) together. Use captures from the game and distinguish test observations from hardware requirements.
 
-From the checkout root, validate the site and start a local preview.
+From the checkout root, build the site and start a local preview. The build validates the guides and includes the mobile portrait renderer and artwork.
 
 ```sh
-python3 -B website/tools/validate.py
-python3 -m http.server 8080 --bind 127.0.0.1 --directory website
+python3 -B website/tools/build.py
+python3 -m http.server 8080 --bind 127.0.0.1 --directory build/pages/public
 ```
 
-On Windows, use `python` if that is the installed command. Open [the local preview](http://127.0.0.1:8080/) at phone and desktop widths. Check links and images, including filename case. See [GitHub Pages](docs/pages.md) for deployment.
+On Windows, use `python` if that is the installed command. Open [the local preview](http://127.0.0.1:8080/RiskConsole/) at phone and desktop widths. Check links and images, including filename case. See [GitHub Pages](docs/pages.md) for deployment.
 
 ## Game changes
 

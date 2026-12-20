@@ -42,8 +42,8 @@
     "faction": "Confederation of Gaia",
     "role": "Leader",
     "ability": "Anti-air cover",
-    "help": "Prevent two double-loss rolls against this target while Brook leads the attack.",
-    "playstyle": "Press an attack on a key district and blunt enemy powers that would otherwise double your losses.",
+    "help": "While Brook leads against this target, cancel both losses on the next two rolls that would cost you two troops each.",
+    "playstyle": "Use it against a district that can roll two defence dice. Keep attacking that target with Brook. A single loss still counts.",
     "animation": "illustrated",
     "portrait": "assets/images/commander-brook.jpg"
   },
