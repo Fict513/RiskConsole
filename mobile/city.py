@@ -244,7 +244,7 @@ def build(root, www):
     write(www, "facilities", [models, miniature(False), miniature(True)])
     radii.append(2.5)
     for board in boards:
-        key = "PortMeridian" if board.get("experimental") else board["art"]
+        key = "PortMeridian" if board["city"] == "Port Meridian" else board["art"]
         if not re.fullmatch("[a-zA-Z]+", key):
             raise ValueError("Invalid city key")
         with (folder / (key+".bin")).open("rb") as stream:

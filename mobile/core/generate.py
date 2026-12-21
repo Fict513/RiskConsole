@@ -57,7 +57,7 @@ def board_data(board):
     if len(seen) != len(districts):
         raise ValueError(f"Disconnected districts in {city}")
     bonuses = [group(wide(r["name"]), integer(r["bonus"])) for r in regions]
-    return group(wide(city), boolean(board.get("experimental", False)), wide(board.get("art", "")),
+    return group(wide(city), boolean(city != "Port Meridian" and board.get("experimental", False)), wide(board.get("art", "")),
                  group(*bonuses), "{\n    " + ",\n    ".join(rows) + "\n}")
 
 

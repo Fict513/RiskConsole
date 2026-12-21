@@ -11,9 +11,14 @@ const cues={0:'UI_Map_SelectDeploy',3:'Battle_Tank_Fire',6:'UI_Button_EndPhase',
 const sounds=new Map();
 function sound(order) {
     const cue=cues[order];
-    if(prefs.mute||!effects[cue]||document.hidden) return;
+    if(prefs.mute||!prefs.effectsLevel||!effects[cue]||document.hidden||interrupted) return;
+    if(nativeMixer){
+        nativeMixer.postMessage({cue,volume:prefs.effectsLevel});
+        return;
+    }
     if(!sounds.has(cue)) sounds.set(cue,new Audio('data:audio/wav;base64,'+effects[cue]));
     const player=sounds.get(cue);
+    player.volume=prefs.effectsLevel/100;
     player.currentTime=0;
     // Autoplay restrictions can silence a computer turn. Gameplay stays independent.
     player.play().catch(()=>{});
@@ -60,25 +65,6 @@ function read(key) {
     try {return localStorage.getItem('risk.v1.'+key);} catch {return null;}
 }
 let medals=Number(read('medals'))||0, storageFailed=false;
-function save() {
-    try {
-        medals|=game.earnedMedals;
-        const update={medals:String(medals),[slot(game.mission)]:JSON.stringify({
-            journal,history:game.history,board:game.board,round:game.round,finished:game.winner>=0
-        })};
-        if(window.riskSaves) {
-            window.webkit.messageHandlers.save.postMessage(update);
-            Object.assign(window.riskSaves,update);
-        } else {
-            for(const [key,value] of Object.entries(update)) localStorage.setItem('risk.v1.'+key,value);
-        }
-        storageFailed=false;
-    } catch { storageFailed=true; }
-}
-const slot=m=>m<0?'match':'campaign'+m;
-function saved() {
-    try { return JSON.parse(read(slot(options.mission))); } catch {return null;}
-}
 const medalCount=()=>medals.toString(2).split('1').length-1;
 function goals(n,bits) {
     const m=catalog.missions[n];
@@ -91,13 +77,14 @@ function home(withSound=false) {
     map?.destroy?.();map=null;
     setupMusic=false;
     stopPortrait();
+    finishReaction();
     game=null;
     sheet.close();
     const o=options, m=catalog.missions[o.mission], city=maps[m?m.board:o.city];
-    const card=catalog.cards[o.card], prev=saved();
+    const card=catalog.cards[o.card], prev=saved(slot(o.mission))||saved(slot(o.mission)+'.bak');
     const art=city.art?`url(pic${city.art}.png)`:'repeating-linear-gradient(45deg,#12323c 0 1px,transparent 1px 16px)';
     screenEl.innerHTML=`<div id="home"><div class="brand"><strong>RISK<span> / </span>URBAN ASSAULT</strong><div>${btn('mediaPanel','Settings','quiet music')}${btn('help','Help','quiet')}</div></div>
-      <div id="setup"><div class="tabs">${btn('match','Local match',m?'':'on')}${btn('campaign',`Campaign · ${medalCount()} ★`,m?'on':'')}</div>
+      <div id="setup"><div class="tabs">${btn('match','Local match',m?'':'on')}${btn('campaign',`Campaign · ${medalCount()} ★`,m?'on':'')}${btn('operations','Play more','extra')}</div>
       <div class="city" style="--scene:${art}">
         <div><small>${m?'MISSION 0'+(o.mission+1):city.districts.length+' DISTRICTS'}</small><h1>${city.city}</h1></div>
         ${btn('cities',m?'Missions ›':'Cities ›','glass')}
@@ -122,7 +109,7 @@ function settings() {
     modal('Match setup',option('Factions','seats',[2,3,4,5],2)+
         option('Local players','humans',['Watch AI','Solo','2 players','3 players','4 players','5 players'].slice(0,o.seats+1))+
         option('Victory','halls',[[0,'Conquest'],[2,'2 halls'],[3,'3 halls'],[4,'4 halls'],[5,'5 halls']])+
-        option('AI personality','style',['Mixed','Defensive','Balanced','Aggressive'],-1)+
+        option('AI personality','style',['Mixed','Defensive','Balanced','Aggressive','Opportunistic','Strategic'],-1)+
         option('Final round','limit',[[0,'Off'],[10,10],[15,15],[20,20]])+
         (o.seats===2?option('Neutral factions','neutrals',[0,1,2,3]):toggle('Manual placement','manual'))+
         toggle('Negotiations','diplomacy')+toggle('Connected fortification','connected')+
@@ -132,8 +119,8 @@ function cities() {
     if(options.mission<0) modal('Choose a city',maps.map((b,i)=>
         btn('city',`<b>${b.city}</b> ${b.districts.length} districts`,'row',i)).join(''));
     else modal('Campaign',catalog.missions.map((m,i)=>medalCount()>=m.threshold?
-        btn('mission',`<b>${maps[m.board].city}</b> ${m.goals.filter((_,j)=>medals&(1<<(5*i+j))).length} / 5 ★`,'row',i):
-        `<p class="row">${maps[m.board].city} · Requires ${m.threshold} medals</p>`).join(''));
+        btn('mission',`<b>${maps[m.board].city} · ${m.title}</b> ${m.goals.filter((_,j)=>chapterMedals(i)&(1<<j)).length} / 5 ★`,'row',i):
+        `<p class="row">${m.title} · Requires ${m.threshold} medals</p>`).join(''));
 }
 function cards() {
     const m=catalog.missions[options.mission];
@@ -143,22 +130,22 @@ function cards() {
             <small>${c.name} · ${c.ability}</small>${c.help}</div>`,'pick',i);
     }).join('')+'</div>');
 }
-function start(resume) {
+function start(resume,preset=null,key=slot(options.mission)) {
     const o=options;
+    fast=false;
     if(resume) {
-        const old=saved();
-        const next=call('restore',old.journal);
-        if(next.history!==old.history) throw Error('The saved match does not match this version.');
-        journal=old.journal;
-        game=next;
+        recover(key);
     } else {
         const flags=+o.connected+2*o.manual+4*o.diplomacy+8*!o.halls+16*!o.humans;
-        const args=[o.city,Math.floor(Math.random()*2147483647),o.seats,o.humans||1,o.card,
+        const args=preset||[o.city,Math.floor(Math.random()*2147483647),o.seats,o.humans||1,o.card,
             o.difficulty,o.halls||3,o.mission,flags,o.neutrals,o.limit,o.style];
         game=call('start',...args);
+        currentSlot=key;
+        guided=key==='training';
         journal=args.join(' ');
         save();
     }
+    finishReaction();
     sheet.close();
     setupMusic=false;
     stopPortrait();
@@ -171,7 +158,8 @@ function start(resume) {
     mountBoard(prefs.three);
     resetFocus();
     render();
-    if(!resume) showFilms(openingFilms(game,board),null,board.city+' · IRIS');
+    if(guided&&!resume) iris();
+    else if(!resume) showFilms(openingFilms(game,board),null,board.city+' · IRIS');
 }
 function resetFocus() {source=focus=-1;choice=null;}
 function play(cmd) {
@@ -181,6 +169,7 @@ function play(cmd) {
     game=call('play',...args);
     journal+=' '+args.join(' ');
     save();
+    if(before.players[old].human) feedback(cmd.order===3?2:1);
     const films=eventFilms(before,cmd,game,board);
     if(!films.length||!prefs.movies||prefs.reduced||fast) {
         if(!fast||game.players[old].human) sound(cmd.order);
@@ -192,6 +181,7 @@ function play(cmd) {
     }
     render();
     showFilms(films,()=>{
+        react(before,cmd);
         if(!fast&&!prefs.reduced&&game.clash) {
             map.playClash?.(game.clash,before);
             schedule();
@@ -220,6 +210,7 @@ function choose(c,n=c.maximum) {
 }
 function tap(i) {
     if(!active().human||game.winner>=0) return;
+    if(i>=0)feedback(0);
     const pair=game.legal.find(c=>isPair(c)&&c.from===source&&c.to===i);
     resetFocus();
     if(pair) choose(pair);
@@ -321,6 +312,7 @@ function render() {
             <small>${p.human?'Player '+(game.current+1):'Computer'} · ${p.name}</small></div>
             <span>${p.stars} ★ &nbsp; ${p.halls} ⚑</span>`,'status')}
         <div class="feedback" role="status">${storageFailed?'Autosave unavailable. ':''}${game.message}</div>
+        ${guided&&!finished&&p.human?btn('iris','IRIS · '+guidance(),'guide'):''}
         ${finished?`<div class="focus">${winners.map(p=>p.name).join(' & ')} won</div>
             <div class="actions">${btn('stats','Results')}${btn('home','Main menu','primary')}</div>`:
         p.human?actionPanel():`<div class="focus">Computer turn</div>
@@ -338,6 +330,8 @@ function stats() {
 }
 function menu() {
     modal('Paused',btn('close','Continue','primary wide')+btn('stats','Match report','row')+
+        btn('saves','Save & restore','row')+btn('badges','Achievements','row')+
+        (game.winner<0&&active().human?btn('iris','Ask IRIS','row'):'')+
         btn('help','How to play','row')+btn('speed',fast?'Normal AI speed':'Fast AI turns','row')+
         btn('mediaPanel','Presentation & soundtrack','row')+
         (game.mission>=0?btn('goals','Mission goals','row'):'')+
@@ -349,7 +343,7 @@ function help() {
     <h3>Draft</h3><p>Tap a highlighted district, choose a troop count and tap Deploy. Trade stars or build facilities through Orders. Advance when your reserves run out.</p>
     <h3>Attack</h3><p>Tap your stack and a highlighted enemy. Set the dice limit and roll. Ties favor the defender. After capturing, use Orders to change the split.</p>
     <h3>Fortify</h3><p>Move troops once, leaving at least one behind, then end your turn. The mayor chooses a council action.</p>
-    <h3>Map</h3><p>Pinch to zoom, drag to pan, and twist two fingers to rotate the city. Tap 2D for the flat map. Numbers show troops. ★ marks commanders, ⚑ halls and ◆ shields. M, B and R mark military bases, broadcast towers and missile bases.</p>
+    <h3>Map</h3><p>Hold a district to inspect it. Pinch to zoom, drag to pan, and twist two fingers to rotate the city. Tap 2D for the flat map. Numbers show troops. ★ marks commanders, ⚑ halls and ◆ shields. M, B and R mark military bases, broadcast towers and missile bases.</p>
     <p>Hint previews a suggested order. Orders lists all legal actions by name. Tap the commander for standings and abilities.</p>`);
 }
 function stepAmount(delta){
@@ -368,10 +362,10 @@ const actions={
         if(!allowed.includes(options.card)) options.card=allowed[0];
         home();
     },
-    goals(){const n=options.mission;modal('Mission goals',goals(n,medals>>(5*n)));},
+    goals(){const n=game?game.mission:options.mission;modal('Mission goals',goals(n,chapterMedals(n)));},
     resume(){start(true);},
     start(){
-        if(saved()&&!saved().finished) modal('Replace saved match?',`<p>Starting over replaces the current ${options.mission<0?'local match':'mission checkpoint'}.</p>`+
+        if(saved(slot(options.mission))&&!saved(slot(options.mission)).finished) modal('Replace saved match?',`<p>Starting over replaces the current ${options.mission<0?'local match':'mission checkpoint'}.</p>`+
             btn('replace','Replace and start','primary wide'));
         else start(false);
     },
@@ -383,9 +377,17 @@ const actions={
     end(){play(game.legal.find(c=>c.order===6));},
     in(){map.change(1.45);},out(){map.change(1/1.45);},fit(){map.change(0);}
 };
+let lastOrderTime=-Infinity,lastButton;
 document.addEventListener('click',e=>{
     const b=e.target.closest('button[data-do]');
     if(!b) return;
+    // A double tap must not trigger a fresh roll or end the next phase.
+    if(['confirm','end'].includes(b.dataset.do)){
+        const command=b.dataset.do==='confirm'?choice?.order:'end';
+        if(e.isTrusted&&lastButton===command&&e.timeStamp-lastOrderTime<300)return;
+        lastButton=command;
+        lastOrderTime=e.timeStamp;
+    } else lastOrderTime=-Infinity;
     try {actions[b.dataset.do](Number(b.dataset.val));} catch(err) {fail(err);}
 });
 document.addEventListener('change',e=>{

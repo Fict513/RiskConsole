@@ -28,7 +28,9 @@ float3 illuminate(float3 base,float3 p,float3 n,float2 pixel,float strength) {
     float4 light=0;
     [branch] if ((directFlags&512u)!=0) {
         light=surfaceLight(pixel,p.y);
-        base*=1-light.r*strength*float3(.97,.91,.82);
+        float shadow=light.r*strength;
+        float3 tint=(directFlags&16u)?float3(.89,.79,.60):float3(1.,.94,.84);
+        base*=1-shadow*tint;
     }
     [branch] if (flashCount>0) {
         float direct=0;

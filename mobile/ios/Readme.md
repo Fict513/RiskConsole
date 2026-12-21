@@ -4,7 +4,7 @@
 
 ## Run the project on a Mac
 
-The [mobile 0.3 ZIP](https://github.com/Fict513/RiskConsole/releases/download/mobile-v0.3/RiskConsole-iOS.zip) contains the Xcode project and offline game data. Extract it and keep `www` beside `RiskConsole.xcodeproj`. If working from a source checkout instead, build the offline client in `build/mobile/www` first.
+The [mobile 0.4 ZIP](https://github.com/Fict513/RiskConsole/releases/download/mobile-v0.4/RiskConsole-iOS.zip) contains the Xcode project and offline game data. Extract it and keep `www` beside `RiskConsole.xcodeproj`. If working from a source checkout instead, build the offline client in `build/mobile/www` first.
 
 Open `RiskConsole.xcodeproj` in Xcode and run the RiskConsole target on an iOS 16 or newer simulator. For a device, select your team under Signing & Capabilities and use a unique bundle identifier if the development team requires it. An app icon and privacy manifest are included. Signing credentials are separate.
 

@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <random>
 
-enum class Style { Defensive, Balanced, Aggressive };
+enum class Style { Defensive, Balanced, Aggressive, Opportunistic, Strategic };
 enum class Phase { Draft, Attack, Fortify, Council, Finished, Claim, Placement, Neutral, CommandPost };
 enum class Order { Deploy, Trade, Recruit, Roll, ArmPower, Move, EndPhase, PlaceHall, CouncilFunds, Outlaw,
                    Build, Fire, Airlift, Occupy, Claim, AddNeutral, Offer, PlaceCommander };
@@ -87,6 +87,17 @@ struct Settings {
     void resizeLocal(int count);
     bool extended() const {return mission>=0 || humans!=1 || neutrals || finalRound || manual || diplomacy || conquest;}
 };
+// Presets expand into normal settings, so journals need no new order types.
+Settings presetSettings(int preset,unsigned seed,int card=5);
+int dailyBoard(unsigned date);
+inline constexpr const wchar_t* achievementNames[]={
+    L"Breakthrough · Capture a district", L"Stronghold · Hold two halls",
+    L"Engineer · Build a facility", L"Commander · Arm a power",
+    L"Victory · Win a match", L"Lightning · Win by round five",
+    L"Harbour master · Win in Port Meridian", L"Veteran · Win on Expert",
+    L"Last standing · Win a conquest match", L"Campaign · Win a mission"
+};
+inline constexpr int achievementCount=sizeof(achievementNames)/sizeof(*achievementNames);
 Settings missionSettings(int mission,int faction,int difficulty,unsigned seed);
 struct Player {
     int faction = 0, stars = 0, commander = -1;
@@ -142,7 +153,8 @@ public:
     bool canOffer(int side) const;
     const Treaty* agreement(int first,int second) const;
     bool mayAddNeutral(int district) const;
-    unsigned earnedMedals() const {return isCampaign()?stats.medals<<(5*settings.mission):0;}
+    unsigned achievements() const;
+    MedalMask earnedMedals() const {return isCampaign()?MedalMask(stats.medals)<<(5*settings.mission):0;}
     void evaluateGoals();
     MissionStats stats;
     int hero=0,neutralSide=-1;

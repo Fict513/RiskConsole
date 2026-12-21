@@ -5,7 +5,7 @@ void checkClosingDecisions(const GameRules& rules,std::ostream& log) {
     Match g(board,rules,s);setPosition(g);
     g.round=10;g.current=1;g.phase=Phase::Draft;g.players[1].stars=13;
     g.cells[1].troops=13;
-    for (int level=0;level<4;++level) for (int style=0;style<3;++style) {
+    for (int level=0;level<4;++level) for (int style=0;style<5;++style) {
         auto a=g;a.players[1].style=Style(style);
         auto before=a.fingerprint();
         auto c=a.decideFor(level);
@@ -51,7 +51,7 @@ void runSoak(const std::vector<Board>& boards,const GameRules& rules,std::ostrea
            <<" s | working / peak / private KiB "<<(info.WorkingSetSize>>10)<<" / "<<(info.PeakWorkingSetSize>>10)
            <<" / "<<(info.PrivateUsage>>10)<<"\n"<<std::flush;
     };
-    log<<std::fixed<<std::setprecision(3)<<"Bounded native CPU soak. "<<batches<<" batches, six maps x four difficulties x three personalities.\n"
+    log<<std::fixed<<std::setprecision(3)<<"Bounded native CPU soak. "<<batches<<" batches, six maps x four difficulties x five personalities.\n"
        <<"Seed = "<<base<<" + game index starting at zero. Legal state checks after orders. 50000-order or 450-round limits.\n";
     stamp();
     for (unsigned batch=0;batch<batches;++batch) {

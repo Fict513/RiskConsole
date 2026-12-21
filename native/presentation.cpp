@@ -40,7 +40,7 @@ void Play::mediaChecks() {
     EnableMenuItem(mediaMenu,briefing,MF_BYCOMMAND|(game && game->winner<0 && !fast ? MF_ENABLED:MF_GRAYED));
     EnableMenuItem(mediaMenu,irisHelp,MF_BYCOMMAND|((sound.language || sound.captions) && !showing && !fast &&
                    (!game || game->winner<0) ? MF_ENABLED:MF_GRAYED));
-    EnableMenuItem(mediaMenu,cityAdvice,MF_BYCOMMAND|((sound.language || sound.captions) && game && !game->board.experimental &&
+    EnableMenuItem(mediaMenu,cityAdvice,MF_BYCOMMAND|((sound.language || sound.captions) && game && !game->board.art.empty() &&
                    game->winner<0 && !fast ? MF_ENABLED:MF_GRAYED));
 }
 void Play::mediaSettings(UINT id,const Board& board) {
@@ -59,7 +59,7 @@ void Play::mediaSettings(UINT id,const Board& board) {
             auto target=std::to_string(game->settings.hallsToWin);
             if (movies) show(board.name+L"   /   Mission briefing",{"objective_"+target});
             sound.say("Objective_DominationC"+target+"_01",showing,true);
-        } else if (!board.experimental) {
+        } else if (!board.art.empty()) {
             skipFilm();
             auto name=city(*game);
             sound.say("Welcome"+(name=="NewYork" ? std::string("NY"):name)+"_B_01",false,true);
@@ -95,7 +95,9 @@ void Play::pollAudio() {
     scoreTick();
 }
 void Play::scoreTick() {
-    std::string cue="MainMenu";
+    std::string cue=picking() || campaignPage?"PlayerSetup":"MainMenu";
+    auto now=FieldPlayback::nowMs();
+    if (fieldBattle.action.active() && !fast) combatUntil=now+1250;
     UINT variant=menuVisits;
     if (game) {
         auto& g=*game;
@@ -103,13 +105,15 @@ void Play::scoreTick() {
         if (g.winner>=0)
             cue=(g.settings.spectator || g.humanWon())?"PhaseVictory":"PhaseDefeat";
         else if (showing && cinematicName.rfind("welcome_",0)==0) cue="Intro_Domination";
+        else if (now<combatUntil && !g.placing()) cue="PhaseAttack";
         else if (g.phase==Phase::Council) cue="PhaseCouncil";
         else if (g.placing()) cue="PhaseSetup";
         else cue="Phase"+phaseNameKey(g.phase);
-    }
-    sound.music(cue,variant,showing || IsIconic(window),fast && game && game->winner<0);
+    } else if (fieldBattle.demo) cue="PhaseAttack";
+    sound.music(cue,variant,showing || photoAt || reportOpen || IsIconic(window),fast && game && game->winner<0);
 }
 void Play::resetMedia() {
+    combatUntil=0;
     stopLanding();
     fieldBattle.finish();
     if (!game || game->orders().empty()) fieldBattle={};
@@ -459,7 +463,11 @@ void Play::presentAction(Command c,int side,Phase phase,const DistrictState& pre
 }
 void Play::drawShow(ID2D1DeviceContext* ctx, ID2D1SolidColorBrush* brush, IDWriteTextFormat* font,
                     float width,float height) {
-    if (!showing) {if (diceStart) drawDice(ctx,brush,width,height);return;}
+    if (!showing) {
+        if (diceStart) drawDice(ctx,brush,width,height);
+        drawReaction(ctx,brush,font,width);
+        return;
+    }
     float w=std::min({width-44,(height-116)*16/9,1920.f}),h=w*9/16;
     float x=(width-w)*.5f,y=(height-h)*.5f;
     field::Panel ui(ctx,brush);
@@ -485,7 +493,7 @@ void Play::drawShow(ID2D1DeviceContext* ctx, ID2D1SolidColorBrush* brush, IDWrit
         };
         ui.label(stamp(frame)+L" / "+stamp(film.clip.count),font,{x+11,bottom+11,right-210,bottom+39},mint);
     }
-    ui.label(L"Click or press Esc to skip",font,{x+10,bottom+11,right-39,bottom+39},paper,DWRITE_TEXT_ALIGNMENT_TRAILING);
+    ui.label(padInput?L"A or B to skip":L"Click or press Esc to skip",font,{x+10,bottom+11,right-39,bottom+39},paper,DWRITE_TEXT_ALIGNMENT_TRAILING);
     ui.chevron(right-25,bottom+22,1,5,field::amber,2);
     ui.chevron(right-17,bottom+22,1,5,field::amber,2);
 }

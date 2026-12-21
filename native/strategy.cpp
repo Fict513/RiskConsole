@@ -240,7 +240,11 @@ struct Plan {
 Command Match::decideFor(int level) const {
     if (placing()) return decidePlacement();
     const auto& player = players[current];
-    const int style = int(player.style);
+    const bool opportunist=player.style==Style::Opportunistic;
+    const bool strategist=player.style==Style::Strategic;
+    // Reuse the established economic tuning. The two new policies evaluate
+    // districts independently without changing the three original AI profiles.
+    const int style = opportunist?2:strategist?0:int(player.style);
     const Profile& profile = rules.profiles[style];
     const Plan plan(*this,level);
     const bool advanced=level>=2,expert=level==3;
@@ -392,6 +396,8 @@ Command Match::decideFor(int level) const {
             if (cells[i].troops==1 && danger>=2 && danger<=draft+2)
                 value+=(style==0?2.2:style==1?1.25:.6)*(protectsIncome?1.6:1.);
             if (danger) value += .5;
+            if (strategist && danger && (cells[i].hall || protectsIncome)) value+=2.4;
+            if (opportunist && opportunity>0) value+=std::min(3.,opportunity*.6);
             if (player.commander == i && danger) value += style==0 ? 1.15 : .65;
             if (advanced && danger && (cells[i].hall || protectsIncome)) {
                 double saved=plan.counter(i,-1,cells[i].troops,player.commander==i)
@@ -555,6 +561,14 @@ Command Match::decideFor(int level) const {
                         if (plan.aboutToWin(rival) && (denyIncome || cells[j].hall)) score+=2.5*odds.win;
                         if (players[rival].commander==j) score+=1.7*odds.win;
                     }
+                }
+                if (!decisive && opportunist) {
+                    // Seek exposed targets and eliminate weak rivals before they regroup.
+                    score+=odds.win*((cells[j].troops==1?2.2:0.)+(players[cells[j].owner].commander==j?2.8:0.)
+                        +(plan.territory[cells[j].owner]==1?4.:0.))-.55*losses;
+                } else if (!decisive && strategist) {
+                    score+=odds.win*(3./missing+(denyIncome?2.:0.)+(newHall||denyLeader?3.:0.))
+                          -.28*exposure/scale;
                 }
                 if (finalTurn && !decisive) {
                     // A capture against the leader also removes a district from the opposing score.

@@ -23,7 +23,9 @@ float penumbra(float3 p) {
         float3 d=sun+.072*(u*disk[i].x+v*disk[i].y);
         count+=blocked(p,d,68.)?1.:0.;
     }
-    return count/max(1u,rayCount);
+    float coverage=count/max(1u,rayCount);
+    // Smooth the penumbra without paying for additional occlusion rays.
+    return lerp(coverage,smoothstep(0.,1.,coverage),.48);
 }
 // Trace towards each burning center, then gather light returned by nearby
 // geometry. Only the small volume around active explosions uses extra rays.

@@ -2,11 +2,27 @@
 // The presentation observes committed match snapshots. It never advances the engine.
 function mediaOptions() {
     const settings={three:true, movies:true, feeds:true, reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
-        quality:'balanced',fps:60,captions:true, music:55, mute:false};
+        quality:'balanced',fps:60,captions:true, music:55, mute:false,effectsLevel:85,dialogue:100,
+        battery:false,haptics:true,adaptive:true,slow:false};
     try { Object.assign(settings,JSON.parse(read('media'))); } catch {}
     return settings;
 }
 const prefs=mediaOptions();
+let interrupted=false;
+const savingPower=()=>prefs.battery||!!window.systemSaver;
+function graphics(){
+    map?.setGraphics?.(prefs.quality,prefs.fps,prefs.adaptive,savingPower(),prefs.slow);
+}
+window.powerState=enabled=>{
+    window.systemSaver=enabled;
+    graphics();updateFeed();syncPortrait();
+};
+window.audioState=paused=>{
+    interrupted=paused;
+    if(paused)for(const player of sounds.values())player.pause();
+    score.update();syncMovie();
+};
+window.addEventListener('pageshow',()=>{score.update();syncMovie();});
 const portraitStill=id=>id===5?'vale-ink.png':`card${id}.png`;
 const cinema=document.querySelector('#cinema');
 let menuTake=-1, previewTrack='', setupMusic=false, feed=null, portrait=null;
@@ -51,7 +67,7 @@ const score=(()=>{
     }
     function update() {
         if(!unlocked) return;
-        if((document.hidden||!prefs.music)&&!native) {
+        if((document.hidden||interrupted||!prefs.music)&&!native) {
             for(const audio of decks) audio.pause();
             return;
         }
@@ -72,7 +88,7 @@ const score=(()=>{
         if(native) {
             const sync=cue.startsWith('Phase')&&state.startsWith('Phase')&&
                 !['PhaseVictory','PhaseDefeat'].includes(state)&&library.frames[id]===library.frames[selected];
-            native.postMessage({id,sync,volume:document.hidden?0:prefs.music,duck:cinema.open});
+            native.postMessage({id,sync,volume:document.hidden||interrupted?0:prefs.music,duck:cinema.open});
             selected=id;
             cue=state;
             return;
@@ -104,6 +120,7 @@ const score=(()=>{
 
 function discard(video) {
     if(!video) return;
+    video.releaseAudio?.();
     video.onended=video.onerror=video.onplaying=video.ontimeupdate=null;
     video.pause();
     video.removeAttribute('src');
@@ -135,6 +152,7 @@ function portraitPreview(host,id,autoplaySound=false) {
         return;
     }
     const selection=videoFor(`portrait_${id}_selection.mp4`,prefs.mute||!autoplaySound);
+    if(autoplaySound&&!prefs.mute)mixVideo(selection,'portrait_'+id+'_selection',true);
     const idle=videoFor(`portrait_${id}_idle.mp4`);
     const state=portrait={host,selection,idle,active:selection};
     host.append(selection,idle);
@@ -155,7 +173,7 @@ function portraitPreview(host,id,autoplaySound=false) {
 function syncPortrait() {
     if(!portrait) return;
     if(!portrait.host.isConnected){stopPortrait();return;}
-    const hidden=document.hidden||cinema.open||(sheet.open&&!sheet.contains(portrait.host));
+    const hidden=document.hidden||(savingPower()&&!sheet.open&&!game)||cinema.open||(sheet.open&&!sheet.contains(portrait.host));
     if(portrait.pause) {portrait.pause(hidden);return;}
     if(hidden) portrait.active.pause();
     else if(portrait.active.paused) portrait.active.play().catch(()=>{});
@@ -164,7 +182,7 @@ const letter=p=>'DEBCA'[p.faction];
 function updateFeed() {
     const area=document.querySelector('#phaseFeed');
     const show=area&&game&&game.winner<0&&game.phase<=2&&active().human&&
-        prefs.feeds&&!prefs.reduced&&!fast&&!cinema.open;
+        prefs.feeds&&!savingPower()&&!prefs.reduced&&!fast&&!cinema.open;
     const name=show?`${game.phaseName}_${letter(active())}`:'';
     if(feed?.dataset.clip!==name) {
         discard(feed);feed=null;
@@ -210,6 +228,40 @@ function eventFilms(before,cmd,after,city) {
     if(after.pendingRegion>=0) return ['zoom_'+place,`attack_${place}_${letter(player)}`,'defend'+suffix];
     return [];
 }
+// WKWebView reserves media element volume for the user. Let AVPlayer mix
+// bundled files there, and keep the WebView's video as the master clock.
+const nativeMixer=window.webkit?.messageHandlers?.mixer;
+function mixVideo(video,stem,hasEffects,speech=false){
+    video.volume=prefs.effectsLevel/100;
+    if(!prefs.effectsLevel||nativeMixer)video.muted=true;
+    const voice=speech&&!nativeMixer?new Audio('voice_'+stem.slice(5)+'.m4a'):null;
+    if(voice)voice.volume=prefs.dialogue/100;
+    let live=false;
+    function sync(){
+        const playing=live&&!video.paused&&!document.hidden&&!interrupted;
+        if(nativeMixer){
+            nativeMixer.postMessage({stem,time:video.currentTime,playing,
+                effects:hasEffects?prefs.effectsLevel:0,voice:speech?prefs.dialogue:0});
+        } else if(voice){
+            if(!playing||video.currentTime>=voice.duration){voice.pause();return;}
+            if(Math.abs(video.currentTime-voice.currentTime)>.13)voice.currentTime=video.currentTime;
+            if(voice.paused)voice.play().catch(()=>{});
+        }
+    }
+    const start=()=>{live=true;sync();},stop=()=>{live=false;sync();};
+    video.addEventListener('playing',start);
+    video.addEventListener('timeupdate',sync);
+    const events=['pause','waiting','seeking','ended'];
+    for(const event of events)video.addEventListener(event,stop);
+    video.releaseAudio=()=>{
+        video.removeEventListener('playing',start);
+        video.removeEventListener('timeupdate',sync);
+        for(const event of events)video.removeEventListener(event,stop);
+        stop();
+        if(voice){voice.removeAttribute('src');voice.load();}
+        video.releaseAudio=null;
+    };
+}
 let movie=null, sequence=[], afterMovie=null, manuallyPaused=false;
 function endCinema() {
     discard(movie);movie=null;sequence=[];
@@ -226,6 +278,7 @@ function nextMovie() {
     const name=sequence.shift(), info=library.films[name];
     cinema.dataset.clip=name;
     const video=movie=videoFor(`film_${name}.mp4`,prefs.mute);
+    if(!prefs.mute)mixVideo(video,'film_'+name,info.audio,info.voice);
     const caption=cinema.querySelector('p'), bar=cinema.querySelector('progress');
     caption.textContent='';
     bar.value=0;
@@ -245,7 +298,7 @@ function syncMovie() {
     const v=movie;
     const toggle=cinema.querySelector('[data-do=pauseFilm]');
     toggle.textContent=manuallyPaused?'Play':'Pause';
-    if(document.hidden||manuallyPaused) v.pause();
+    if(document.hidden||interrupted||manuallyPaused) v.pause();
     else v.play().catch(err=>{
         if(v!==movie||err.name==='AbortError') return;
         if(err.name==='NotAllowedError') {manuallyPaused=true;toggle.textContent='Play';}
@@ -272,9 +325,11 @@ function mediaPanel() {
         `<option value="${v}" ${prefs[key]===v?'selected':''}>${name}</option>`).join('')}</select></label>`;
     modal('Presentation',select('3D graphics','quality',[['low','Low'],['balanced','Balanced'],['high','High']])+
         select('Frame target','fps',[[30,'30 FPS'],[60,'60 FPS'],[120,'120 FPS']])+
-        '<p>Higher targets use more battery. Display refresh and the system WebView can limit frame rate.</p>'+
-        `<label>Music <input type="range" min="0" max="100" data-pref="music" value="${prefs.music}"></label>`+
-        [['mute','Mute effects and dialogue'],['movies','Cinematics'],['captions','Film captions'],
+        '<p>Battery saver limits 3D to 30 FPS, reduces idle updates and pauses phase videos. It also follows system power and thermal warnings.</p>'+
+        [['music','Music'],['effectsLevel','Effects'],['dialogue','Dialogue']].map(([key,title])=>
+            `<label>${title}<input type="range" min="0" max="100" data-pref="${key}" value="${prefs[key]}"></label>`).join('')+
+        [['adaptive','Adaptive resolution'],['battery','Battery saver'],['slow','Slow motion battles'],['haptics','Haptics'],
+            ['mute','Mute effects and dialogue'],['movies','Cinematics'],['captions','Film captions'],
             ['feeds','Phase videos'],['reduced','Reduced motion']].map(([key,label])=>
             `<label>${label}<input type="checkbox" data-pref="${key}" ${prefs[key]?'checked':''}></label>`).join('')+
         '<p>Reduced motion disables automatic films and portrait playback.</p>'+
@@ -302,7 +357,7 @@ function savePreference(e) {
     const input=e.target, key=input.dataset.pref;
     if(!key) return;
     prefs[key]=key==='quality'?input.value:key==='fps'||input.type==='range'?Number(input.value):input.checked;
-    if(key==='quality'||key==='fps')map?.setGraphics?.(prefs.quality,prefs.fps);
+    if(['quality','fps','adaptive','battery','slow'].includes(key))graphics();
     if(key==='mute'&&prefs.mute) for(const player of sounds.values()) player.pause();
     if(key==='reduced') {
         map?.setReduced?.(prefs.reduced);
@@ -341,13 +396,13 @@ function mountBoard(three) {
     };
     if(three) {
         try {
-            map=createCity(host,board,tap,flat);
-            map.setGraphics?.(prefs.quality,prefs.fps);
+            map=createCity(host,board,tap,flat,inspect);
+            graphics();
             map.setReduced(prefs.reduced);
             return;
         } catch {controls.innerHTML=btn('viewMode','3D','mint')+btn('out','−')+btn('fit','Fit')+btn('in','+');}
     }
-    map=createBoard(host,board,tap);
+    map=createBoard(host,board,tap,inspect);
 }
 Object.assign(actions,{
     mediaPanel,tracks,replayPortrait:dossier,

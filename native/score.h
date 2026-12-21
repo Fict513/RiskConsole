@@ -34,7 +34,7 @@ private:
     std::map<std::string,std::vector<Track>> tracks;
     Deck decks[2];
     int active=0;
-    float envelope=1;
+    float envelope=1,fadeSeconds=.78f;
     ULONGLONG last=0;
     std::string selected;
     void update(float seconds,float level,bool duck);

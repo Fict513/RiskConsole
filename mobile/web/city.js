@@ -1,6 +1,6 @@
 // Orthographic city view. Vertex positions, sites and district rings all share
 // the desktop XZ plane, so changing the camera never changes a legal order.
-function createCity(host, board, select, onFailure) {
+function createCity(host, board, select, onFailure, inspect) {
     const clamp = (x,min,max)=>Math.max(min,Math.min(max,x));
     const radians = Math.PI/180;
     const materials=['MilitaryBase','BroadcastTower','MissileBase','TownHall'];
@@ -41,7 +41,30 @@ function createCity(host, board, select, onFailure) {
         balanced:{dpr:2,pixels:1650000,shadow:1536,sparks:22,idle:10},
         high:{dpr:3,pixels:2900000,shadow:3072,sparks:42,idle:15}
     };
-    const duration=1900;
+    let duration=3420, glide=null, hold=0;
+    let adaptive=false, saver=false, resolution=1, lastFrame=0, pressure=0;
+    // Quintic easing has zero velocity and acceleration at both ends.
+    function ease(u) {
+        u=clamp(u,0,1);
+        return u*u*u*(10+u*(6*u-15));
+    }
+    function advance(time) {
+        if(!glide)return;
+        const u=still||reduced.matches?1:ease((time-glide.start)/glide.length);
+        const [x,z,angle,factor]=glide.dest;
+        cx=mix(glide.x,x,u);cz=mix(glide.z,z,u);
+        yaw=mix(glide.angle,angle,u);
+        zoom=glide.zoom*(factor/glide.zoom)**u;
+        if(u>=1)glide=null;
+    }
+    function travel(x,z,angle,factor) {
+        stopClash();
+        const start=performance.now();
+        glide={start,x:cx,z:cz,angle:yaw,zoom,dest:[x,z,angle,factor],
+            length:Math.min(1150,560+180*Math.abs(Math.log(factor/zoom))+90*Math.abs(angle-yaw))};
+        advance(start);
+        schedule();
+    }
     let quality=presets.balanced,fps=60,nextFrame=0;
     let clash=null,began=0,frozen=0,visibleCamera;
     let sun,shadowMap,shadowBuffer,shadowSize=0,shadowKey='',maxTextureSize,fx;
@@ -176,6 +199,11 @@ function createCity(host, board, select, onFailure) {
                 float light=.41+.09*swell+.08*a+.08*b+.06*c+.19*sin(.05*p.y+.034*p.x);
                 vec3 water=mix(vec3(.025,.10,.16),vec3(.07,.29,.35),light);
                 water+=vec3(.24,.41,.42)*glint*.48;
+                if(!simple&&land.a<.98){
+                    vec4 coast=texture(board,(world+vec2(.44*b,-2.7+.55*c))/240.+.5);
+                    water=mix(water,coast.rgb,coast.a*(.16+.07*c));
+                    water+=vec3(.32,.61,.65)*coast.a*smoothstep(.66,1.,b)*.42;
+                }
                 vec3 p3=vec3(world.x,0.,world.y);
                 vec3 n=vec3(0.,1.,0.);
                 vec3 base=mix(water,land.rgb,land.a);
@@ -244,13 +272,17 @@ function createCity(host, board, select, onFailure) {
                     vec3 roof=mix(vec3(.24,.34,.43),vec3(.78,.76,.68),shade);
                     if(shade<.18)roof=vec3(.73,.39,.27);
                     if(lot.y<.5)roof=mix(stone,vec3(.26,.53,.50),.52);
+                    vec2 seam=abs(fract(world.xz*1.36+lot.x)-.5);
+                    roof*=1.-.19*detail*smoothstep(.39,.5,max(seam.x,seam.y));
                     albedo=mix(roof,tint,.37);
                 } else {
                     float x=dot(world.xz,vec2(normal.z,-normal.x));
                     vec2 bay=fract(vec2(x*2.6+lot.x*.57,world.y*2.3));
                     vec2 edge=smoothstep(vec2(.22,.16),vec2(.32,.26),abs(bay-.5));
                     float glass=(1.-max(edge.x,edge.y))*detail*.86;
-                    albedo=mix(albedo,vec3(.09,.21,.30),glass);
+                    float horizon=smoothstep(-.3,.55,reflect(-eye,normal).y+.1*world.y);
+                    vec3 pane=mix(vec3(.04,.13,.22),vec3(.34,.56,.68),horizon);
+                    albedo=mix(albedo,pane,glass);
                     specular+=glass*.45;
                     sparkle=glass*step(.86,fract(floor(x*2.6)*.37+floor(world.y*2.3)*.57));
                 }
@@ -379,10 +411,10 @@ function createCity(host, board, select, onFailure) {
     // Derive the fly-in from the player's view. Never overwrite that view,
     // even if the animation is interrupted by a new order or touch gesture.
     function camera(t=0) {
-        const follow=clash?smooth(0,.57,t)*(1-smooth(1.38,duration/1000,t)):0;
-        const angle=yaw+follow*mix(-.075,.15,smooth(.13,1.72,t));
+        const follow=clash?ease(t/.67)*(1-ease((t-1.22)/.68)):0;
+        const angle=yaw+follow*mix(-.04,.08,ease((t-.13)/1.59));
         const c=Math.cos(angle),s=Math.sin(angle);
-        const tilt=mix(.85-.30*clamp((zoom-1)/3,0,1),.54,follow),rise=Math.sqrt(1-tilt*tilt);
+        const tilt=mix(.85-.30*clamp((zoom-1)/3,0,1),.60,follow),rise=Math.sqrt(1-tilt*tilt);
         const sx=(right-left)*Math.abs(c)+(bottom-top)*Math.abs(s);
         const sz=(right-left)*Math.abs(s)+(bottom-top)*Math.abs(c);
         let scale=zoom*Math.min(width/(sx+9),height/(sz*.85+12));
@@ -393,9 +425,9 @@ function createCity(host, board, select, onFailure) {
             const fit=Math.min(width/(dx+16),height/(tilt*dz+17));
             // Interpolate perspective in screen space so distant fights pan
             // into frame before magnification increases.
-            const approach=mix(.9,1,smooth(.55,1.32,t))*fit;
-            const progress=follow*approach/mix(scale,approach,follow);
-            scale=mix(scale,approach,follow);
+            const ratio=mix(.81,.90,ease((t-.52)/.78))*fit/scale;
+            const progress=Math.abs(1-ratio)<.00001?follow:(1-ratio**(-follow))/(1-1/ratio);
+            scale*=ratio**follow;
             x0=mix(cx,(x+a)/2,progress);
             z0=mix(cz,(z+b)/2,progress);
         }
@@ -708,6 +740,13 @@ function createCity(host, board, select, onFailure) {
             const fire=1-smooth(.02,.34,d);
             sprite(x,y+.75+2*d,z,4.35*power,...tone,.38*fire);
             sprite(x,y+.5+2*d,z,1.70*power,1.42,1.07,.40,.80*fire);
+            if(quality!==presets.low&&d<.36){
+                const r=power*(.32+8*d);
+                for(let k=0;k<18;k++){
+                    const a=k*2*Math.PI/18;
+                    sprite(x+Math.cos(a)*r,y+.16,z+Math.sin(a)*r,.55,...tone,.32*(1-d/.36));
+                }
+            }
             for(let j=0;j<quality.sparks;++j) {
                 const a=j*2.39996,life=.32+.29*(j%11)/10;
                 if(d>life)continue;
@@ -768,8 +807,20 @@ function createCity(host, board, select, onFailure) {
             if(animate&&time<nextFrame-.6) {schedule();return;}
             const step=1000/fps;
             nextFrame=animate?(nextFrame>time-step?nextFrame:time)+step:0;
-            const t=clash?Math.max(0,(time-began)/1000):0;
-            if(!animate||t>=duration/1000)clash=null;
+            // Sample only continuous motion. Ignore idle gaps, paused frames and background tabs.
+            if(adaptive&&lastFrame&&(clash||glide)){
+                const delta=time-lastFrame;
+                pressure=clamp(pressure+(delta>1.32*step?2:delta<=1.1*step?-1:0),-60,20);
+                if(pressure>=20||pressure<=-60){
+                    const next=clamp(resolution+(pressure>0?-.1:.05),.6,1);
+                    if(next!==resolution){resolution=next;resize();}
+                    pressure=0;
+                }
+            }
+            lastFrame=clash||glide?time:0;
+            advance(time);
+            const t=clash?Math.max(0,(time-began)*1.9/duration):0;
+            if(!animate||t>=1.9)clash=null;
             if(clash?.base&&t>=impact(0))clash.base=0;
             if(dirty)paintGround();
             const cam=visibleCamera=camera(t);
@@ -803,8 +854,8 @@ function createCity(host, board, select, onFailure) {
             badges(cam);
             if(clash)battleLabels(cam,t);
             dirty=false;
-            if(clash)schedule();
-            else if(animate)wake=setTimeout(schedule,1000/quality.idle);
+            if(clash||glide)schedule();
+            else if(animate)wake=setTimeout(schedule,saver?500:1000/quality.idle);
         } catch(error) {fail(error);}
     }
     function schedule() {
@@ -830,11 +881,22 @@ function createCity(host, board, select, onFailure) {
             pointers.clear();
             tap=null;
         } else {
+            lastFrame=0;
+            if(glide)glide.start+=performance.now()-frozen;
             if(clash)began+=performance.now()-frozen;
             schedule();
         }
     }
-    function setGraphics(name,rate) {
+    function setGraphics(name,rate,automatic=false,save=false,slow=false) {
+        adaptive=automatic;saver=save;
+        lastFrame=pressure=0;resolution=1;
+        if(saver){name='low';rate=30;}
+        const next=slow?4750:3420;
+        if(clash){
+            const now=paused?frozen:performance.now();
+            began=now-(now-began)*next/duration;
+        }
+        duration=next;
         quality=Object.hasOwn(presets,name)?presets[name]:presets.balanced;
         fps=[30,60,120].includes(Number(rate))?Number(rate):60;
         nextFrame=0;
@@ -848,7 +910,7 @@ function createCity(host, board, select, onFailure) {
         const ratio=window.devicePixelRatio||1;
         const budget=(cap,pixels)=>Math.min(cap,ratio,Math.sqrt(pixels/(width*height)));
         dpr=budget(2.5,1700000);
-        const sceneRatio=budget(quality.dpr,quality.pixels);
+        const sceneRatio=budget(quality.dpr,quality.pixels)*resolution;
         for(const [el,r] of [[view,sceneRatio],[labels,dpr]]) {
             const w=Math.round(width*r),h=Math.round(height*r);
             if(el.width!==w)el.width=w;
@@ -860,7 +922,7 @@ function createCity(host, board, select, onFailure) {
         let best=Infinity,hit=-1;
         for(const mark of marks) {
             const d=Math.hypot(mark.u-x,mark.v-y);
-            if(d<=mark.r+5&&d<best) {best=d;hit=mark.i;}
+            if(d<=Math.max(20,mark.r+6)&&d<best) {best=d;hit=mark.i;}
         }
         if(hit>=0)return hit;
         const [a,b]=(visibleCamera||camera()).world(x,y);
@@ -871,19 +933,14 @@ function createCity(host, board, select, onFailure) {
         return index;
     }
     function change(factor) {
-        stopClash();
-        if(!factor) {
-            zoom=1; yaw=0; cx=middleX; cz=middleZ;
-        } else {
-            if(factor>1&&zoom===1&&keys[to]) [cx,cz]=keys[to];
-            zoom=clamp(zoom*factor,1,8);
-        }
-        schedule();
+        let [x,z,angle,level]=glide?.dest||[cx,cz,yaw,zoom];
+        if(!factor) return travel(middleX,middleZ,Math.round(yaw/(2*Math.PI))*2*Math.PI,1);
+        if(factor>1&&level===1&&keys[to]) [x,z]=keys[to];
+        travel(x,z,angle,clamp(level*factor,1,8));
     }
     function rotate(degrees) {
-        stopClash();
-        yaw+=degrees*radians;
-        schedule();
+        const [x,z,angle,level]=glide?.dest||[cx,cz,yaw,zoom];
+        travel(x,z,angle+degrees*radians,level);
     }
     function gesture() {
         const [a,b=a]=pointers.values();
@@ -896,6 +953,7 @@ function createCity(host, board, select, onFailure) {
     }
     labels.onpointerdown=e=>{
         labels.setPointerCapture(e.pointerId);
+        glide=null;
         const p=point(e);
         // Capture the district under the finger before restoring the view.
         if(clash) {
@@ -904,6 +962,12 @@ function createCity(host, board, select, onFailure) {
         }
         pointers.set(e.pointerId,p);
         tap=pointers.size===1?p:null;
+        clearTimeout(hold);
+        if(tap&&inspect)hold=setTimeout(()=>{
+            if(tap!==p||!ready||dead||paused)return;
+            tap=null;
+            inspect(p.hit??pick(p.x,p.y));
+        },480);
     };
     labels.onpointermove=e=>{
         if(!pointers.has(e.pointerId))return;
@@ -938,7 +1002,7 @@ function createCity(host, board, select, onFailure) {
         hud.setTransform(dpr,0,0,dpr,0,0);
         hud.fillText('Loading '+board.city+'…',width/2,height/2);
         const [districts,[facilities,soldier,vehicle]]=await Promise.all([
-            load(board.experimental?'PortMeridian':board.art),load('facilities')
+            load(board.city==='Port Meridian'?'PortMeridian':board.art),load('facilities')
         ]);
         if(dead)return;
         if(districts.length!==keys.length||facilities.length!==4)throw Error('Invalid city model');
@@ -991,6 +1055,7 @@ function createCity(host, board, select, onFailure) {
         const units=action.district.map(i=>before.cells[i]);
         const src=action.district[0];
         const base=action.missile&&!facility(src)?units[0].facility:0;
+        glide=null;
         clash={...action,base,
             colors:units.map(c=>before.players[c.owner]?.color??0x54717a),
             strength:units.map(c=>c.troops),

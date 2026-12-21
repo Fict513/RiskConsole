@@ -270,7 +270,7 @@ void checkSaves(const std::vector<Board>& boards,const GameRules& rules,std::ost
 }
 
 void checkMeridian(const Board& b,const GameRules& rules,std::ostream& log) {
-    require(b.districts.size()==25 && b.routes.size()==5,"Experimental port dimensions");
+    require(b.districts.size()==25 && b.routes.size()==5,"Port Meridian dimensions");
     for(int i=0;i<25;++i) {
         const auto& here=b.districts[i]; const auto& rotated=b.districts[(i+5)%25];
         size_t nextRegion=here.region==5?5:(here.region+1)%5;
@@ -291,7 +291,7 @@ void checkMeridian(const Board& b,const GameRules& rules,std::ostream& log) {
         for(int p=0;p<seats;++p) {
             int sum=0;for(auto& c:g.cells) if(c.owner==p) sum+=c.troops;
             require(g.players[p].commander>=0 && sum==expected[seats] && std::abs(g.owned(0)-g.owned(p))<=1,
-                    "Unequal experimental starting forces");
+                    "Unequal harbour starting forces");
         }
     }
     log<<"Port Meridian: all five ward rotations preserve the graph. Removing any one district leaves all others connected. All faction and seat-count starts passed.\n";
@@ -569,7 +569,7 @@ void verifyMatches(const std::vector<Board>& boards, const GameRules& rules, std
            <<" after "<<result.commands<<" legal orders.\n";
     }
     {
-        auto board=std::find_if(boards.begin(),boards.end(),[](auto& b){return b.experimental;});
+        auto board=std::find_if(boards.begin(),boards.end(),[](auto& b){return b.name==L"Port Meridian";});
         require(board!=boards.end(),"Missing Port Meridian");
         Settings s{};s.seats=5;s.seed=265932;s.forcedStyle=0;s.difficulty=0;s.spectator=true;
         s.humanFaction=1;s.newLeader=false;s.connectedFortify=true;s.hallsToWin=3;s.conquest=true;
@@ -592,7 +592,7 @@ void verifyMatches(const std::vector<Board>& boards, const GameRules& rules, std
     verifyCampaign(boards,rules,log);
     checkDecisions(rules,log);
     checkFacilities(rules,log); checkSaves(boards,rules,log); checkForecast(rules,log);
-    for(const auto& board:boards) if(board.experimental) checkMeridian(board,rules,log);
+    for(const auto& board:boards) if(board.name==L"Port Meridian") checkMeridian(board,rules,log);
     int count=0,actions=0;
     for(size_t i=0;i<boards.size();++i) {
         const auto& b=boards[i];

@@ -209,3 +209,18 @@ dialog label{min-height:53px}
     .quantity{margin:10px 0 18px}
     .caption{margin:0}
 }
+
+.tabs .extra{color:var(--mint);flex:.8}
+.tabs button{font-size:clamp(13px,3.55vw,15px);padding:7px 4px}
+.guide{width:100%;text-align:left;color:var(--mint);background:#16353d;font-size:14px;margin-top:6px}
+#saveName{width:75%;height:46px;padding:8px;font-size:16px;border-radius:8px;border:1px solid var(--line)}
+#map .reaction{position:absolute;z-index:3;top:6px;left:8px;max-width:92%;pointer-events:none;
+    display:flex;align-items:center;gap:12px;background:#07191eeb;padding:7px 14px 7px 7px;
+    border:1px solid #e28c68;border-radius:12px;box-shadow:0 6px 22px #0005}
+#map .reaction.win{border-color:var(--mint)}
+#map .reaction .portrait{width:58px;height:58px;flex:none;border-radius:8px}
+.reaction small{display:block;margin-bottom:3px}
+.reaction.loss b,.reaction.defeat b{color:#ffc196}
+.reaction.win b{color:var(--mint)}
+.quantity .step,aside button,.actions button{min-width:48px;min-height:48px}
+@media(max-width:365px){.tabs button{min-width:0}.actions button{padding:8px}}

@@ -35,7 +35,7 @@ std::vector<Board> loadBoards(const std::filesystem::path& path) {
         if (obj.GetNamedNumber(L"format") != 1) throw std::runtime_error("Unsupported board format");
         Board board{};
         board.name = obj.GetNamedString(L"city");
-        board.experimental = obj.GetNamedBoolean(L"experimental", false);
+        board.experimental = obj.GetNamedBoolean(L"experimental", false) && board.name!=L"Port Meridian";
         if (obj.HasKey(L"art")) {
             board.art = obj.GetNamedString(L"art");
             if (board.art.find_first_not_of(L"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ") != std::wstring::npos)

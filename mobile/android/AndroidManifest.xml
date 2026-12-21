@@ -1,6 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.fict513.riskconsole" android:versionCode="3" android:versionName="0.3">
+    package="com.fict513.riskconsole" android:versionCode="4" android:versionName="0.4">
     <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="35"/>
+    <uses-permission android:name="android.permission.VIBRATE"/>
     <application android:label="RiskConsole" android:allowBackup="false"
         android:icon="@drawable/icon" android:usesCleartextTraffic="false"
         android:theme="@android:style/Theme.Material.NoActionBar">

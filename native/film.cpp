@@ -3,6 +3,7 @@
 #include <mferror.h>
 #include <winrt/base.h>
 #include <fstream>
+#include <utility>
 #include <stdexcept>
 #include <chrono>
 #include <condition_variable>
@@ -30,11 +31,11 @@ struct Film::Sidebar {
     bool stopping=false,failed=false,unavailable=false;
     std::thread worker;
 
-    explicit Sidebar(const std::filesystem::path& folder):worker([this,folder] {
+    explicit Sidebar(const Catalog& clips):worker([this,clips] {
         SetThreadPriority(GetCurrentThread(),THREAD_PRIORITY_BELOW_NORMAL);
         try {
             winrt::init_apartment(winrt::apartment_type::multi_threaded);
-            try {run(folder);} catch (...) {winrt::uninit_apartment();throw;}
+            try {run(clips);} catch (...) {winrt::uninit_apartment();throw;}
             winrt::uninit_apartment();
         } catch (...) {
             std::lock_guard lock(mutex);
@@ -54,8 +55,8 @@ struct Film::Sidebar {
         clipName=name;seek=number;first=count=0;failed=false;++generation;
         ready.notify_all();
     }
-    void run(const std::filesystem::path& folder) {
-        Film source(folder);
+    void run(const Catalog& clips) {
+        Film source(clips);
         std::string current;
         unsigned next=0;
         std::uint64_t seen=0;
@@ -113,15 +114,20 @@ struct Film::Sidebar {
     }
 };
 
-Film::Film(const std::filesystem::path& folder):path(folder/L"clips") {
+Film::Film(const std::filesystem::path& folder) {
     std::ifstream input(folder/L"clips.txt");
     std::string name;
     Clip entry;
     while (input>>name>>entry.count>>entry.num>>entry.den>>entry.event) {
         if (entry.count && entry.num && entry.den && entry.count<10000 &&
-            name.find_first_not_of("0123456789_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ")==std::string::npos)
+            name.find_first_not_of("0123456789_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ")==std::string::npos) {
+            entry.file=folder/L"clips"/(name+".mp4");
             clips.emplace(name,entry);
+        }
     }
+    initialized=!clips.empty() && SUCCEEDED(MFStartup(MF_VERSION));
+}
+Film::Film(Catalog entries):clips(std::move(entries)) {
     initialized=!clips.empty() && SUCCEEDED(MFStartup(MF_VERSION));
 }
 Film::~Film() {
@@ -144,7 +150,7 @@ bool Film::openSidebar(const std::string& name) {
     if (!ready() || it==clips.end()) return false;
     clip=it->second;
     if (!sidebar) {
-        try {sidebar=std::make_unique<Sidebar>(path.parent_path());}
+        try {sidebar=std::make_unique<Sidebar>(clips);}
         catch (const std::system_error&) {return false;}
     }
     sidebarActive=true;
@@ -169,8 +175,7 @@ bool Film::open(const std::string& name) {
         check_hresult(MFCreateAttributes(&attributes,2));
         check_hresult(attributes->SetUINT32(MF_SOURCE_READER_ENABLE_VIDEO_PROCESSING,TRUE));
         check_hresult(attributes->SetUINT32(MF_READWRITE_DISABLE_CONVERTERS,FALSE));
-        auto source=path/(name+".mp4");
-        check_hresult(MFCreateSourceReaderFromURL(source.c_str(),attributes.Get(),&reader));
+        check_hresult(MFCreateSourceReaderFromURL(clip.file.c_str(),attributes.Get(),&reader));
         ComPtr<IMFMediaType> type, actual;
         check_hresult(MFCreateMediaType(&type));
         check_hresult(type->SetGUID(MF_MT_MAJOR_TYPE,MFMediaType_Video));
@@ -263,7 +268,7 @@ void Film::verify(std::ostream& log) {
     if (clips.size()!=236) throw std::runtime_error("Incomplete cinematic index");
     unsigned total=0;
     for (const auto& item:clips) {
-        if (!std::filesystem::is_regular_file(path/(item.first+".mp4")))
+        if (!std::filesystem::is_regular_file(item.second.file))
             throw std::runtime_error("Missing clip "+item.first);
         total+=item.second.count;
     }
