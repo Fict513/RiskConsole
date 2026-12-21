@@ -6,14 +6,15 @@ from pathlib import Path
 from zipfile import ZipFile, ZIP_STORED
 
 root = Path(__file__).resolve().parent.parent / "build/mobile"
-filename = "RiskConsole-0.3-Android.apk" if "--release" in sys.argv else "RiskConsole-debug.apk"
+filename = "RiskConsole-0.4-Android.apk" if "--release" in sys.argv else "RiskConsole-debug.apk"
+assert (root / filename).stat().st_size < 500_000_000, "Android package exceeds 500 MB"
 with ZipFile(root / filename) as apk, ZipFile(root / "RiskConsole-iOS.zip") as ios:
     assert apk.testzip() is None and ios.testzip() is None
     assert {"AndroidManifest.xml", "classes.dex"} <= set(apk.namelist())
     assert {"main.m", "Info.plist", "RiskConsole.xcodeproj/project.pbxproj"} <= set(ios.namelist())
     info = plistlib.loads(ios.read("Info.plist"))
     assert info["CFBundleName"] == "RiskConsole"
-    assert info["CFBundleShortVersionString"] == "0.3" and info["CFBundleVersion"] == "3"
+    assert info["CFBundleShortVersionString"] == "0.4" and info["CFBundleVersion"] == "4"
     assert {"testflight.sh", "Assets.xcassets/AppIcon.appiconset/Store.png"} <= set(ios.namelist())
     assert b"\r" not in ios.read("testflight.sh")
     assert plistlib.loads(ios.read("PrivacyInfo.xcprivacy"))["NSPrivacyTracking"] is False
@@ -28,10 +29,12 @@ with ZipFile(root / filename) as apk, ZipFile(root / "RiskConsole-iOS.zip") as i
     assert set(definitions) == set(re.findall(r"\b[A-F0-9]{24}\b", project))
     assert project.count("{") == project.count("}") and project.count("(") == project.count(")")
     files = {p.name for p in (root / "www").iterdir() if p.is_file()}
-    assert {"portraits.js", "ink.js"} <= files
+    assert {"portraits.js", "ink.js", "operations.js"} <= files
     assert {"index.html", "risk.js", "maps.js", "effects.js", "style.css", "board.js", "game.js",
             "city.js", "library.js", "media.js", "portrait_5_idle.mp4", "portrait_5_selection.mp4"} <= files
+    assert sum(name.startswith("cue_") for name in files) == 4
     assert sum(name.startswith("film_") for name in files) == 236
+    assert sum(name.startswith("voice_") for name in files) == 15
     assert sum(name.startswith("score_") for name in files) == 10
     assert sum(name.startswith("city_") for name in files) == 11
     assert sum(name.startswith("card") for name in files) == 10

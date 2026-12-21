@@ -1,5 +1,5 @@
 // Geometry is immutable during a match. Only change SVG attributes as orders arrive.
-function createBoard(host, board, select) {
+function createBoard(host, board, select, inspect) {
     const NS = 'http://www.w3.org/2000/svg';
     function add(parent, tag, attrs = {}) {
         const el = document.createElementNS(NS, tag);
@@ -49,9 +49,15 @@ function createBoard(host, board, select) {
         svg.setPointerCapture(e.pointerId);
         touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
         tap=touches.size===1 ? {x:e.clientX,y:e.clientY,id:e.target.closest('[data-id]')?.dataset.id} : null;
+        const target=tap;
+        if(tap&&inspect)setTimeout(()=>{
+            if(target!==tap||!svg.isConnected||target.id===undefined)return;
+            tap=null;
+            inspect(Number(target.id));
+        },480);
         // Expand tiny counter targets without overriding a direct hit on a counter.
         if(tap&&!e.target.closest('g[data-id]')){
-            let radius=15;
+            let radius=20;
             marks.forEach(({circle},i)=>{
                 const r=circle.getBoundingClientRect();
                 const distance=Math.hypot(tap.x-r.left-r.width/2,tap.y-r.top-r.height/2);

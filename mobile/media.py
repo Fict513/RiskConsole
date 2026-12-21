@@ -18,7 +18,9 @@ def rows(path):
 def encode(target, inputs, args):
     if target.exists() and target.stat().st_size and all(
             f.stat().st_mtime_ns <= target.stat().st_mtime_ns for f in [Path(__file__), *inputs]):
-        return
+        with target.open("rb") as previous:
+            if b"moov" in previous.read(4096):  # All outputs use faststart.
+                return
     ffmpeg = os.getenv("FFMPEG") or shutil.which("ffmpeg")
     if not ffmpeg:
         raise RuntimeError("Set FFMPEG to a binary with AAC encoding support.")
@@ -93,21 +95,31 @@ def films(folder, www):
         layers = list(events[key].values()) if key else []
         args = ["-i", src]
         filters = []
+        inputs = []
         for i, (delay, voice, offset, size, rate, channels) in enumerate(layers):
+            if voice:
+                # A separate synchronized player lets players set speech volume independently.
+                encode(www / ("voice_" + stem + ".m4a"), [bank, sounds, index], [
+                    *pcm(bank, offset, size, rate, channels),
+                    "-af", f"atrim=end_sample={size//(channels*2)},adelay={delay}:all=1,atrim=duration={duration:.8f}",
+                    "-c:a", "aac", "-b:a", "96k"])
+                continue
+            inputs.append(i)
             args += pcm(bank, offset, size, rate, channels)
-            gain = 1.0 if voice else (0.38 if key.startswith("1/") else 0.45)
-            filters.append(f"[{i+1}:a]atrim=end_sample={size//(channels*2)},"
+            gain = 0.38 if key.startswith("1/") else 0.45
+            filters.append(f"[{len(inputs)}:a]atrim=end_sample={size//(channels*2)},"
                            f"adelay={delay}:all=1,volume={gain}[s{i}]")
-        if layers:
-            mix = "".join(f"[s{i}]" for i in range(len(layers)))
-            filters.append(f"{mix}amix=inputs={len(layers)}:normalize=0,atrim=duration={duration:.8f}[mix]")
-            args += ["-filter_complex", ";".join(filters), "-map", "[mix]", "-c:a", "aac", "-b:a", "160k"]
-        # Keep every H.264 frame. The source files carry their own presentation times.
-        encode(dest, [src, index, sounds, bank], [*args, "-map", "0:v:0", "-c:v", "copy"])
+        if inputs:
+            mix = "".join(f"[s{i}]" for i in inputs)
+            filters.append(f"{mix}amix=inputs={len(inputs)}:normalize=0,atrim=duration={duration:.8f}[mix]")
+            args += ["-filter_complex", ";".join(filters), "-map", "[mix]", "-c:a", "aac", "-b:a", "112k"]
+        # Keep source geometry, frame timestamps and duration, including the short phase loops.
+        encode(dest, [src, index, sounds, bank], [*args, "-map", "0:v:0", "-c:v", "libx264",
+            "-crf", "23", "-preset", "medium", "-threads", "3", "-fps_mode", "passthrough"])
         speech = [(d, d+1000*s/(r*c*2)) for d, v, _, s, r, c in layers if v]
-        info = {"frames": int(frames), "duration": duration, "audio": bool(layers)}
+        info = {"frames": int(frames), "duration": duration, "audio": bool(inputs)}
         if speech:
-            info.update(text=captions.get(key[2:], ""), start=min(s[0] for s in speech)/1000,
+            info.update(voice=True, text=captions.get(key[2:], ""), start=min(s[0] for s in speech)/1000,
                         end=max(s[1] for s in speech)/1000)
         return stem, info
 

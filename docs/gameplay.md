@@ -6,7 +6,20 @@
 
 For a local game, pick any of the [six cities](cities.md) and set up two to five factions. Each seat can be a person sharing the device or a computer opponent. To watch everyone play automatically, use **Watch AI match** on Windows or **Match setup → Local players → Watch AI** on mobile.
 
-**Difficulty** changes how far ahead the computer plans. **Personality** sets its priorities. Pick Defensive, Balanced or Aggressive, or use Mixed for a variety of opponents. Multiplayer is local to one device.
+**Difficulty** changes how far ahead the computer plans. **Personality** sets its priorities. Choose Defensive, Balanced or Aggressive, or let Mixed combine them. Opportunistic rivals favor vulnerable targets and eliminations. Strategic rivals protect income and contest boroughs. Multiplayer is local to one device.
+
+## Presets and daily challenge
+
+Use the Windows game menu or **Play more** on mobile.
+
+| Mode | How it plays |
+| --- | --- |
+| Quick | Duel for two halls, with a ten-round limit. |
+| Survival | Face four aggressive rivals. Win outright or lead on districts at the end of round ten. |
+| Domination | Eliminate three rivals. Fortify through connected friendly districts. |
+| Daily challenge | Play a fixed city and commander against a predetermined Hard lineup. Negotiations are enabled and the match ends by round 15. |
+
+The daily seed comes from the UTC date. The setup repeats offline for the same day. Windows and mobile can deal different positions. Ten achievements track milestones independently from campaign medals.
 
 ## Winning
 
@@ -56,6 +69,6 @@ Once at least two town halls are on the board, the game chooses a mayor at the e
 
 ## Campaign
 
-Each of the five missions has five objectives. A medal counts once and stays earned even after a loss. Replay any unlocked mission to earn missed medals. Each city has its own checkpoint, separate from the local match save.
+Each of the seven missions in the previews has five objectives. A medal counts once and stays earned even after a loss. Replay any unlocked mission to earn missed medals. Each mission has its own checkpoint, separate from the local match save.
 
 See the [city guide](cities.md) for medal thresholds, victory targets and borough bonuses.

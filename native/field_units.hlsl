@@ -49,7 +49,7 @@ Surface UnitVS(Vertex v) {
         float rim=1-abs(dot(n,axisZ.xyz)*512);
         float3 fabric=lerp(v.ink.rgb,v.ink.rgb*(.12+paint.rgb*1.26),v.ink.a);
         paint.rgb=saturate(fabric*(.76+.42*diffuse)+.09*max(0,rim)*float3(.66,.8,1));
-    } else if (kind==1 || kind==2) {
+    } else if (kind==1 || kind==2 || kind==6) {
         p=float3(p.x,0,p.y*v.turn.w);
         p.zx=rotate2(p.zx,v.turn.xy);
     } else if (kind==5) {
@@ -96,6 +96,16 @@ float4 UnitPS(Surface i) : SV_Target {
         return float4(i.ink.rgb*f,.77*f);
     }
     float rad=sqrt(q);
+    if (kind==6) {
+        float band=abs(rad-.84+.022*sin(17*v.x)*cos(11*v.y));
+        float f=a*(1-smoothstep(.01,.12,band));
+        return float4(i.ink.rgb*f,f*.78);
+    }
+    if (kind==7) {
+        float edge=max(abs(v.x+.34*v.y),abs(v.y-.17*v.x));
+        float f=a*(1-smoothstep(.62,.86,edge));
+        return float4(i.ink.rgb*(v.y>.1?1.3:.67)*f,f);
+    }
     if (kind==4) {
         float g=sin(12*v.x+seed+sin(v.y*9))*cos(11*v.y+seed)+.33*sin(v.x*28+v.y*17+seed);
         float f=a*(1-smoothstep(.32,.96,rad+.10*g))*(1-smoothstep(.85,1,rad));

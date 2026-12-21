@@ -2,7 +2,7 @@
 
 The commander picker plays `selection` once, then `idle` indefinitely. The
 original 2:3 framing fits the existing Vale dossier without cropping or stretching.
-Other portraits and the match HUD keep their still artwork.
+Other commanders use the same [catalog format](../README.md). The match HUD keeps its still artwork.
 
 | Clip | Frames | Duration | Original filename |
 | --- | ---: | ---: | --- |
@@ -20,4 +20,4 @@ data from the Windows release, as described in the main README.
 
 Reduced Motion uses the embedded still portrait. Loading or decoding failure
 also falls back to that portrait. Opening the F2 menu or minimizing pauses
-playback; leaving the dossier releases its queues and bitmap resources.
+playback. Leaving the dossier clears queued frames and releases bitmap resources.

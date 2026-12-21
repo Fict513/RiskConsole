@@ -10,13 +10,13 @@
 #endif
 
 namespace fs=std::filesystem;
-int medalCount(unsigned mask) {
+int medalCount(MedalMask mask) {
     int count=0;
     for (;mask;mask&=mask-1) ++count;
     return count;
 }
 Settings missionSettings(int mission,int faction,int difficulty,unsigned seed) {
-    if (mission<0 || mission>=5) throw std::runtime_error("Unknown campaign mission");
+    if (mission<0 || mission>=missionCount) throw std::runtime_error("Unknown campaign mission");
     auto& m=missions[mission];
     Settings s{};
     s.mission=mission;s.humanFaction=faction;s.difficulty=difficulty;s.seed=seed;
@@ -256,6 +256,8 @@ void Match::evaluateGoals() {
     case 1:award(stats.broken>=2,stats.bounties>=1,regions,won && stats.received>0 && !stats.failed);break;
     case 2:award(stats.eliminations>=2,stats.bases>=1,stats.hits>=10,medalCount(stats.commanders)==mission.seats-1);break;
     case 3:award(stats.towers>=1,stats.maxSpent>=20,stats.forts>=4,regions);break;
+    case 5:award(stats.districts>=5,stats.commanders!=0,regions,won && !stats.spent);break;
+    case 6:award(stats.maxCapture>=4,stats.eliminations>=1,stats.forts>=2,won && round<=12);break;
     case 4:award(stats.maxCapture>=10,stats.facilities>=5,won && !stats.spent,won && !stats.built);break;
     }
 }
@@ -273,12 +275,16 @@ fs::path missionPath(const fs::path& slot,int mission) {
     return slot.parent_path()/(slot.stem().wstring()+L"-campaign-"+std::to_wstring(mission+1)+L".sav");
 }
 namespace {
-constexpr unsigned allMedals=(1u<<25)-1;
-unsigned progressCheck(unsigned n) {return (n^0xc1f95137u)*2654435761u;}
-bool readProgress(const fs::path& path,unsigned& flags) {
+constexpr MedalMask allMedals=(1ull<<(missionCount*5))-1;
+unsigned progressCheck(MedalMask mask) {
+    // The upper bits are zero on all legacy records.
+    unsigned n=unsigned(mask)^unsigned(mask>>32)*0x9e3779b9u;
+    return (n^0xc1f95137u)*2654435761u;}
+bool readProgress(const fs::path& path,MedalMask& flags) {
     std::ifstream in(path,std::ios::binary);
     std::string magic;
-    unsigned mask=0,check=0;
+    MedalMask mask=0;
+    unsigned check=0;
     if (!(in>>magic>>mask>>check) || magic!="RISK-MEDALS-1" || mask>allMedals || check!=progressCheck(mask)) return false;
     in>>std::ws;
     if (!in.eof()) return false;
@@ -286,19 +292,19 @@ bool readProgress(const fs::path& path,unsigned& flags) {
     return true;
 }
 }
-unsigned loadProgress(const fs::path& slot) {
+MedalMask loadProgress(const fs::path& slot) {
     auto path=progressPath(slot);
-    unsigned flags=0;
+    MedalMask flags=0;
     readProgress(path,flags);
     readProgress(path.wstring()+L".bak",flags);
     return flags;
 }
-unsigned mergeProgress(const fs::path& slot,unsigned medals) {
+MedalMask mergeProgress(const fs::path& slot,MedalMask medals) {
     auto path=progressPath(slot);
     if (!path.parent_path().empty()) fs::create_directories(path.parent_path());
-    unsigned combined=loadProgress(slot)|(medals&allMedals);
+    MedalMask combined=loadProgress(slot)|(medals&allMedals);
     for (auto target:{path,fs::path(path.wstring()+L".bak")}) {
-        unsigned old=0;
+        MedalMask old=0;
         if (readProgress(target,old) && old==combined) continue;
         auto tmp=target.wstring()+L"."+std::to_wstring(GetCurrentProcessId())+L".tmp";
         try {

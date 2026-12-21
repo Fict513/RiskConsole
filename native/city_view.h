@@ -23,7 +23,7 @@ public:
     CityFrame frame(const std::vector<D2D1_COLOR_F>& colors,const Match* game);
     D2D1_POINT_2F project(D2D1_POINT_2F p) const;
     D2D1_POINT_2F unproject(D2D1_POINT_2F p) const;
-    bool zoomAt(float x,float y,float amount);
+    bool zoomAt(float x,float y,float amount,bool ease=false);
     void drag(float x,float y,bool orbit);
     bool overMap(float x,float y) const;
     int modelHit(float x,float y) const;
@@ -41,6 +41,8 @@ public:
     UINT previewModel(int district) const;
     int forcedKey=-1;
     std::uint64_t captureClock=0;
+    static constexpr unsigned focusMs=820,returnMs=760;
+    void photoMode(bool enter);
     bool reducedMotion=false,weatherMoving=false,tour=false;
     bool previewing() const {return preview.active;}
     bool tracking() const {return shot.active;}
@@ -61,8 +63,8 @@ public:
     }
 private:
     std::uint64_t motionTime() const {return captureClock?captureClock:FieldPlayback::nowMs();}
-    struct Preview {bool active,enabled;float heading,tilt,zoom;D2D1_POINT_2F center;} preview{};
-    struct Flight {Preview origin,destination;std::uint64_t start;unsigned duration;} move{};
+    struct Preview {bool active,enabled;float heading,tilt,zoom;D2D1_POINT_2F center;} preview{},photoOrigin{};
+    struct Flight {Preview origin,destination;std::uint64_t start;unsigned duration;bool wheel=false;} move{};
     struct Shot {bool active;float heading,width,time;D2D1_POINT_2F a,b;Preview origin;} shot{};
     void interpolate(const Preview& from,const Preview& to,float weight);
     void transition(Preview to,unsigned duration);

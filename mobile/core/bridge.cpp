@@ -41,7 +41,8 @@ template<class List> std::string numbers(const List& values) {
 }
 
 std::string catalog() {
-    Array cards,chapters;
+    Array cards,chapters,badges;
+    for (const auto* label:achievementNames) badges.push(seat::quotedText(label));
     for(int card=0;card<10;++card) {
         const auto& faction=factions[card%5];
         bool alt=card>=5;
@@ -59,7 +60,7 @@ std::string catalog() {
             .num("halls",mission.halls).num("features",mission.features)
             .raw("factions",choices.str()).raw("goals",goals.str()).str());
     }
-    return Object{}.raw("missions",chapters.str()).raw("cards",cards.str())
+    return Object{}.raw("achievements",badges.str()).raw("missions",chapters.str()).raw("cards",cards.str())
         .raw("starTrades",numbers(rules.starTrades)).raw("facilityCosts",numbers(rules.facilityCosts)).str();
 }
 
@@ -107,7 +108,7 @@ std::string state(const Match& g) {
         .num("tick",g.orders().size()).text("history",std::to_string(g.history)).raw("clash",clash)
         .num("hero",g.hero).num("current",g.current).num("phase",int(g.phase)).text("phaseName",phaseName(g.phase))
         .num("round",g.round).num("draft",g.draft).num("winner",g.winner).num("cardWinners",g.cardWinners)
-        .flag("humanWon",g.humanWon()).num("medals",g.stats.medals).num("earnedMedals",g.earnedMedals())
+        .num("achievements",g.achievements()).flag("humanWon",g.humanWon()).num("medals",g.stats.medals).num("earnedMedals",g.earnedMedals())
         .num("pendingRegion",g.pendingRegion).num("mayor",g.mayor).num("outlaw",g.outlaw)
         .num("powerCharges",g.powerCharges).flag("armed",g.armed).flag("captured",g.captured)
         .flag("fortified",g.fortified).flag("airlifted",g.airlifted).flag("offered",g.offered)
@@ -194,6 +195,15 @@ std::string rejected(OrderCheck check) {
 }
 
 extern "C" {
+const char* rc_preset(int mode,unsigned seed,int card,int board) {
+    return respond([&]{
+        auto s=presetSettings(mode,seed,card);
+        std::array<long long,12> args{{mode==3?dailyBoard(seed):board,seed,s.seats,s.humans,
+            s.humanFaction+5*s.newLeader,s.difficulty,s.hallsToWin,-1,
+            s.connectedFortify+4*s.diplomacy+8*s.conquest,0,s.finalRound,s.forcedStyle}};
+        return numbers(args);
+    });
+}
 const char* rc_catalog() {return respond(catalog);}
 const char* rc_state() {return respond([]{return state(game());});}
 

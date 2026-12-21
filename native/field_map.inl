@@ -85,7 +85,7 @@
         if (game && !play.handoff) {
             const auto& g=*play.game;
             bool cyclePhase=g.phase==Phase::Draft || g.phase==Phase::Attack || g.phase==Phase::Fortify;
-            float space=x-(left+(b.experimental?210.f:151.f));
+            float space=x-(left+(b.art.empty()?210.f:151.f));
             if (cyclePhase && space>=204) {
                 const float cell=std::min(107.f,space/3);
                 for (int i=2;i>=0;--i) {
@@ -104,7 +104,7 @@
             }
         }
         const auto name=field::upper(b.name);
-        auto* face=x-left<(b.experimental?210:154)?heading.Get():cityTitle.Get();
+        auto* face=x-left<(b.art.empty()?210:154)?heading.Get():cityTitle.Get();
         float top=face==heading.Get()?19.f:6.f;
         ui.label(name,face,{left+1,top+2,x,56},0x000000);
         ui.label(name,face,{left,top,x,54},paper);

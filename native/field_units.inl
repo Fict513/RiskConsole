@@ -292,6 +292,21 @@ void CityScene::stageField(const CityFrame& frame,const FieldUnits::Camera& came
         float tail=1-smooth(.09f,.71f,elapsed);
         units.flash(p+P{0,.58f+1.9f*elapsed,0},power*(1.56f*f+.35f*tail));
         emit(U::Glint,p,3.5f*power,0,{1.17f,.42f,.08f},.67f*f,3,.68f);
+        // Ground shock front followed by tumbling pieces of masonry.
+        // Closed-form trajectories keep pauses and replay seeks exact.
+        emit(U::Ground,{p.x,.052f,p.z},(.34f+3.8f*std::sqrt(elapsed))*power,0,
+             {.71f,.54f,.31f},.62f*(1-smooth(.06f,.47f,elapsed)),6);
+        for (UINT j=0;j<9;j++) {
+            const float arc=hash(j+327),life=elapsed/(.43f+.48f*arc);
+            if (life>=1) continue;
+            float angle=2.39996f*j;
+            const float radius=life*power*(.78f+2.1f*hash(j+11));
+            P bit={p.x+radius*std::cos(angle),.08f+.25f*(1-life)+4*life*(1-life)*(.58f+1.48f*arc),
+                   p.z+radius*std::sin(angle)};
+            emit(U::Glint,bit,power*(.073f+.095f*arc),angle+life*12,
+                 mix({.22f,.17f,.14f},{1.18f,.54f,.11f},1-smooth(.03f,.36f,life)),
+                 1-smooth(.76f,1.f,life),7,.76f);
+        }
         for (UINT j=0;j<17;j++) {
             float v=hash(89+j),a=j*2.39996f,age=elapsed*(.75f+.47f*v);
             float w=(.11f+1.59f*age)*power;

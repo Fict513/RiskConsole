@@ -361,7 +361,7 @@ static void verifyRelease(Viewer& app,std::ostream& log,const fs::path& preview,
         check(g.orders().size()==1 && g.orders().back().to==goal && g.orders().back().amount==indicated &&
               app.view.enabled && app.view.moving(),
               "District press did not start a single deployment and 3D zoom");
-        Sleep(360);shot(L"controller-district");
+        Sleep(CityView::focusMs+30);shot(L"controller-district");
         auto point=app.view.project(g.board.districts.at(goal).center);
         check(!app.view.moving() && app.view.scale>2*wide && std::abs(point.x-app.split/2)<1 &&
               app.hitDistrict(point.x,point.y)==goal,"District zoom ended off target");
@@ -576,7 +576,7 @@ static void verifyRelease(Viewer& app,std::ostream& log,const fs::path& preview,
             content[file]={fs::last_write_time(file),std::string(std::istreambuf_iterator<char>(in),{})};
         };
         include(slot);include(named);include(progressPath(slot));include(progressPath(slot).wstring()+L".bak");
-        for (int i=0;i<5;++i) include(missionPath(slot,i));
+        for (int i=0;i<missionCount;++i) include(missionPath(slot,i));
         for (auto& file:autoSlots(slot)) include(file);
         for (const auto& entry:fs::directory_iterator(historyPath(slot))) include(entry.path());
         return content;
@@ -734,6 +734,62 @@ static void verifyRelease(Viewer& app,std::ostream& log,const fs::path& preview,
         play.contrast=contrast;
         clear();
         log<<"Compact and standard exchange controls, paging, disabled prices, high contrast, cancellation and single purchase passed.\n";
+    }
+    // The regular launcher and the portable archive run the same UI tests.
+    // All writes go to this test window's temporary profile.
+    {
+        clear();
+        app.displayDpi(96);app.resize(1280,800);
+        play.options={};play.options.seed=477;
+        command(styleMenu+4);check(play.options.forcedStyle==3,"Opportunistic AI missing");
+        command(styleMenu+5);check(play.options.forcedStyle==4,"Strategic AI missing");
+        press(VK_F4);shot(L"achievements");check(play.reportOpen,"Achievement page missing");
+        pad(XINPUT_GAMEPAD_B);check(!play.reportOpen,"Controller did not dismiss achievements");
+        command(campaignOpen);command(campaignSlot+5);shot(L"campaign-harbour");
+        check(play.campaignPage && play.missionPick==5,"Port Meridian mission unavailable");
+        pad(XINPUT_GAMEPAD_DPAD_DOWN);shot(L"campaign-signal");
+        check(play.missionPick==6,"Final campaign slot unreachable");
+        pad(XINPUT_GAMEPAD_DPAD_DOWN);check(!play.missionPick,"Mission selection did not wrap");
+        command(campaignBack);
+        for (UINT id=skirmish;id<=dailyChallenge;++id) {
+            command(id);play.skipFilm();
+            check(play.game && !play.game->settings.spectator,"Skirmish failed to start");
+            auto& g=*play.game;
+            auto expected=presetSettings(int(id-skirmish),g.settings.seed,play.options.lineup()[0]);
+            check(g.settings.seats==expected.seats && g.settings.conquest==expected.conquest &&
+                  g.settings.forcedStyle==expected.forcedStyle && g.settings.finalRound==expected.finalRound,
+                  "Skirmish setting changed");
+            if (id==dailyChallenge) check(g.settings.seed>20000000 && &g.board==&app.boards.at(dailyBoard(g.settings.seed)),
+                                          "Daily challenge did not use date and city");
+            clear();
+        }
+        if (play.reducedMotion) command(reduceMotion);
+        command(vibration);check(!app.haptics,"Vibration toggle unavailable");command(vibration);
+        command(slowBattles);app.viewCommand(previewClash);
+        check(play.fieldBattle.demo && play.fieldBattle.rate<.5f,"Slow-motion preview did not start");
+        app.viewCommand(previewClash);command(slowBattles);
+        play.game=std::make_unique<Match>(app.board(),rules,play.options);
+        auto& g=*play.game;
+        for (int i=0;i<170 && g.winner<0;++i) check(g.apply(g.decide()),"Report sample rejected");
+        play.refresh();app.render();
+        const auto before=g.fingerprint();
+        press(VK_F4);shot(L"statistics");check(play.reportOpen,"Match report missing");
+        sent(WM_TIMER,playTimer);press(VK_ESCAPE);
+        check(!play.reportOpen && g.fingerprint()==before,"Report mutated live game");
+        app.view.turnMap();app.render();
+        press(VK_F6);app.render();
+        check(play.photoAt && !GetMenu(app.window),"Photo mode did not hide UI");
+        auto still=app.render(true);
+        sent(WM_TIMER,playTimer);sent(WM_TIMER,motionTimer);sent(WM_LBUTTONDOWN,0,MAKELPARAM(243,224));
+        check(still.pixels==app.render(true).pixels,"Frozen photo changed");
+        press('Q');press(VK_ADD);shot(L"photo-mode");press(VK_F12);
+        check(still.pixels!=app.render(true).pixels && fs::file_size(app.lastPhoto)>1024,"Photo camera or capture failed");
+        fs::remove(app.lastPhoto);fs::remove(app.lastPhoto.parent_path());
+        pad(XINPUT_GAMEPAD_B);app.render();
+        check(!play.photoAt && GetMenu(app.window) && g.fingerprint()==before && app.view.wideMap(),
+              "Photo mode did not restore previous view or paused match");
+        clear();
+        log<<"Daily challenge, three skirmishes, new AI profiles, seven campaign slots, achievements, statistics, vibration switch, slow motion and frozen photo capture passed.\n";
     }
     // Check the camera with live territory markers across every city, in both modes.
     struct Size {UINT w,h,dpi;};

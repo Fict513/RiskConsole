@@ -19,7 +19,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 OUT = ROOT / "build/mobile"
 WWW = OUT / "www"
-SDK = OUT / "sdk"
+SDK = Path(os.environ.get("RISK_MOBILE_SDK", OUT / "sdk"))
 
 
 def run(*cmd):
@@ -30,7 +30,7 @@ def engine():
     run(sys.executable, "-B", HERE / "core/generate.py")
     # Also support an unpacked Windows Emscripten release in the build tree.
     local = SDK / "install/emscripten/em++.py"
-    if local.exists():
+    if local.exists() and not os.environ.get("EM_CONFIG"):
         conf = SDK / ".emscripten"
         base = local.parent.parent
         conf.write_text(f"LLVM_ROOT = {str(base / 'bin')!r}\nBINARYEN_ROOT = {str(base)!r}\n"
@@ -38,8 +38,8 @@ def engine():
         os.environ["EM_CONFIG"] = str(conf)
         compiler = [sys.executable, local]
     else:
-        compiler = [shutil.which("em++") or "em++"]
-    api = ["start", "play", "state", "restore", "catalog", "hint", "forecast"]
+        compiler = [sys.executable, local] if local.exists() else [shutil.which("em++") or "em++"]
+    api = ["preset", "start", "play", "state", "restore", "catalog", "hint", "forecast"]
     run(*compiler, "-std=c++17", "-DRISK_MOBILE", "-Inative", "-Ibuild/mobile",
         "-O2", "-fexceptions", "mobile/core/bridge.cpp", "native/match.cpp",
         "native/orders.cpp", "native/strategy.cpp", "native/campaign.cpp",
@@ -74,6 +74,7 @@ def sound_effects():
                 with wave.open(buf, "wb") as wav:
                     wav.setparams((channels, 2, rate, 0, "NONE", ""))
                     wav.writeframes(samples)
+                (WWW / f"cue_{key}.wav").write_bytes(buf.getvalue())
                 effects[key] = base64.b64encode(buf.getvalue()).decode("ascii")
     (WWW / "effects.js").write_text("const effects=" + json.dumps(effects) + ";\n", encoding="ascii")
 
@@ -85,6 +86,9 @@ def assets():
     boards = ROOT / "build/boards"
     art = boards / "art"
     maps = json.loads((boards / "boards.json").read_text(encoding="utf-8-sig"))
+    for board in maps:
+        if board["city"] == "Port Meridian":
+            board.pop("experimental", None)
     (WWW / "maps.js").write_text("const maps=" + json.dumps(maps, separators=(",", ":")) + ";\n",
                                   encoding="utf8")
     for board in maps:
@@ -116,7 +120,7 @@ def android(release=False):
     java = Path(os.environ["JAVA_HOME"]) / "bin"
     src = HERE / "android"
     key = Path(os.environ["RISK_KEYSTORE"]).resolve() if release else OUT / "debug.keystore"
-    apk = OUT / ("RiskConsole-0.3-Android.apk" if release else "RiskConsole-debug.apk")
+    apk = OUT / ("RiskConsole-0.4-Android.apk" if release else "RiskConsole-debug.apk")
     if release and (not key.is_file() or not os.environ.get("RISK_STORE_PASS")):
         raise ValueError("Release signing requires an existing keystore and RISK_STORE_PASS")
     with tempfile.TemporaryDirectory(dir=OUT) as tmp:

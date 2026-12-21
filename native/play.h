@@ -29,7 +29,8 @@ enum PlayCommand : UINT {
     victoryChoice=660,finalChoice=670,offerDialog=680,handoffConfirm,autoPlace,
     recipient=690,offerLength=700,offerStars=710,sendOffer=720,
     historyOpen=730,historyBack,historyNext,historyPrev,historyWatch,replayToggle,replayBack,replayNext,
-    turnBack,turnNext,replaySpeed,replayStart,replayEnd,historyJournal,historyExample,historyRow=750
+    turnBack,turnNext,replaySpeed,replayStart,replayEnd,historyJournal,historyExample,historyRow=750,
+    skirmish=860, dailyChallenge=863, statistics=864, slowBattles, photoCamera, capturePhoto, vibration
 };
 
 class Play {
@@ -47,15 +48,15 @@ public:
     void finishFrame(bool visible);
     bool animationRunning() const {return motionScheduled;}
     int filmFrame() const {return film.currentFrame();}
-    int portraitFrame() const {return valeMotion.currentFrame();}
-    bool portraitIdling() const {return valeMotion.isIdle();}
+    int portraitFrame() const {return portraitMotion.currentFrame();}
+    bool portraitIdling() const {return portraitMotion.isIdle();}
     void scoreTick();
     void pollAudio();
     void startLanding(int district,CityFrame::Actor type=CityFrame::Dropship);
     CityFrame::Actor actionModel=CityFrame::Dropship;
     bool nuclearPreview=false;
     FieldPlayback fieldBattle;
-    bool battleCamera=true,turnOverview=false;
+    bool battleCamera=true,turnOverview=false,slowMotion=false;
     void presentClash();
     void previewSkirmish(int from,int to);
     float lastKey() const {return float(CityFrame::frames[actionModel]-1);}
@@ -75,6 +76,12 @@ public:
     const std::wstring& currentTip() const {return tip;}
     unsigned forecastCalculations() const {return previewCalculations;}
     bool reducedMotion=false;
+    ULONGLONG photoAt=0;
+    void freezePhoto(bool freeze);
+    bool reportOpen=false;
+    unsigned badges=0;
+    void drawReport(ID2D1DeviceContext* ctx,ID2D1SolidColorBrush* brush,IDWriteTextFormat* title,
+                    IDWriteTextFormat* heading,IDWriteTextFormat* body,float w,float h);
     int rosterChoice=-1,rosterSeat=0;
     bool picking() const {return !game && rosterChoice>=0;}
     bool playerSetup() const {return picking() && setupPage;}
@@ -85,10 +92,10 @@ public:
     const std::vector<Board>* catalog=nullptr;
     std::function<void(size_t)> selectCity;
     bool campaignPage=false,handoff=false;
-    bool overlay() const {return campaignPage || pactsOpen;}
+    bool overlay() const {return campaignPage || pactsOpen || reportOpen;}
     bool pactsOpen=false;
     int missionPick=0,chosenFaction=0;
-    unsigned medals=0;
+    MedalMask medals=0;
     bool campaignKey(UINT key,const Board& board);
     void drawCampaign(ID2D1DeviceContext* ctx, ID2D1SolidColorBrush* brush,IDWriteTextFormat* title,
                       IDWriteTextFormat* heading,IDWriteTextFormat* body,float w,float h);
@@ -173,7 +180,16 @@ private:
     void setupSpeech();
     void pactSpeech(const char* key,int other);
     void syncMedals();
-    std::array<ComPtr<ID2D1Bitmap1>,10> campaignPics;
+    std::array<ComPtr<ID2D1Bitmap1>,missionCount*2> campaignPics;
+    struct Results {
+        unsigned lost=0,taken=0,powers=0,leaders=0,rolls=0,faces=0,sixes=0;
+    };
+    std::array<Results,5> results{};
+    std::vector<std::array<int,5>> holdings;
+    void compileReport();
+    void unlock();
+    void beginMatch(const Board& board,Settings setup);
+    HMENU presets{};
     bool act(Command c);
     void motion(Command c);
     bool save();
@@ -243,15 +259,21 @@ private:
     std::filesystem::path settings;
     SoundBank sound;
     Film film;
-    PortraitMotion valeMotion;
+    PortraitMotion portraitMotion;
     bool portraitDrawn=false;
+    struct Reaction {
+        ULONGLONG start=0;
+        int winner=-1,loser=-1,district=-1;
+    } reaction;
+    void drawReaction(ID2D1DeviceContext* ctx,ID2D1SolidColorBrush* brush,IDWriteTextFormat* font,float width);
     void syncPortrait() {
-        valeMotion.select(picking() && !setupPage && rosterChoice==5 && !reducedMotion &&
-                          !overlay() && !library && !showing,FieldPlayback::nowMs());
+        const bool enabled=picking() && !setupPage && !reducedMotion && !overlay() && !library && !showing;
+        portraitMotion.select(enabled?rosterChoice:-1,FieldPlayback::nowMs(),true);
     }
     HMENU mediaMenu{},voicesMenu{};
     std::array<HMENU,3> mixMenus{};
     UINT menuVisits=0;
+    ULONGLONG combatUntil=0;
     std::string cinematicName;
     bool movies=true, diceEnabled=true, feeds=true, showing=false;
     bool feedDrawn=false,motionScheduled=false;

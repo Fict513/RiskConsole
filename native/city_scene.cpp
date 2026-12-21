@@ -797,7 +797,7 @@ void CityScene::loadMotion(ID3D11Device* device,ID3D11DeviceContext* context,Cit
 
 void CityScene::setCity(ID3D11Device* device,ID3D11DeviceContext* context,
                         const std::filesystem::path& folder,const Board& board) {
-    const auto name=board.experimental?std::wstring(L"PortMeridian"):board.art;
+    const auto name=board.art.empty()?std::wstring(L"PortMeridian"):board.art;
     if (!vs) loadModels(device,context,folder);
     if (loaded==name) return;
     auto in=openAsset(folder/(name+L".bin"),"CTY1");

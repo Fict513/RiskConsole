@@ -10,6 +10,10 @@ async function test() {
     }
     const {missions,cards}=call('catalog');
     assert.equal(cards.length,10);
+    assert.equal(missions.length,7);
+    const daily=call('preset',3,20261221,0,1);
+    assert.deepEqual(call('preset',3,20261221,8,5),daily);
+    assert.notDeepEqual(call('preset',3,20261222,0,1),daily);
     const phases=new Set(), orders=new Set();
     let ticks=0;
     const setups=[
@@ -19,7 +23,9 @@ async function test() {
         [2,103,4,2,8,0,4,-1,16,0,15,0],
         [3,104,2,1,9,3,4,-1,1,0,20,1],
         [4,105,3,3,5,2,3,-1,4,0,10,-1],
-        [5,106,3,1,1,1,3,-1,0,0,0,-1]
+        [5,106,3,1,1,1,3,-1,0,0,0,-1],
+        ...[0,1,2,3].map(mode=>call('preset',mode,20261221,5,5)),
+        ...[3,4].map(personality=>[1,108,2,1,7,2,3,-1,8,3,10,personality])
     ];
     for(const args of setups) {
         let state=call('start',...args), journal=args.join(' ');

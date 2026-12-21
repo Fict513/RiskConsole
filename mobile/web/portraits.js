@@ -16,7 +16,7 @@ const rigs=[
 const hasPerformance=id=>!!(library.portraits[id]||rigs[id]);
 const ink=new Image();
 ink.src=inkURL;
-function inkPerformance(host,id) {
+function inkPerformance(host,id,mood='') {
     const canvas=document.createElement('canvas');
     canvas.width=canvas.height=396;
     const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false});
@@ -105,7 +105,9 @@ function inkPerformance(host,id) {
         const u=Math.min(1,t/1.65), turn=Math.cos(u*Math.PI/2)**2;
         const dip=Math.sin(u*Math.PI)**3, cycle=t*(1.41+id*.043);
         const breath=Math.sin(cycle), blink=Math.min(Math.abs(t-.78),Math.abs((t+id*.13)%(3.5+id*.08)-2.8));
-        gl.uniform4f(pose,yaw*turn+.016*Math.sin(cycle*.43),pitch*dip+.012*breath,lift*(dip+.39*breath),2*Math.sin(cycle*.5));
+        const response=mood==='win'?-1:mood==='defeat'?1.1:mood==='loss'?.6:0;
+        const nod=response*Math.sin(u*Math.PI*.82);
+        gl.uniform4f(pose,(mood==='loss'?-1:1)*yaw*turn+.016*Math.sin(cycle*.43),pitch*dip+.012*breath+.21*nod,10*nod+lift*(dip+.39*breath),2*Math.sin(cycle*.5));
         gl.uniform3f(phase,Math.max(0,1-blink/.11),u,.64+.36*breath);
         gl.drawArrays(gl.TRIANGLES,0,60*60*6);
         if(!canvas.isConnected)host.append(canvas);

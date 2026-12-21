@@ -59,14 +59,22 @@ float4 WaterPS(float4 position : SV_Position) : SV_Target {
     }
     float2 frame=position.xy*screen.xy;
     float2 uv=frame+float2(ripple*.35,ripple)*min(screen.z*.135,4.)*screen.xy;
-    float2 dv=float2(.4,1.5)*screen.xy*offset.z;
+    // The same three taps widen across a rough wave front. Let the
+    // sharpest reflection survive near the crest even in heavy rain.
+    float rough=saturate(.29+.32*abs(ripple)+weather.y*.34+.12*(1-detail));
+    float2 dv=float2(.14+.33*wave,.79+1.06*rough)*screen.xy*offset.z;
     float4 reflection=source.SampleLevel(linearClamp,uv,0)*.52;
     reflection+=source.SampleLevel(linearClamp,uv+dv,0)*.24;
     reflection+=source.SampleLevel(linearClamp,uv-dv,0)*.24;
     float fresnel=smoothstep(.04,.87,screen.w);
-    float strength=reflection.a*(.23+.36*fresnel+.10*offset.w);
+    float facet=saturate(fresnel+.12*ripple-.18*rings);
+    float strength=reflection.a*(.24+.42*facet+.13*offset.w)*(1-.18*rough);
     if (directFlags&512u) strength*=.48+.83*directMap.SampleLevel(lightFilter,uv,0).a;
-    float3 reflected=reflection.rgb*float3(.69,.84,.95)+float3(.02,.046,.062);
+    // Use the mirrored windows themselves for fragmented amber trails.
+    float lamps=smoothstep(.18,.65,reflection.r-reflection.b)*offset.w;
+    float3 reflected=reflection.rgb*float3(.76,.89,.98)+float3(.02,.046,.062);
+    reflected+=float3(.54,.24,.07)*lamps*(.5+wave);
+    strength=saturate(strength+.16*lamps);
     // A hazy horizon and broken highlights, warmer in the late light.
     float sky=(1-frame.y)*fresnel;
     float sheen=.36*current+.20*wave+.12*ripple+.56*sky;
@@ -134,7 +142,8 @@ float4 FinishPS(float4 position : SV_Position) : SV_Target {
     c+=.245*c*(1-c)*(2*c-1);
     c+=float3(.001,.011,.021)*(1-smoothstep(.08,.58,light));
     c+=float3(.044,.019,-.016)*smoothstep(.4,.96,light);
-    c+=bloom*(1.-saturate(c))*(.16+.47*offset.w);
+    c+=bloom*(1.-saturate(c))*(.16+.59*offset.w);
+    c+=offset.w*float3(.012,.026,.052)*(1-smoothstep(.09,.41,light));
     c=lerp(c,float3(.036,.045,.042),.59*stroke);
     // Fine flecks in the paper are stationary, even while the water moves.
     float tooth=noise2(floor(position.xy));

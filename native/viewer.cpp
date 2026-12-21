@@ -25,6 +25,7 @@
 
 namespace fs = std::filesystem;
 using winrt::check_hresult;
+static void writeBitmap(const fs::path& path,const Capture& frame);
 static constexpr UINT firstCity = 101;
 static constexpr UINT firstAA = 500;
 static constexpr UINT lightingToggle=550, firstLight=551;
@@ -364,6 +365,10 @@ public:
         int district=hovered>=0?hovered:selected;
         if (id>=toggle3D && id<=clearLayout) {
             manualView();play.turnOverview=false;
+            if (id==focusSite && !play.reducedMotion && district>=0) {
+                view.districtView(district,false);
+                InvalidateRect(window,nullptr,FALSE);return true;
+            }
             if (play.game && id==fitCity) {
                 view.turnMap();
                 InvalidateRect(window,nullptr,FALSE);return true;
@@ -384,7 +389,7 @@ public:
     void scroll(POINT p,float amount) {
         if (play.picking() || play.exchanging() || play.watchingFilm()) return;
         ScreenToClient(window,&p);
-        if (view.zoomAt(p.x/pixels(1),p.y/pixels(1),amount)) manualView();
+        if (view.zoomAt(p.x/pixels(1),p.y/pixels(1),amount,true)) manualView();
     }
     void hover(float x, float y) {
         keyFocus=false;
@@ -395,6 +400,7 @@ public:
             hovered=-1;
             return;
         }
+        if (play.photoAt) return;
         auto before=play.pointer;
         play.pointer={x/pixels(1),y/pixels(1)};
         int hit=play.picking() || play.exchanging() ? -1 : hitDistrict(play.pointer.x,play.pointer.y);
@@ -406,6 +412,7 @@ public:
     }
     D2D1_RECT_F adviceRect{};
     void click(float x, float y) {
+        if (play.photoAt) return;
         inputMode(false);
         keyFocus=false;play.focus=-1;
         if (commands.active()) {dispatchMenu(commands.click(x/pixels(1),y/pixels(1)));return;}
@@ -459,7 +466,7 @@ public:
         auto drawing=layoutBoard(w,h);
         // The normal match HUD paints three opaque plates. The transparent
         // setup, trading and commander screens still need the entire city.
-        if (!fullScene && drawing.city.count && play.game && !play.overlay() &&
+        if (!play.photoAt && !fullScene && drawing.city.count && play.game && !play.overlay() &&
             !play.picking() && !play.exchanging() && !play.watchingFilm()) {
             constexpr LONG fringe=3;
             drawing.mapPixels={0,LONG(pixels(83))-fringe,LONG(std::ceil(pixels(split)))+fringe,
@@ -467,6 +474,7 @@ public:
         }
         auto frame=gpu.frame(drawing,[this,w,h](ID2D1DeviceContext* context) {
             play.beginFrame(write.Get());
+            if (play.photoAt) {play.finishFrame(false);return;}
             drawOverlay(context,w,h);
             play.finishFrame(!commands.active() && !IsIconic(window));
             if (!play.overlay() && !play.handoff) drawSubtitle(context,h);
@@ -629,7 +637,8 @@ private:
         const auto& b = board();
         split = w - std::clamp(w * (play.game ? .31f : .26f), play.game ? 310.f : 292.f, play.game ? 395.f : 340.f);
         split=std::round(pixels(split))/pixels(1);
-        const float top = 92.f, bottom = h - (play.game ? 48.f : 41.f);
+        if (play.photoAt) split=w;
+        const float top = play.photoAt?0.f:92.f, bottom = play.photoAt?h:h - (play.game ? 48.f : 41.f);
         auto& battle=play.fieldBattle;
         if (play.turnOverview && play.game) {
             play.turnOverview=false;
@@ -637,7 +646,7 @@ private:
             view.turnMap();
         }
         view.reducedMotion=play.reducedMotion || play.overlay() || play.watchingFilm() || commands.active();
-        const auto sceneTime=FieldPlayback::nowMs();
+        const auto sceneTime=play.photoAt?play.photoAt:FieldPlayback::nowMs();
         if (battle.requestCamera && !play.watchingFilm()) {
             battle.requestCamera=false;
             if (play.game && !play.reducedMotion && battle.action.active()) {
@@ -656,11 +665,12 @@ private:
         scale=view.scale;
         BoardDrawing drawing{D2D1::ColorF(background),view.transform,dpi,{}};
         std::vector<D2D1_COLOR_F> colors;
+        colors.reserve(shapes.size());
         auto& layers=drawing.layers;
         layers.reserve(2*shapes.size()+8);
         if (!b.art.empty()) layers.push_back({nullptr,D2D1::ColorF(0xffffff,.72f),0,MapImage::Background});
         for (size_t i=0;i<shapes.size();++i) {
-            unsigned color=int(i)==selected ? selectedFill : palette[b.districts[i].region % palette.size()];
+            unsigned color=!play.photoAt && int(i)==selected ? selectedFill : palette[b.districts[i].region % palette.size()];
             if (play.game) color=play.game->color(play.game->cells[i].owner);
             layers.push_back({shapes[i].Get(),D2D1::ColorF(color)});
             colors.push_back(D2D1::ColorF(color));
@@ -680,7 +690,7 @@ private:
         drawing.city=view.frame(colors,play.game.get());
         if (drawing.city.count && view.weatherMoving) {
             drawing.city.waterTime=view.reducedMotion?0.f:
-                (forcedWeather>=0?forcedWeather:float(FieldPlayback::nowMs()%3600000)*.001f);
+                (forcedWeather>=0?forcedWeather:float(sceneTime%3600000)*.001f);
             drawing.city.rain=rain?(weather==2?.43f:1.f):0.f;
         }
         play.sampleLanding(drawing.city);
@@ -706,6 +716,10 @@ private:
         adviceRect={};
         mapTools.clear();
         if (!brush) check_hresult(ctx->CreateSolidColorBrush(D2D1::ColorF(paper), &brush));
+        if (play.reportOpen) {
+            play.drawReport(ctx,brush.Get(),title.Get(),heading.Get(),body.Get(),w,h);
+            return;
+        }
         if (play.overlay()) {
             play.drawCampaign(ctx,brush.Get(),title.Get(),heading.Get(),body.Get(),w,h);
             return;
@@ -882,7 +896,7 @@ private:
 static LRESULT CALLBACK windowProc(HWND window, UINT msg, WPARAM wp, LPARAM lp) {
     auto* app = reinterpret_cast<Viewer*>(GetWindowLongPtrW(window, GWLP_USERDATA));
     try {
-        if (msg == WM_DESTROY) { PostQuitMessage(0); return 0; }
+        if (msg == WM_DESTROY) { if (app) app->stopPad(); PostQuitMessage(0); return 0; }
         if (msg == WM_GETMINMAXINFO) {
             int dpi = GetDpiForWindow(window);
             if (!dpi) dpi = 96;
@@ -891,9 +905,13 @@ static LRESULT CALLBACK windowProc(HWND window, UINT msg, WPARAM wp, LPARAM lp) 
         }
         if (!app) return DefWindowProcW(window, msg, wp, lp);
         switch (msg) {
-        case WM_ENTERMENULOOP:app->commands.close();app->menuOpen=true;return 0;
+        case WM_ACTIVATEAPP:if (!wp) app->stopPad();break;
+        case WM_ENTERMENULOOP:app->stopPad();app->commands.close();app->menuOpen=true;return 0;
         case WM_EXITMENULOOP:app->menuOpen=false;return 0;
         case WM_COMMAND:
+            if (LOWORD(wp)==photoCamera) {app->togglePhoto();return 0;}
+            if (app->play.photoAt) return 0;
+            if (app->play.reportOpen && LOWORD(wp)!=statistics) return 0;
             if (app->access(LOWORD(wp))) return 0;
             if (app->play.overlay() && LOWORD(wp)!=borderless && LOWORD(wp)!=leaveMatch &&
                 LOWORD(wp)!=writeSave && LOWORD(wp)!=writeNamed && LOWORD(wp)<campaignOpen) return 0;
@@ -911,7 +929,7 @@ static LRESULT CALLBACK windowProc(HWND window, UINT msg, WPARAM wp, LPARAM lp) 
             return 0;
         case WM_TIMER:
             // Modal dialogs pump messages. A film ending inside the picker can restart the AI timer.
-            if ((wp==playTimer || wp==18) && (app->commands.active() || app->menuOpen || !IsWindowEnabled(window))) return 0;
+            if ((wp==playTimer || wp==18) && (app->play.photoAt || app->play.reportOpen || app->commands.active() || app->menuOpen || !IsWindowEnabled(window))) return 0;
             if (wp==18) {app->play.replayTick();return 0;}
             if (wp==19) {app->pollPad();return 0;}
             if (wp==21) {app->play.pollAudio();return 0;}
@@ -948,8 +966,16 @@ static LRESULT CALLBACK windowProc(HWND window, UINT msg, WPARAM wp, LPARAM lp) 
         case WM_KEYDOWN:
             app->inputMode(false);
             if ((lp&(1LL<<30)) && (wp==VK_F2 || wp==VK_F3 || wp==VK_RETURN || wp==VK_ESCAPE || (wp>='A' && wp<='Z'))) return 0;
+            if ((wp==VK_F6 || wp==VK_F4 || wp==VK_F12) && (lp&(1LL<<30))) return 0;
+            if (app->play.photoAt) {app->photoKey(UINT(wp));return 0;}
+            if (app->play.reportOpen) {
+                if (wp==VK_ESCAPE || wp==VK_F4 || wp==VK_RETURN) app->play.command(statistics,app->board());
+                return 0;
+            }
             if (app->menuKey(UINT(wp))) return 0;
             if (app->remap(wp)) return 0;
+            if (wp==VK_F6) {app->togglePhoto();return 0;}
+            if (wp==VK_F4) {app->play.command(statistics,app->board());return 0;}
             if (app->play.rosterKey(UINT(wp),app->board())) return 0;
             if (app->modifier(VK_CONTROL) && (wp=='S' || wp=='O')) {
                 if (wp=='S') app->play.command(app->modifier(VK_SHIFT)?writeNamed:writeSave,app->board());
@@ -988,6 +1014,7 @@ static LRESULT CALLBACK windowProc(HWND window, UINT msg, WPARAM wp, LPARAM lp) 
             if (wp == VK_ESCAPE) app->play.command(cancelTarget,app->board());
             return 0;
         case WM_CLOSE:
+            if (app->play.photoAt) app->togglePhoto();
             if (app->play.confirmLeave()) DestroyWindow(window);
             return 0;
         case WM_DPICHANGED: {
@@ -1169,7 +1196,7 @@ static void verifyCities(Viewer& app,std::ostream& log,const fs::path& preview,c
         log.flush();
         if (countChanges(flat,raised)<10000 || app.render(true).pixels!=raised.pixels)
             throw std::runtime_error("City did not render consistently");
-        if (app.board().experimental) snap(L"port-3d.bmp",raised);
+        if (app.board().art.empty()) snap(L"port-3d.bmp",raised);
         if (app.board().art==L"London") snap(L"london-3d.bmp",raised);
         auto initialGeneration=gi.generation;
         for (int camera=0;camera<2;++camera) {
@@ -1314,12 +1341,12 @@ static void verifyCities(Viewer& app,std::ostream& log,const fs::path& preview,c
         // rooflines. Verify that close inspection never rebuilds the light map.
         if (!preview.empty()) {
             auto generation=gi.generation;
-            auto town=app.board().experimental?std::wstring(L"PortMeridian"):app.board().art;
+            auto town=app.board().art.empty()?std::wstring(L"PortMeridian"):app.board().art;
             app.resize(1920,1080);
             app.view.command(focusSite,town==L"London"?20:4,false);
             app.view.drag(39,88,true);
             app.render();
-            for (int t=0;t<(app.board().experimental?1:4);++t) command(zoomIn);
+            for (int t=0;t<(app.board().art.empty()?1:4);++t) command(zoomIn);
             auto closeup=app.render(true);
             snap((town+L"-street-3d.bmp").c_str(),closeup);
             if (generation!=gi.generation || app.render(true).pixels!=closeup.pixels)
@@ -1405,7 +1432,7 @@ static void verifyCities(Viewer& app,std::ostream& log,const fs::path& preview,c
     auto& districts=app.board().districts;
     auto tower=std::find_if(districts.begin(),districts.end(),[](auto& d){return d.id==L"CA_BLOOMSBURY";});
     app.selected=int(tower-districts.begin());
-    command(focusSite);app.render();
+    command(focusSite);Sleep(CityView::focusMs+25);app.render();
     auto pin=app.view.project(tower->center);
     if (!app.view.zoomAt(pin.x,pin.y,2)) throw std::runtime_error("3D zoom failed");
     auto a=app.render(true);
@@ -1446,7 +1473,7 @@ static void verifyCities(Viewer& app,std::ostream& log,const fs::path& preview,c
         throw std::runtime_error("Pan did not follow the pointer");
     log << "Map Studio layout, clearance rejection, all available AA modes, focus, zoom, pan and broadcast dish motion passed.\n";
     command(clearLayout);
-    command(focusSite);
+    command(focusSite);Sleep(CityView::focusMs+25);
     auto emptySite=app.render(true);
     auto baked=app.gpu.boardRenderer().lighting.generation;
     SendMessageW(app.window,WM_KEYDOWN,'D',0);
@@ -1882,7 +1909,7 @@ static void verifyPlayControls(Viewer& app, std::ostream& log, const fs::path& p
     auto campaignImage=app.render(true);
     if (!preview.empty()) writeBitmap(preview.parent_path()/L"campaign-3d.bmp",campaignImage);
     std::set<std::uint64_t> screens;
-    for (int i=0;i<5;++i) {
+    for (int i=0;i<missionCount;++i) {
         command(campaignSlot+i);
         auto frame=app.render(true);
         std::uint64_t hash=1;
@@ -1890,7 +1917,7 @@ static void verifyPlayControls(Viewer& app, std::ostream& log, const fs::path& p
         screens.insert(hash);
     }
     press(VK_RETURN);
-    if (screens.size()!=5 || app.play.game || !app.play.campaignPage) throw std::runtime_error("Mission art or lock failed");
+    if (screens.size()!=missionCount || app.play.game || !app.play.campaignPage) throw std::runtime_error("Mission art or lock failed");
     app.play.options.seed=93091;
     press(VK_RIGHT);press('C');press(VK_RETURN);
     if (!app.play.game || app.play.game->settings.mission!=0 || app.play.game->players[0].faction!=missions[0].factions[1])
@@ -2045,7 +2072,7 @@ static void verify(Viewer& app, std::ostream& log, const fs::path& preview, cons
                 highlighted += (frame.pixels[size_t(y) * frame.width + x] & 0xffffff) == selectedFill;
         if (highlighted < 20) throw std::runtime_error("Selected district not present in GPU readback");
         if (!preview.empty() && app.board().name == L"London") writeBitmap(preview, frame);
-        if (!preview.empty() && app.board().experimental) writeBitmap(preview.parent_path()/L"meridian-preview.bmp",frame);
+        if (!preview.empty() && app.board().art.empty()) writeBitmap(preview.parent_path()/L"meridian-preview.bmp",frame);
         log << winrt::to_string(app.board().name) << ": " << app.board().districts.size() << " districts, "
             << app.board().routes.size() << " trade routes, all " << fills.size()
             << " region fills verified in GPU readback. Click selected "
@@ -2246,7 +2273,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
                     fs::create_directories(args[3]);
                     for (size_t i=0;i<app.boards.size();++i) {
                         app.choose(i);
-                        auto name=app.board().experimental ? L"PortMeridian" : app.board().art;
+                        auto name=app.board().art.empty() ? L"PortMeridian" : app.board().art;
                         writeBitmap(fs::path(args[3])/(name+L".bmp"),app.mapSurface());
                         log << winrt::to_string(name) << " 3072 x 3072, XZ bounds [-120,120]\n";
                     }
@@ -2269,7 +2296,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
                     fs::remove(archive);
                 }
                 fs::remove(slot);
-                for (int i=0;i<5;++i) fs::remove(missionPath(slot,i));
+                for (int i=0;i<missionCount;++i) fs::remove(missionPath(slot,i));
                 fs::remove(progressPath(slot));
                 fs::remove(progressPath(slot).wstring()+L".bak");
                 fs::remove(ini);

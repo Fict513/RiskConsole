@@ -14,7 +14,7 @@ const std::array<Faction, 5> factions{{
     {L"Obsidian Order", 0x9976bb, L"Weller", L"Mech support", L"Jun Kade", L"Dual telemetry", L"kade.png"}
 }};
 const wchar_t* styleName(Style s) {
-    static const wchar_t* names[] = {L"Defensive", L"Balanced", L"Aggressive"};
+    static const wchar_t* names[] = {L"Defensive", L"Balanced", L"Aggressive", L"Opportunistic", L"Strategic"};
     return names[static_cast<int>(s)];
 }
 const wchar_t* phaseName(Phase p) {
@@ -58,11 +58,53 @@ std::wstring Match::abilityName(int side) const {
     auto& f = factions[players[side].faction]; return players[side].alternate ? f.recruitAbility : f.leaderAbility;
 }
 
+int dailyBoard(unsigned date) {
+    // Date is YYYYMMDD in UTC. Indices follow the canonical six-board catalog.
+    return int((date ^ (date >> 7)) % 6u);
+}
+
+Settings presetSettings(int preset,unsigned seed,int card) {
+    if (preset<0 || preset>3 || card<0 || card>=10) throw std::invalid_argument("Unknown preset or commander");
+    Settings s{};
+    s.seed=seed;
+    if (preset==3) card=int((seed/3u)%10u);
+    s.humanFaction=card%5;
+    s.newLeader=card>=5;
+    switch (preset) {
+    case 0: s.seats=2; s.hallsToWin=2; s.finalRound=10; break;
+    case 1: s.seats=5; s.conquest=true; s.forcedStyle=2; s.finalRound=10; break;
+    case 2: s.seats=4; s.conquest=true; s.connectedFortify=true; break;
+    case 3: s.seats=3+int(seed%3); s.difficulty=2; s.finalRound=15;
+            s.forcedStyle=int((seed/7)%5); s.diplomacy=true; break;
+    }
+    return s;
+}
+
+unsigned Match::achievements() const {
+    if (settings.spectator || orders().empty()) return 0;
+    unsigned result=0;
+    if (players[current].human) {
+        if (captured) result|=1u;
+        if (halls(current)>=2) result|=2u;
+        if (orders().back().order==Order::Build) result|=4u;
+        if (orders().back().order==Order::ArmPower) result|=8u;
+    }
+    if (humanWon()) {
+        result|=16u;
+        if (round<=5) result|=32u;
+        if (board.name==L"Port Meridian") result|=64u;
+        if (settings.difficulty==3) result|=128u;
+        if (settings.conquest) result|=256u;
+        if (isCampaign()) result|=512u;
+    }
+    return result;
+}
+
 Match::Match(const Board& b, const GameRules& r, Settings s) : board(b), rules(r), settings(s), random(s.seed) {
     if (s.seats < 2 || s.seats > 5 || s.hallsToWin < 2 || s.hallsToWin > 5 ||
-        s.humanFaction < 0 || s.humanFaction > 4 || s.forcedStyle < -1 || s.forcedStyle > 2 ||
+        s.humanFaction < 0 || s.humanFaction > 4 || s.forcedStyle < -1 || s.forcedStyle > 4 ||
         s.difficulty<0 || s.difficulty>3 ||
-        s.mission< -1 || s.mission>=5 || s.humans<1 || s.humans>s.seats ||
+        s.mission< -1 || s.mission>=missionCount || s.humans<1 || s.humans>s.seats ||
         s.neutrals<0 || s.neutrals>3 || (s.neutrals && s.seats!=2) || (s.manual && s.seats<3) ||
         (s.finalRound!=0 && s.finalRound!=10 && s.finalRound!=15 && s.finalRound!=20) ||
         b.districts.size()<size_t(s.seats+s.neutrals) ||
@@ -160,6 +202,7 @@ int Match::reserveAt(int tile, int side, int ignore) const {
     if (!threat) return 1;
     const double factors[] = {.95, .75, .55};
     int style = int(players[side].style);
+    if (style>2) style=style==3?2:0;
     double weight = factors[style] + .025 * std::clamp(rules.profiles[style].reserve - 1., -1., 4.);
     return std::max(2, int(std::ceil(threat * weight)) + int(cells[tile].hall));
 }

@@ -9,7 +9,14 @@
 
 class Film {
 public:
+    struct Clip {
+        unsigned count=0,num=0,den=0;
+        std::string event;
+        std::filesystem::path file;
+    };
+    using Catalog=std::map<std::string,Clip>;
     Film(const std::filesystem::path& folder);
+    explicit Film(Catalog entries);
     ~Film();
     bool open(const std::string& name);
     bool openSidebar(const std::string& name);
@@ -21,8 +28,8 @@ public:
     bool ready() const {return initialized && !clips.empty();}
     void draw(ID2D1DeviceContext* ctx, D2D1_RECT_F area);
     void verify(std::ostream& log);
-    struct Clip {unsigned count,num,den;std::string event;};
     Clip clip{};
+    float aspect() const {return height ? float(width)/height : 0.f;}
     unsigned clockFrame(ULONGLONG elapsed) const {
         return unsigned(elapsed*clip.num/(1000ull*clip.den));
     }
@@ -32,8 +39,7 @@ private:
     std::unique_ptr<Sidebar> sidebar;
     bool sidebarActive=false;
     bool initialized=false;
-    std::filesystem::path path;
-    std::map<std::string,Clip> clips;
+    Catalog clips;
     ComPtr<IMFSourceReader> reader;
     // A looping sidebar can upload its next image without overwriting the
     // image in a previous in-flight frame. Full-screen films use one slot.

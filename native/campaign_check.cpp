@@ -65,13 +65,13 @@ void goals(Match g) {
     ensure(!s.medals,"New mission awarded unearned medals");
     s.eliminations=2;s.outlaws=3;s.regions=m.regions;s.commanders=((1u<<m.seats)-1)^(1u<<g.hero);
     s.broken=2;s.bounties=1;s.received=2;s.bases=1;s.hits=10;s.towers=1;s.maxSpent=20;
-    s.forts=4;s.maxCapture=10;s.facilities=5;
+    s.districts=5;s.forts=4;s.maxCapture=10;s.facilities=5;
     g.evaluateGoals();
-    const unsigned beforeWin[]={30,14,30,30,6};
+    const unsigned beforeWin[]={30,14,30,30,6,14,14};
     ensure(s.medals==beforeWin[g.settings.mission],"Medals awarded outside their win conditions");
-    g.winner=g.hero;s.failed=1;s.spent=1;s.built=1;g.evaluateGoals();
+    g.round=13;g.winner=g.hero;s.failed=1;s.spent=1;s.built=1;g.evaluateGoals();
     ensure(s.medals==(beforeWin[g.settings.mission]|1),"An exclusion medal ignored its disqualifier");
-    s.failed=s.spent=s.built=0;g.evaluateGoals();
+    g.round=12;s.failed=s.spent=s.built=0;g.evaluateGoals();
     ensure(s.medals==31,"Campaign objective fixture did not earn all five medals");
     s.eliminations=s.towers=s.facilities=0;g.evaluateGoals();
     ensure(s.medals==31,"Completed objectives were lost");
@@ -132,11 +132,11 @@ void verifyCampaign(const std::vector<Board>& boards,const GameRules& rules,std:
         ensure(game.winner>=0 && game.winner<game.settings.seats,"Variant did not produce an active winner");
         check(game);++played;
     };
-    int counts[]={0,2,3,6,10};
-    unsigned combined=0;
+    int counts[]={0,2,3,6,10,12,15};
+    MedalMask combined=0;
     Fixture profile;
     int retries=0;
-    for (int i=0;i<5;++i) {
+    for (int i=0;i<missionCount;++i) {
         const auto& m=missions[i];
         auto b=std::find_if(boards.begin(),boards.end(),[&](const Board& board){return board.art==m.key;});
         ensure(b!=boards.end() && m.threshold==counts[i],"Campaign board or threshold mismatch");
@@ -157,7 +157,7 @@ void verifyCampaign(const std::vector<Board>& boards,const GameRules& rules,std:
             combined|=game.earnedMedals();
             ensure(bool(game.stats.medals&1)==(game.winner==game.hero),"Victory medal incorrectly tracked");
         }
-        auto cleared=[&]() {return (combined&(1u<<(5*i))) && (i==4 || medalCount(combined)>=counts[i+1]);};
+        auto cleared=[&]() {return (combined&(1ull<<(5*i))) && (i==missionCount-1 || medalCount(combined)>=counts[i+1]);};
         for (int k=0;!cleared() && k<100;++k) {
             Match replay(*b,rules,missionSettings(i,m.factions[k%m.choices],1,910771u+unsigned(i*100+k)));
             run(replay);combined|=replay.earnedMedals();++retries;
@@ -167,8 +167,19 @@ void verifyCampaign(const std::vector<Board>& boards,const GameRules& rules,std:
            <<m.halls<<" halls. Five goal conditions passed.\n";
     }
     ensure(offers && combined,"Real mission orders did not exercise offers or medal awards");
-    log<<"Fresh profile: five cities unlocked and won through normal orders, "<<medalCount(combined)
-       <<" unique medals across "<<20+retries<<" games including "<<retries<<" replays.\n";
+    log<<"Fresh profile: seven missions unlocked and won through normal orders, "<<medalCount(combined)
+       <<" unique medals across "<<30+retries<<" games including "<<retries<<" replays.\n";
+    {
+        Fixture upper;
+        ensure(mergeProgress(upper.slot,1ull<<34)==(1ull<<34) &&
+               loadProgress(upper.slot)==(1ull<<34),"High medal bit truncated");
+        for (int mode=0;mode<4;++mode) {
+            auto s=presetSettings(mode,20261221,1);
+            Match game(boards[mode==3?dailyBoard(s.seed):0],rules,s);
+            ensure(!game.achievements(),"Fresh preset awarded achievements");
+            run(game);
+        }
+    }
     ensure(!loadProgress(f.slot) && mergeProgress(f.slot,3)==3 && mergeProgress(f.slot,6)==7,"Medals not cumulative");
     {
         auto path=progressPath(f.slot);
@@ -189,7 +200,7 @@ void verifyCampaign(const std::vector<Board>& boards,const GameRules& rules,std:
     const Route routes[]={{0,1291},{0,10},{1,0,true},{1,426},{1,6},{2,7},{2,278},
                           {3,22},{3,72},{3,6,true},{4,18},{4,82,true},{4,291}};
     Fixture complete;
-    unsigned earned=0;
+    MedalMask earned=0;
     size_t legal=0;
     for (auto row:routes) {
         auto& m=missions[row.city];
@@ -230,18 +241,18 @@ void verifyCampaign(const std::vector<Board>& boards,const GameRules& rules,std:
         }
     }
     log<<"Campaign and custom variants: "<<played<<" matches, "<<offers<<" ceasefires, "<<replays
-       <<" v3 state replays. All 25 goal fixtures, medal recovery, breach, expiry, card scoring, hot-seat, manual and neutral play passed.\n";
+       <<" v3 state replays. All 35 goal fixtures, medal recovery, breach, expiry, card scoring, hot-seat, manual and neutral play passed.\n";
 }
 
 void runCampaignTrials(const std::vector<Board>& boards,const GameRules& rules,std::ostream& log,
                        unsigned count,unsigned seed,int difficulty) {
     ensure(count && count<=10000 && seed<=UINT_MAX-count && difficulty>=0 && difficulty<=3,"Invalid campaign trial request");
     log<<"Campaign trials / "<<winrt::to_string(difficultyName(difficulty))<<" / "<<count
-       <<" starts per city / seeds "<<seed<<" to "<<seed+count-1<<".\n"
+       <<" starts per mission / seeds "<<seed<<" to "<<seed+count-1<<".\n"
        <<"Every seat uses the native decision engine. London opens with Future Corp and three troops at its commander when eligible. Other cities rotate the allowed factions.\n";
     unsigned failures=0;
     size_t orders=0;
-    for (int i=0;i<5;++i) {
+    for (int i=0;i<missionCount;++i) {
         auto& m=missions[i];
         auto board=std::find_if(boards.begin(),boards.end(),[&](const Board& b){return b.art==m.key;});
         ensure(board!=boards.end(),"Campaign city missing");
@@ -260,11 +271,11 @@ void runCampaignTrials(const std::vector<Board>& boards,const GameRules& rules,s
             longest=std::max(longest,g.orders().size());
             for (int k=0;k<5;++k) if (g.stats.medals&(1u<<k)) ++awards[k];
         }
-        log<<winrt::to_string(m.city)<<": "<<completed<<" completed. Max rounds "<<rounds<<", max orders "<<longest
+        log<<winrt::to_string(m.city)<<" / "<<winrt::to_string(m.title)<<": "<<completed<<" completed. Max rounds "<<rounds<<", max orders "<<longest
            <<". Medal counts in screen order";
         for (int n:awards) log<<" "<<n;
         log<<".\n"<<std::flush;
     }
-    log<<count*5-failures<<" finished, "<<orders<<" legal orders. "<<failures<<" unresolved after 15000 steps.\n";
+    log<<count*missionCount-failures<<" finished, "<<orders<<" legal orders. "<<failures<<" unresolved after 15000 steps.\n";
     ensure(!failures,"Campaign trial limit reached");
 }

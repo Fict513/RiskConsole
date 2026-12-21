@@ -4,12 +4,9 @@ pushd "%~dp0" || exit /b 1
 if not exist "build" mkdir "build"
 copy /y "assets\London-example.jsonl" "build\London-example.jsonl" >nul
 if errorlevel 1 goto fail
-if not exist "build\commanders\vale\clips" mkdir "build\commanders\vale\clips"
-copy /y "assets\commanders\vale\clips.txt" "build\commanders\vale\clips.txt" >nul
+powershell.exe -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "tools\stage_portraits.ps1"
 if errorlevel 1 goto fail
-copy /y "assets\commanders\vale\clips\*.mp4" "build\commanders\vale\clips\" >nul
-if errorlevel 1 goto fail
-set "gameExe=RiskConsole-1.6-rc1"
+set "gameExe=RiskConsole-1.6"
 set "edition=/DRISK_FOCUS"
 set "riskVsDir="
 for /f "usebackq delims=" %%V in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "riskVsDir=%%V"

@@ -1,8 +1,9 @@
-"""Verify packaged video bitstreams, decoded score lengths and signal alignment."""
+"""Verify packaged frame counts, video quality, decoded score lengths and signal alignment."""
 from concurrent.futures import ThreadPoolExecutor
 import json
 import math
 import os
+import re
 from pathlib import Path
 import subprocess
 
@@ -24,10 +25,25 @@ def check_clip(pair):
     src, dst, audio = pair
     def digest(path):
         return run("-i", path, "-map", "0:v:0", "-c:v", "copy", "-f", "hash", "-")
-    assert digest(src) == digest(dst), src
+    if dst.name.startswith("portrait_"):
+        assert digest(src) == digest(dst), src
+        quality = 1.
+    else:
+        # Count both inputs independently. SSIM alone would repeat a missing last frame.
+        def count(path):
+            frames = run("-threads", "2", "-i", path, "-an", "-vf", "scale=2:2", "-pix_fmt", "gray",
+                         "-fps_mode", "passthrough", "-f", "rawvideo", "-")
+            return len(frames) // 4
+        assert count(src) == count(dst), dst
+        report = subprocess.check_output([ffmpeg, "-nostdin", "-xerror", "-threads", "2", "-i", src,
+            "-threads", "2", "-i", dst, "-filter_complex_threads", "2", "-filter_complex", "[0:v][1:v]ssim",
+            "-an", "-f", "null", "-"], stderr=subprocess.STDOUT)
+        quality = float(re.search(rb"All:([0-9.]+)", report)[1])
+        assert quality > .94, (dst, quality)
     if audio:
         samples = run("-i", dst, "-map", "0:a:0", "-ac", "1", "-ar", "8000", "-f", "s16le", "-")
         assert np.max(np.abs(np.frombuffer(samples, dtype="<i2"))) > 10, dst
+    return quality
 
 
 pairs = [(media / "clips" / (name + ".mp4"), www / f"film_{name}.mp4", item["audio"])
@@ -44,8 +60,13 @@ for index in data["portraits"]:
         assert len(frames) == 4 * int(count)
         pairs.append((source / "clips" / (stem + ".mp4"), target, event == "headset"))
 with ThreadPoolExecutor(max_workers=4) as pool:
-    list(pool.map(check_clip, pairs))
-print(f"PASS {len(pairs)} original H.264 streams, {sum(p[2] for p in pairs)} decoded mixes")
+    quality = list(pool.map(check_clip, pairs))
+voices = [www / f"voice_{name}.m4a" for name, info in data["films"].items() if info.get("voice")]
+assert len(voices) == 15
+for voice in voices:
+    pcm = run("-i", voice, "-ac", "1", "-ar", "8000", "-f", "s16le", "-")
+    assert np.max(np.abs(np.frombuffer(pcm, dtype="<i2"))) > 10, voice
+print(f"PASS {len(pairs)} videos (min SSIM {min(quality):.4f}), {len(voices)} dialogue stems, {sum(p[2] for p in pairs)} decoded mixes")
 seen = set()
 with (media / "score.pcm").open("rb") as bank:
     for cue, take, key, offset, count in rows(media / "score.txt"):

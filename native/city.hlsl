@@ -180,6 +180,15 @@ float3 wallFinish(Surface i,float code,float scale,float facing,
     glass*=mask.x*mask.y;
     windows=(dusk?float3(1.,.61,.17):float3(.61,.34,.09))*glass*
              smoothstep(dusk?.39:.94,dusk?.76:.993,pick);
+    if (dusk && !gable) {
+        // Window temperature and the spill on each sill stay fixed to
+        // the facade instead of crawling across it during an orbit.
+        float cool=smoothstep(.80,.97,pick);
+        windows*=lerp(float3(1.09,.98,.92),float3(.67,1.14,3.1),cool);
+        float2 q=(pane-float2(.5,.67))*float2(2.6,3.4);
+        float glow=saturate(1-dot(q,q))*smoothstep(.56,.8,pick)*smoothstep(6.,19.,scale*facing);
+        windows+=float3(.16,.084,.034)*glow;
+    }
     float grime=1-smoothstep(.02,.57,i.world.y);
     return face*(1-.32*grime)+float3(.056,.056,.046);
 }
@@ -205,7 +214,7 @@ float3 keyline(float3 color,Surface i,float code,float scale,float facing,float 
 float4 CityPS(Surface i) : SV_Target {
     // A single depth value and a strict LESS test prevent overlapping shadows from darkening twice.
     if (pivot.w!=0) {
-        float ink=.49+.15*strokes(i.world.xz+float2(.52,-.38)*i.world.y,tint.a);
+        float ink=lerp(.54,.33,smoothstep(.15,5.5,i.world.y))+.12*strokes(i.world.xz+float2(.52,-.38)*i.world.y,tint.a);
         return float4(float3(.057,.079,.092)*ink,ink);
     }
     float3 n=i.normal*rsqrt(max(dot(i.normal,i.normal),.000001));
@@ -381,9 +390,10 @@ float4 CityPS(Surface i) : SV_Target {
         }
     }
     if (dusk) {
-        color*=float3(.51,.57,.78);
+        color*=float3(.42,.50,.75);
         color+=float3(.19,.077,.027)*pow(key,4);
-        color+=float3(.022,.031,.075)*roof;
+        float rim=1-saturate(abs(dot(eye.xyz,n)));
+        color+=float3(.022,.046,.098)*(roof+.74*rim*rim);
     }
     if ((mode.y&1u)!=0) {
         color+=i.indirect.rgb*(.13+.36*color);

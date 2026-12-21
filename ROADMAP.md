@@ -4,7 +4,7 @@
 
 This roadmap records what the repository and published releases currently contain. Speculative ideas are listed only under consideration. No dates, completion percentages or release commitments are promised.
 
-The official website roadmap reads the same categories from `website/data/roadmap.json`.
+The website maintains its own roadmap data in `website/data/roadmap.json`.
 
 ## Released
 
@@ -12,7 +12,7 @@ The official website roadmap reads the same categories from `website/data/roadma
 - Windows 1.6-rc1 preview with Anika Vale selection and idle animation
 - Mobile preview 0.2 for Android and iOS
 - Mobile preview 0.3 with signed Android APK, animated commander roster, battle camera, graphics presets and frame-rate targets
-- Five-mission campaign with medals and city unlocks
+- Windows 1.6 and mobile 0.4 previews with slower cameras, seven missions, 35 medals, ten achievements, three match presets and an offline daily challenge
 - Ten commanders across five factions
 - Offline play, local autosaves and the full soundtrack
 

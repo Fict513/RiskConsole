@@ -1,15 +1,21 @@
 static void verifyPortrait(Viewer& app,std::ostream& log,const fs::path& folder,const fs::path& preview) {
     auto check=[](bool ok,const char* message) {if (!ok) throw std::runtime_error(message);};
-    {
-        Film clips(folder/L"commanders"/L"vale");
-        for (auto name:{"selection","idle","full"}) {
-            check(clips.open(name),"Could not open a supplied portrait clip");
+    const auto root=folder/L"commanders";
+    for (const auto* key:PortraitMotion::keys) {
+        const auto path=root/key;
+        if (!fs::exists(path/L"clips.txt") && path!=root/L"vale") continue;
+        const auto catalog=PortraitMotion::readClips(path);
+        check(!catalog.empty() && (path!=root/L"vale" || catalog.count("full")),"Incomplete commander catalog");
+        Film clips(catalog);
+        for (const auto& entry:catalog) {
+            log<<"Checking "<<key<<"/"<<entry.first<<"\n";
+            check(clips.open(entry.first),"Could not open a supplied portrait clip");
             check(clips.frame(clips.clip.count/2) && clips.frame(clips.clip.count-1),"Truncated portrait clip");
         }
     }
     // Synthetic presentation time, real Media Foundation decoding. Every
     // consumed frame must arrive in order, including both sides of each seam.
-    PortraitMotion motion(folder/L"commanders"/L"vale");
+    PortraitMotion motion(root);
     ULONGLONG clock=1000;
     auto waitFor=[&](auto predicate,auto advance) {
         auto deadline=GetTickCount64()+5000;
@@ -19,10 +25,10 @@ static void verifyPortrait(Viewer& app,std::ostream& log,const fs::path& folder,
     auto step=[&](bool idle,int frame) {
         waitFor([&]{return motion.isIdle()==idle && motion.currentFrame()==frame;},[&]{motion.advance(clock);});
     };
-    motion.select(true,clock);step(false,0);
+    motion.select(PortraitMotion::vale,clock);step(false,0);
     for (int frame=1;frame<128;++frame) {
         clock=1000+(1000ull*frame+23)/24;step(false,frame);
-        motion.select(true,clock);
+        motion.select(PortraitMotion::vale,clock);
         check(motion.currentFrame()==frame,"Same commander restarted selection");
     }
     motion.visible(false,clock);clock+=60000;
@@ -33,34 +39,71 @@ static void verifyPortrait(Viewer& app,std::ostream& log,const fs::path& folder,
     const auto idleStart=clock;
     for (int frame=1;frame<120;++frame) {clock=idleStart+(1000ull*frame+23)/24;step(true,frame);}
     clock=idleStart+5000;step(true,0);
-    motion.select(false,clock);
+    motion.select(-1,clock);
     check(!motion.running() && motion.currentFrame()==-1,"Leaving Vale retained playback");
-    for (int i=0;i<8;++i) {motion.select(true,clock);motion.select(false,clock);}
-    motion.select(true,clock);step(false,0);motion.stop();
+    for (int i=0;i<8;++i) {motion.select(PortraitMotion::vale,clock);motion.select(-1,clock);}
+    motion.select(PortraitMotion::vale,clock);step(false,0);motion.stop();
     log<<"Selection: all 128 frames once; idle: all 120 frames and wrap. Pause/resume, same-row selection and rapid re-entry passed.\n";
 
     // An absent index, missing MP4 and corrupt MP4 all settle on the static
     // fallback without retrying on each rendered frame.
     auto temporary=fs::temp_directory_path()/(L"RiskConsole-portrait-"+std::to_wstring(GetTickCount64()));
     check(fs::create_directory(temporary),"Could not create portrait test fixture");
-    fs::create_directory(temporary/L"clips");
+    struct Cleanup {
+        fs::path path;
+        ~Cleanup() {std::error_code ec;fs::remove_all(path,ec);}
+    } cleanup{temporary};
+    const auto testCard=temporary/L"brin";
+    fs::create_directories(testCard/L"clips");
     for (int kind=0;kind<4;++kind) {
-        if (kind==1) {std::ofstream index(temporary/L"clips.txt");index<<"selection 128 24 1 -\nidle 120 24 1 -\n";}
-        if (kind==2) {std::ofstream bad(temporary/L"clips"/L"selection.mp4");bad<<"invalid video";}
+        if (kind==1) {std::ofstream index(testCard/L"clips.txt");index<<"selection 128 24 1 -\nidle 120 24 1 -\n";}
+        if (kind==2) {std::ofstream bad(testCard/L"clips"/L"selection.mp4");bad<<"invalid video";}
         if (kind==3) {
             fs::copy_file(folder/L"commanders"/L"vale"/L"clips"/L"selection.mp4",
-                          temporary/L"clips"/L"selection.mp4",fs::copy_options::overwrite_existing);
-            std::ofstream bad(temporary/L"clips"/L"idle.mp4");bad<<"invalid idle video";
+                          testCard/L"clips"/L"selection.mp4",fs::copy_options::overwrite_existing);
+            std::ofstream bad(testCard/L"clips"/L"idle.mp4");bad<<"invalid idle video";
         }
-        PortraitMotion broken(temporary);broken.select(true,clock);
+        PortraitMotion broken(temporary);broken.select(0,clock);
         waitFor([&]{return !broken.running();},[&]{broken.advance(clock);clock+=42;});
-        broken.select(true,clock+1000);
+        broken.select(0,clock+1000);
         check(!broken.running() && broken.currentFrame()==-1,"Missing portrait retried or retained stale frames");
     }
-    fs::remove(temporary/L"clips"/L"selection.mp4");fs::remove(temporary/L"clips.txt");
-    fs::remove(temporary/L"clips"/L"idle.mp4");
-    fs::remove(temporary/L"clips");fs::remove(temporary);
-    log<<"All three supplied clips decoded. Absent catalog, missing clip, corrupt selection and corrupt idle retained the fallback without a retry loop.\n";
+    for (auto invalid:{"full 3 -24 1 -","full 3 24 0 -","full 3 24 1 - extra","selection 2 10 1 -","../idle 3 24 1 -"}) {
+        std::ofstream(testCard/L"clips.txt")<<"selection 2 10 1 -\nidle 3 5 1 -\n"<<invalid<<"\n";
+        check(PortraitMotion::readClips(testCard).empty(),"Accepted malformed catalog");
+    }
+    log<<"Absent or invalid catalog, missing clip, corrupt selection and corrupt idle retained the fallback without a retry loop.\n";
+    // Use short excerpts with different timing to detect cross-slot queue reuse.
+    for (auto key:{"brin","rojas"}) {
+        auto card=temporary/key;
+        fs::create_directories(card/L"clips");
+        for (auto file:{"selection.mp4","idle.mp4"})
+            fs::copy_file(root/L"vale"/L"clips"/file,card/L"clips"/file,fs::copy_options::overwrite_existing);
+        std::ofstream(card/L"clips.txt")<<"selection "<<(card==testCard?2:3)<<" 10 1 -\nidle 3 5 1 -\n";
+    }
+    fs::create_directory(temporary/L"chen");
+    std::ofstream(temporary/L"chen"/L"clips.txt")<<"selection 2 10 1 -\nidle 3 5 1 -\n";
+    PortraitMotion pair(temporary);
+    auto expect=[&](bool idle,int frame) {
+        waitFor([&]{return pair.isIdle()==idle && pair.currentFrame()==frame;},[&]{pair.advance(clock);});
+    };
+    pair.select(1,clock);
+    waitFor([&]{return !pair.running();},[&]{pair.advance(clock);});
+    pair.select(6,clock);expect(false,0);
+    for (int i=0;i<16;++i) pair.select(i%2?6:0,clock);
+    for (int card:{0,6,0}) {
+        pair.select(card,clock);
+        check(pair.running() && pair.currentFrame()==-1,"Switch retained a stale frame or pause");
+        expect(false,0);
+        clock+=100;expect(false,1);
+        if (card==6) {clock+=100;expect(false,2);}
+        clock+=100;expect(true,0);
+        for (int frame:{1,2,0}) {clock+=200;expect(true,frame);}
+        pair.visible(false,clock);
+    }
+    pair.select(9,clock);
+    check(!pair.running() && pair.currentFrame()==-1,"Static commander retained playback");
+    log<<"Temporary catalogs passed recovery after missing media, rapid switching, different selection lengths, idle wraps and static fallback.\n";
 
     auto& play=app.play;
     auto command=[&](UINT id) {SendMessageW(app.window,WM_COMMAND,id,0);if (app.failure) std::rethrow_exception(app.failure);};
@@ -139,8 +182,32 @@ static void verifyPortrait(Viewer& app,std::ostream& log,const fs::path& folder,
     menuPause(false,VK_ESCAPE);
     menuPause(true,VK_ESCAPE);
     log<<"Actual WM_KEYDOWN F2 opened the picker menu; selection and idle stayed paused through navigation and WM_TIMER events. F2/Esc and synthetic controller Start/B resumed at the next frame without restarting or changing the lineup.\n";
-    command(rosterSlot+6);
-    check(play.portraitFrame()==-1,"Switching commander retained Vale");
+    for (int card=0;card<int(PortraitMotion::keys.size());++card) {
+        if (card==PortraitMotion::vale) continue;
+        const auto* key=PortraitMotion::keys[card];
+        command(rosterSlot+card);
+        check(play.portraitFrame()==-1,"Switching commander retained a frame");
+        app.render();
+        if (fs::exists(root/key/L"clips.txt")) {
+            waitFor([&]{return play.portraitFrame()==0;},timer);
+            if (!preview.empty()) writeBitmap(preview.parent_path()/(std::string(key)+"-selection.bmp"),app.render(true));
+        } else {
+            check(play.animationRunning(),"Illustrated commander did not animate");
+            auto firstInk=app.render(true);
+            Sleep(96);timer();
+            auto moved=app.render(true);
+            check(play.portraitFrame()>0 && moved.pixels!=firstInk.pixels,"Illustrated portrait stayed still");
+            if (!preview.empty()) writeBitmap(preview.parent_path()/(std::string(key)+"-selection.bmp"),moved);
+            PortraitMotion test(root);
+            test.select(card,1000,true);test.advance(2200);
+            check(test.isIdle() && test.currentFrame()==36,"Idle handoff changed");
+            test.visible(false,2200);test.advance(4200);
+            check(!test.running() && test.currentFrame()==36,"Hidden ink animation advanced");
+            test.visible(true,4200);test.advance(10200);
+            check(test.currentFrame()==36,"Illustrated idle failed to wrap");
+        }
+    }
+    log<<"Checked all ten picker slots, illustrated gestures, idle loops and hidden state.\n";
     command(rosterSlot+5);menuCommand(reduceMotion);
     check(play.portraitFrame()==-1 && !play.animationRunning(),"Reduced motion kept a portrait timer");
     auto still=app.render(true);Sleep(80);play.animate();

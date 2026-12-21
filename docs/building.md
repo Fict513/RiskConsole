@@ -6,7 +6,7 @@ Run commands from the checkout root. If you only want to play, [install a releas
 
 ## Stage the game data
 
-Both clients need files from the [Windows 1.6-rc1 ZIP](https://github.com/Fict513/RiskConsole/releases/download/v1.6-rc1/RiskConsole-1.6-rc1-Windows-x64.zip). [Check the archive](installation.md#check-your-download), extract it separately and copy these four complete directories into `build/`. Preserve any local game data you have already staged.
+Both clients need files from the [Windows 1.6-rc1 ZIP](https://github.com/Fict513/RiskConsole/releases/download/v1.6-rc1/RiskConsole-1.6-rc1-Windows-x64.zip). [Check the RC1 archive](https://github.com/Fict513/RiskConsole/releases/download/v1.6-rc1/SHA256SUMS.txt), extract it separately and copy these four complete directories into `build/`. Preserve any local game data you have already staged.
 
 ```text
 build/
@@ -20,11 +20,11 @@ The game reads `build/boards/boards.json` directly. Avoid an extra directory lev
 
 ## Windows
 
-Use Visual Studio x64 C++ build tools and a Windows SDK with C++/WinRT, `fxc` and `dxc`. The [build script](../build.cmd) finds Visual Studio with `vswhere`, compiles the shaders, resources and C++17 code, then produces `build\RiskConsole-1.6-rc1.exe`. It also stages the London example and [Vale clips](../assets/commanders/vale/README.md).
+Use Visual Studio x64 C++ build tools and a Windows SDK with C++/WinRT, `fxc` and `dxc`. The [build script](../build.cmd) finds Visual Studio with `vswhere`, compiles the shaders, resources and C++17 code, then produces `build\RiskConsole-1.6.exe`. It also stages the London example and [Vale clips](../assets/commanders/vale/README.md).
 
 ```powershell
 .\build.cmd
-.\build\RiskConsole-1.6-rc1.exe
+.\build\RiskConsole-1.6.exe
 ```
 
 ### Check the local build
@@ -32,7 +32,7 @@ Use Visual Studio x64 C++ build tools and a Windows SDK with C++/WinRT, `fxc` an
 The [launcher](../native/viewer.cpp) expects the test flag first, followed by a report path. Close the game before running the checks. In PowerShell, pipe the GUI executable to `Out-Null` to wait for each run.
 
 ```powershell
-$exe = '.\build\RiskConsole-1.6-rc1.exe'
+$exe = '.\build\RiskConsole-1.6.exe'
 & $exe --simulate build\simulation.txt | Out-Null
 & $exe --seat-check build\seat-check.txt | Out-Null
 ```
@@ -51,11 +51,11 @@ With Python 3.9 or newer, run the [packager](../tools/package_build.py) after bu
 python -B tools\package_build.py --focus
 ```
 
-The script checks the version and required files, packages the executable as `RiskConsole.exe` and writes `build\RiskConsole-1.6-rc1-Windows-x64.zip`. It replaces any existing archive of that name in `build/`. Publishing is a separate step.
+The script checks the version and required files, packages the executable as `RiskConsole.exe` and writes `build\RiskConsole-1.6-Windows-x64.zip`. It replaces any existing archive of that name in `build/`. Publishing is a separate step.
 
 ## Mobile
 
-After staging the same data, install Python 3.10+, Node.js, FFmpeg with AAC support and an activated Emscripten SDK. See [mobile build and test instructions](../mobile/README.md#build-from-the-game-checkout) for Android SDK and JDK requirements.
+After staging the same data, install Python 3.10+, Node.js, FFmpeg with libx264 and AAC support and an activated Emscripten SDK. See [mobile build and test instructions](../mobile/README.md#build-from-the-game-checkout) for Android SDK and JDK requirements.
 
 ```sh
 python -B mobile/build.py

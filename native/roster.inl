@@ -56,7 +56,7 @@ void Play::rosterCommand(UINT id) {
 // squadron, relay and support emblems share the same etched-glass palette.
 static void abilityGraphic(Glass& ui,ID2D1DeviceContext* ctx,int card) {
     // Vale's portrait fills the right column. Fit her squad into the ability bar.
-    if (card==5) {
+    if (card==PortraitMotion::vale) {
         for (float dx:{-12.f,0.f,12.f}) {
             const float y=dx==0?398.f:402.f;
             ui.disc(758+dx,y,3.5f,Glass::night);
@@ -292,20 +292,33 @@ void Play::drawRoster(ID2D1DeviceContext* ctx,ID2D1SolidColorBrush* brush,IDWrit
     ui.fill({497,161,1040,191},mint,contrast?1.f:.83f);
     ui.label(L"COMMANDER "+field::upper(alt?person.recruit:person.leader),heading,{499,166,1038,191},dark,center);
     ui.fill({508,217,514,235},person.color);
-    ui.label(field::upper(person.name),heading,{521,216,837,241},mint);
-    const bool showVale=rosterChoice==5;
-    ui.label(profiles[rosterChoice],body,{509,252,showVale?795.f:833.f,385},paper);
-    if (showVale) {
-        syncPortrait();
-        portraitDrawn=true;
-        if (!valeMotion.draw(ctx,{814,192,1040,531}))
-            ctx->DrawBitmap(valePortrait(ctx),{814,192,1040,531},1,D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC);
-    } else
-        ctx->DrawBitmap(portrait(ctx,faction,alt),{844,192,1040,388},1,D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC);
+    syncPortrait();
+    portraitDrawn=true;
+    const bool showVale=rosterChoice==PortraitMotion::vale;
+    const bool tall=showVale || (portraitMotion.active() && !portraitMotion.illustrated());
+    ui.label(field::upper(person.name),heading,{521,216,tall?795.f:837.f,241},mint);
+    ui.label(profiles[rosterChoice],body,{509,252,tall?795.f:833.f,385},paper);
+    const D2D1_RECT_F column{814,192,1040,531};
+    if (!portraitMotion.draw(ctx,column)) {
+        const D2D1_RECT_F square=tall?D2D1_RECT_F{814,248,1040,474}:D2D1_RECT_F{844,192,1040,388};
+        if (portraitMotion.illustrated())
+            drawInk(ctx,ui,portrait(ctx,faction,alt),square,rosterChoice,float(std::max(0,portraitFrame()))/30.f,Gesture::Pick);
+        else ctx->DrawBitmap(showVale?valePortrait(ctx):portrait(ctx,faction,alt),
+                        showVale?column:square,1,D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC);
+    }
     ui.fill({497,390,788,420},mint,contrast?1.f:.8f);
-    ui.label(field::upper(alt?person.recruitAbility:person.leaderAbility),heading,{505,395,783,420},dark);
+    ui.label(field::upper(alt?person.recruitAbility:person.leaderAbility),heading,{505,395,tall?731.f:783.f,420},dark);
     ui.label(powerHelp(faction,alt),body,{507,425,781,531},paper);
-    abilityGraphic(ui,ctx,rosterChoice);
+    if (tall && !showVale) {
+        // Fit the existing ability illustration into the bar beside its title.
+        D2D1::Matrix3x2F before;
+        ctx->GetTransform(&before);
+        ctx->SetTransform(D2D1::Matrix3x2F::Translation(-790,-390) *
+                          D2D1::Matrix3x2F::Scale(.21f,.21f) *
+                          D2D1::Matrix3x2F::Translation(735,390) * before);
+        abilityGraphic(ui,ctx,rosterChoice);
+        ctx->SetTransform(before);
+    } else abilityGraphic(ui,ctx,rosterChoice);
     ui.frame(dossier,paper,8);
     ui.label(padInput?L"↑ ↓   Select    ← →   List    LB / RB   Player":L"↑ ↓   Select      ← →   Switch list      Enter   Confirm",body,{95,565,485,596},paper);
     if (!editingSetup) tab({497,554,671,596},setupPlayers,L"PLAYER SETUP");

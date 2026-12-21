@@ -1,6 +1,13 @@
 package com.fict513.riskconsole;
 
 import android.app.Activity;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
+import android.os.PowerManager;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.content.res.AssetFileDescriptor;
 import android.os.Bundle;
 import android.view.WindowInsets;
@@ -16,6 +23,28 @@ import java.util.Map;
 public final class Game extends Activity {
     private static final String ORIGIN = "https://riskconsole.invalid/";
     private WebView view;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private boolean resumed, constrained;
+    private AudioFocusRequest focus;
+    private final Runnable power = new Runnable() {
+        @Override public void run() {
+            if (!resumed) return;
+            PowerManager pm = getSystemService(PowerManager.class);
+            boolean next = pm.isPowerSaveMode() || (Build.VERSION.SDK_INT >= 29 &&
+                pm.getCurrentThermalStatus() >= PowerManager.THERMAL_STATUS_SEVERE);
+            if (constrained != next) {
+                constrained = next;
+                updatePower();
+            }
+            handler.postDelayed(this, 10000);
+        }
+    };
+    private void updatePower() {
+        view.evaluateJavascript("window.powerState && window.powerState(" + constrained + ")", null);
+    }
+    private void audio(boolean paused) {
+        view.evaluateJavascript("window.audioState && window.audioState(" + paused + ")", null);
+    }
 
     // Media decoders seek through the bundled MP4s. Return a bounded view of the
     // uncompressed APK member rather than copying whole movies onto the heap.
@@ -77,6 +106,11 @@ public final class Game extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+            .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).build())
+            .setOnAudioFocusChangeListener(change -> {
+                if (resumed) audio(change != AudioManager.AUDIOFOCUS_GAIN);
+            }).build();
         view = new WebView(this);
         view.setBackgroundColor(0xff091820);
         WebSettings settings = view.getSettings();
@@ -87,6 +121,7 @@ public final class Game extends Activity {
         settings.setAllowContentAccess(false);
         settings.setBlockNetworkLoads(true);
         view.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView v, String url) { updatePower(); }
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
                 return true;
             }
@@ -122,8 +157,21 @@ public final class Game extends Activity {
         setContentView(root);
         view.loadUrl(ORIGIN + "index.html");
     }
-    @Override protected void onPause() { view.onPause(); super.onPause(); }
-    @Override protected void onResume() { super.onResume(); view.onResume(); }
+    @Override protected void onPause() {
+        resumed = false;
+        handler.removeCallbacks(power);
+        getSystemService(AudioManager.class).abandonAudioFocusRequest(focus);
+        audio(true);
+        view.onPause();
+        super.onPause();
+    }
+    @Override protected void onResume() {
+        super.onResume();
+        view.onResume();
+        resumed = true;
+        power.run();
+        audio(getSystemService(AudioManager.class).requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED);
+    }
     @Override protected void onDestroy() { view.destroy(); super.onDestroy(); }
     @Override public void onBackPressed() {
         view.evaluateJavascript("window.gameBack && window.gameBack()", handled -> {

@@ -14,9 +14,11 @@ static constexpr const wchar_t* speeds[]={L"1×",L"2×",L"4×",L"8×",L"Instant"
 Play::Play(HWND w, GameRules r, std::filesystem::path assets, std::filesystem::path saveSlot,
            const std::filesystem::path& ini, bool testing)
     : window(w), rules(r), art(std::move(assets)), slot(std::move(saveSlot)),settings(ini),
-      sound(art.parent_path()/L"media",testing),film(art.parent_path()/L"media"),valeMotion(art/L"vale") {
+      sound(art.parent_path()/L"media",testing),film(art.parent_path()/L"media"),portraitMotion(art) {
     options.seed=0;
     medals=loadProgress(slot);
+    badges=GetPrivateProfileIntW(L"Progress",L"Achievements",0,settings.c_str())&((1u<<achievementCount)-1);
+    slowMotion=GetPrivateProfileIntW(L"Display",L"SlowBattles",0,settings.c_str())!=0;
     options.difficulty=int(GetPrivateProfileIntW(L"Match",L"Difficulty",1,settings.c_str()));
     if (options.difficulty<0 || options.difficulty>3) options.difficulty=1;
     reducedMotion=GetPrivateProfileIntW(L"Display",L"ReducedMotion",0,settings.c_str())!=0;
@@ -51,6 +53,13 @@ void Play::install(HMENU menu) {
     AppendMenuW(gameMenu, MF_STRING,campaignOpen,L"Campaign / Objectives\tP");
     AppendMenuW(gameMenu,MF_STRING,historyOpen,L"Match history and replays\tJ");
     AppendMenuW(gameMenu, MF_STRING, watchMatch, L"&Watch AI match");
+    presets=CreatePopupMenu();
+    AppendMenuW(presets,MF_STRING,skirmish,L"Quick    /    Duel for two halls");
+    AppendMenuW(presets,MF_STRING,skirmish+1,L"Survival    /    Five factions, ten rounds");
+    AppendMenuW(presets,MF_STRING,skirmish+2,L"Domination    /    Last faction standing");
+    AppendMenuW(gameMenu,MF_POPUP,UINT_PTR(presets),L"Skirmish presets");
+    AppendMenuW(gameMenu,MF_STRING,dailyChallenge,L"Daily challenge    /    Offline, UTC");
+    AppendMenuW(gameMenu,MF_STRING,statistics,L"Statistics and achievements\tF4");
     AppendMenuW(gameMenu, MF_STRING, writeSave, L"Quick &save\tCtrl+S");
     AppendMenuW(gameMenu, MF_STRING, resumeSave, L"&Resume quick save\tCtrl+O");
     AppendMenuW(gameMenu, MF_STRING, writeNamed, L"Save match as…\tCtrl+Shift+S");
@@ -84,7 +93,7 @@ void Play::install(HMENU menu) {
     addSetting(setupMenu, L"Your faction", factionMenu, names);
     addSetting(setupMenu, L"Your commander", commanderMenu, {L"Faction leader", L"New commander"});
     addSetting(setupMenu, L"Players", countMenu, {L"2", L"3", L"4", L"5"});
-    addSetting(setupMenu, L"Opponent presets", styleMenu, {L"Mixed", L"Defensive", L"Balanced", L"Aggressive"});
+    addSetting(setupMenu, L"Opponent presets", styleMenu, {L"Mixed", L"Defensive", L"Balanced", L"Aggressive", L"Opportunistic", L"Strategic"});
     addSetting(setupMenu, L"Town halls to win", goalMenu, {L"2", L"3", L"4", L"5"});
     addSetting(setupMenu, L"Fortification", fortifyMenu, {L"Adjacent", L"Connected friendly path"});
     addSetting(setupMenu,L"AI difficulty",difficultyMenu,{L"Easy",L"Normal",L"Hard",L"Expert"});
@@ -120,6 +129,7 @@ void Play::install(HMENU menu) {
     AppendMenuW(mediaMenu,MF_STRING,previewFlyover,L"Preview or stop flyover\tU");
     AppendMenuW(mediaMenu,MF_STRING,previewClash,L"Street battle    ·    5 vs 3");
     AppendMenuW(mediaMenu,MF_STRING,followClashes,L"Auto-follow battles\tF3");
+    AppendMenuW(mediaMenu,MF_STRING,slowBattles,L"Slow motion in battles");
     HMENU support=CreatePopupMenu();
     AppendMenuW(support,MF_STRING,previewWalker,L"Weller    ·    Mech support");
     AppendMenuW(support,MF_STRING,previewCover,L"Brook    ·    Anti-air cover");
@@ -144,6 +154,7 @@ void Play::menuChecks() {
     EnableMenuItem(mediaMenu,tacticalAdvice,MF_BYCOMMAND|(game && !tape && !handoff && !overlay() &&
                    game->winner<0 && !aiTurn() && !showing?MF_ENABLED:MF_GRAYED));
     CheckMenuItem(mediaMenu,reduceMotion,MF_BYCOMMAND|(reducedMotion?MF_CHECKED:MF_UNCHECKED));
+    CheckMenuItem(mediaMenu,slowBattles,MF_BYCOMMAND|(slowMotion?MF_CHECKED:MF_UNCHECKED));
     CheckMenuItem(mediaMenu,followClashes,MF_BYCOMMAND|(battleCamera?MF_CHECKED:MF_UNCHECKED));
     int selectedOptions[] = {options.humanFaction, int(options.newLeader), options.seats - 2,
                      options.forcedStyle + 1, options.hallsToWin - 2, int(options.connectedFortify),options.difficulty,
@@ -160,6 +171,10 @@ void Play::menuChecks() {
     }
     auto enable = [&](UINT id, bool on){EnableMenuItem(gameMenu, id, MF_BYCOMMAND | (on ? MF_ENABLED : MF_GRAYED));};
     enable(startMatch, !game && !campaignPage); enable(watchMatch, !game && !campaignPage); enable(leaveMatch, !!game);
+    const bool available=!game && !library && !overlay() && !picking() && !showing;
+    EnableMenuItem(gameMenu,4,MF_BYPOSITION|(available?MF_ENABLED:MF_GRAYED));
+    enable(dailyChallenge,available);
+    enable(statistics,reportOpen || (!library && !overlay() && !picking() && !showing && !handoff && choices.empty()));
     enable(historyOpen,!overlay() && (!game || tape));
     enable(campaignOpen,!showing && !pactsOpen && (!game || game->isCampaign()));
     enable(offerDialog,game && game->settings.diplomacy && !aiTurn() && !handoff && !campaignPage && game->winner<0);
@@ -317,6 +332,7 @@ void Play::refresh() {
     syncPortrait();
     scheduleMotion();
     if (!game) {guidanceCache={};turnOverview=false;}
+    if (!game || reducedMotion || tape || handoff) reaction={};
     bool cpu=aiTurn();
     if (cpu && !inAiRun) {
         fast=speedSetting!=0;
@@ -372,7 +388,39 @@ bool Play::rosterKey(UINT key,const Board& board) {
     else return key!=VK_F11;
     return command(rosterSlot+choice,board);
 }
+void Play::beginMatch(const Board& board,Settings setup) {
+    if (!setup.seed) setup.seed=std::random_device{}();
+    game=std::make_unique<Match>(board,rules,setup);
+    fieldBattle={};
+    turnOverview=inCity3D;
+    source=-1;targetMode=0;fast=inAiRun=false;recapRound=0;blitz=false;notice.clear();
+    landingRound=0;
+    resetMedia();
+    checkpoint();
+    if (!setup.spectator) welcome();
+}
 bool Play::command(UINT id, const Board& board) {
+    if (id==statistics || reportOpen) {
+        if (id==statistics && (reportOpen || (!library && !overlay() && !picking() && !showing && !handoff && choices.empty()))) {
+            if (!reportOpen) compileReport();
+            reportOpen=!reportOpen;focus=-1;buttons.clear();refresh();
+        }
+        return true;
+    }
+    if (id>=skirmish && id<=dailyChallenge) {
+        if (game || picking() || overlay() || library || !catalog || !selectCity) return true;
+        SYSTEMTIME utc{};GetSystemTime(&utc);
+        const unsigned date=10000u*utc.wYear+100u*utc.wMonth+utc.wDay;
+        const bool daily=id==dailyChallenge;
+        auto setup=presetSettings(int(id-skirmish),daily?date:options.seed,options.lineup()[0]);
+        if (!daily) setup.difficulty=options.difficulty;
+        const auto index=daily?size_t(dailyBoard(date)):size_t(&board-catalog->data());
+        if (index>=catalog->size()) return true;
+        if (daily) selectCity(index);
+        beginMatch(catalog->at(index),setup);
+        if (daily) notice=L"Daily challenge   /   "+std::to_wstring(date)+L" UTC";
+        refresh();return true;
+    }
     if (!choices.empty()) {
         if ((id==760 || id==761) && choices.size()>5) {
             optionPage=id==760 ? 0:1;focus=0;pointer={-1,-1};buttons.clear();refresh();return true;
@@ -413,6 +461,13 @@ bool Play::command(UINT id, const Board& board) {
                   (id>=setupFewer && id<setupEdit+5))) {
         rosterCommand(id);
         sound.effect(id==rosterCancel || id==setupCancel?"UI_ButtonBack":"UI_Button");
+        refresh();return true;
+    }
+    if (id==slowBattles) {
+        slowMotion=!slowMotion;
+        std::error_code ec;
+        std::filesystem::create_directories(settings.parent_path(),ec);
+        WritePrivateProfileStringW(L"Display",L"SlowBattles",slowMotion?L"1":L"0",settings.c_str());
         refresh();return true;
     }
     if (id==followClashes) {
@@ -490,16 +545,8 @@ bool Play::command(UINT id, const Board& board) {
         if (id==startMatch || id==watchMatch || (id>=factionMenu && id<commanderMenu+2)) rosterChoice=-1;
         if (id == startMatch || id == watchMatch) {
             auto setup=options;
-            if (!setup.seed) setup.seed=std::random_device{}();
             setup.spectator=id==watchMatch;
-            game = std::make_unique<Match>(board, rules, setup);
-            fieldBattle={};
-            turnOverview=inCity3D;
-            source = -1; targetMode=0; fast = inAiRun = false; recapRound=0; blitz = false; notice.clear();
-            landingRound=0;
-            resetMedia();
-            checkpoint();
-            if (!setup.spectator) welcome();
+            beginMatch(board,setup);
         } else if (id >= factionMenu && id < factionMenu + 5)
             options.chooseLocal(0,int(id-factionMenu)+5*int(options.newLeader));
         else if (id >= commanderMenu && id < commanderMenu + 2) options.newLeader = id != commanderMenu;
@@ -509,7 +556,7 @@ bool Play::command(UINT id, const Board& board) {
             options.resizeLocal(std::min(options.seats,options.humans));
             if (options.seats>2) options.neutrals=0;else options.manual=false;
         }
-        else if (id >= styleMenu && id < styleMenu + 4) options.forcedStyle = int(id - styleMenu) - 1;
+        else if (id >= styleMenu && id < styleMenu + 6) options.forcedStyle = int(id - styleMenu) - 1;
         else if (id >= goalMenu && id < goalMenu + 4) options.hallsToWin = 2 + id - goalMenu;
         else if (id >= fortifyMenu && id < fortifyMenu + 2) options.connectedFortify = id != fortifyMenu;
     } else if (id == leaveMatch) {
@@ -632,6 +679,20 @@ bool Play::act(Command c) {
     if (game->isCampaign()) {
         if (!repeat && (!recording || humanNext || game->winner>=0 || (game->earnedMedals()&~medals))) checkpoint();
     } else if (handoff || (recording && humanNext)) checkpoint();
+    if (!reducedMotion && !handoff && (game->winner>=0 || !fast)) {
+        const bool capture=c.order==Order::Roll && previous.owner>=0 && !game->neutral(previous.owner) &&
+                           game->cells[c.to].owner==oldSide;
+        if (game->winner>=0) {
+            int loser=-1;
+            for (int seat=0;seat<game->settings.seats;++seat) {
+                if (seat==game->winner || (game->cardWinners&(1u<<seat))) continue;
+                if (loser<0 || game->players[seat].human || seat==previous.owner) loser=seat;
+                if (game->players[seat].human) break;
+            }
+            reaction={FieldPlayback::nowMs(),game->winner,loser,-1};
+        } else if (capture) reaction={FieldPlayback::nowMs(),-1,previous.owner,c.to};
+    }
+    unlock();
     if (game->winner>=0) {
         try {archiveMatch(slot,*game);}
         catch (const std::exception&) {notice=L"Could not archive this match. Save a named copy.";}
@@ -703,7 +764,8 @@ void Play::presentClash() {
     auto action=game->lastClash;
     if (tape || !movies || aiTurn() || landingSite<0 || actionModel!=CityFrame::Orbital) action.orbital=0;
     const bool follow=battleCamera && (!tape || !playing || pace<=1);
-    fieldBattle.start(action,FieldPlayback::nowMs(),tape && playing?2.7f:aiTurn()?(follow?1.8f:4.8f):1.f);
+    const float rate=tape && playing?2.7f:aiTurn()?(follow?1.1f:4.8f):1.f;
+    fieldBattle.start(action,FieldPlayback::nowMs(),slowMotion && !tape?rate*.58f:rate);
     fieldBattle.requestCamera=follow;
     if (reducedMotion || fast || (!inCity3D && !follow)) fieldBattle.finish();
     scheduleMotion();
@@ -712,7 +774,7 @@ void Play::previewSkirmish(int from,int to) {
     stopLanding();
     fieldBattle={};
     Clash sample{{from,to},{5,3},{1,2},{0x3cc6ff,0xff5144},1};
-    fieldBattle.start(sample,FieldPlayback::nowMs(),.62f,true);
+    fieldBattle.start(sample,FieldPlayback::nowMs(),slowMotion?.39f:.62f,true);
     scheduleMotion();
     InvalidateRect(window,nullptr,FALSE);
 }
@@ -740,23 +802,37 @@ void Play::stopLanding() {
 void Play::sampleLanding(CityFrame& frame) {
     inCity3D=frame.count!=0;
     if (landingSite<0) return;
-    float key=forcedLanding>=0 ? forcedLanding : float(FieldPlayback::nowMs()-landingStart)*.03f;
+    float key=forcedLanding>=0 ? forcedLanding : float((photoAt?photoAt:FieldPlayback::nowMs())-landingStart)*.03f;
     if (UINT(landingSite)>=frame.count || key>lastKey() || showing || fast) {stopLanding();return;}
     frame.actor=actionModel;
     frame.nuclearPreview=nuclearPreview;
     frame.landingKey=key;
     frame.landingSite=landingSite;
 }
+void Play::freezePhoto(bool freeze) {
+    const auto now=FieldPlayback::nowMs();
+    if (freeze && !photoAt) photoAt=now;
+    else if (!freeze && photoAt) {
+        const auto dt=now-photoAt;
+        if (fieldBattle.action.active()) fieldBattle.began+=dt;
+        if (landingSite>=0) landingStart+=dt;
+        if (motionDuration) motionStart+=dt;
+        if (diceStart) diceStart+=dt;
+        if (reaction.start) reaction.start+=dt;
+        photoAt=0;
+    }
+    scheduleMotion();
+}
 void Play::scheduleMotion() {
-    const bool needed=!IsIconic(window) && (motionDuration || diceStart || landingSite>=0 || fieldBattle.action.active() ||
-        valeMotion.running() || (film.loaded() && (showing || (!feed.empty() && !feedPausedAt))));
+    const bool needed=!photoAt && !IsIconic(window) && (reaction.start || motionDuration || diceStart || landingSite>=0 || fieldBattle.action.active() ||
+        portraitMotion.running() || (film.loaded() && (showing || (!feed.empty() && !feedPausedAt))));
     if (needed==motionScheduled) return;
     if (needed) motionScheduled=SetTimer(window,motionTimer,16,nullptr)!=0;
     else {KillTimer(window,motionTimer);motionScheduled=false;}
 }
 void Play::finishFrame(bool visible) {
     syncPortrait();
-    valeMotion.visible(visible && portraitDrawn,FieldPlayback::nowMs());
+    portraitMotion.visible(visible && portraitDrawn,FieldPlayback::nowMs());
     // Returning early from the sidebar (odds, choices or campaign) leaves
     // the decoder intact. Resume at the same pose without a catch-up decode.
     if (showing || !film.loaded() || feed.empty()) feedPausedAt=0;
@@ -767,12 +843,19 @@ void Play::finishFrame(bool visible) {
     scheduleMotion();
 }
 void Play::animate() {
+    if (photoAt) return;
     if (IsIconic(window)) {finishFrame(false);return;}
     auto now=GetTickCount64();
     bool repaint=landingSite>=0 || motionDuration || diceStart || fieldBattle.action.active();
-    const auto sceneTime=FieldPlayback::nowMs();
     syncPortrait();
-    if (valeMotion.advance(sceneTime)) repaint=true;
+    const auto sceneTime=FieldPlayback::nowMs();
+    if (portraitMotion.advance(sceneTime)) repaint=true;
+    if (reaction.start) {
+        if (showing) reaction.start=sceneTime;
+        if (!game || fast || handoff || reducedMotion ||
+            sceneTime-reaction.start>=(reaction.winner>=0?3800u:2300u)) reaction={};
+        repaint=true;
+    }
     if (fieldBattle.action.active()) {
         if (showing) fieldBattle.began=sceneTime;
         else if (fieldBattle.time(sceneTime)>=2.12f) fieldBattle.finish();
@@ -888,7 +971,7 @@ UINT Play::buttonAt(D2D1_POINT_2F point) const {
     return 0;
 }
 bool Play::panelClick(float x, float y, const Board& board) {
-    if (tape && scrub.right>scrub.left && x>=scrub.left && x<=scrub.right && y>=scrub.top && y<=scrub.bottom) {
+    if (!reportOpen && tape && scrub.right>scrub.left && x>=scrub.left && x<=scrub.right && y>=scrub.top && y<=scrub.bottom) {
         scrubTo(size_t(std::round((x-scrub.left)/(scrub.right-scrub.left)*double(tape->log.size()))));
         return true;
     }
@@ -934,7 +1017,9 @@ ID2D1Bitmap1* Play::valePortrait(ID2D1DeviceContext* ctx) {
 }
 
 #include "glass.inl"
+#include "ink_motion.inl"
 #include "roster.inl"
+#include "report.inl"
 #include "exchange.inl"
 
 void Play::drawPanel(ID2D1DeviceContext* ctx, IDWriteFactory* write, ID2D1SolidColorBrush* brush, IDWriteTextFormat* heading,
@@ -1180,6 +1265,15 @@ void Play::drawPanel(ID2D1DeviceContext* ctx, IDWriteFactory* write, ID2D1SolidC
                     ui.disc(x+(j==0?4.f:-4.f),cy+j*6,2.5f,accent);
                 }
             }
+            else if (id==dailyChallenge) {
+                ui.ring(x,cy,4,accent,1.6f);
+                for (int i=0;i<8;++i) {
+                    const float dx=std::cos(i*.785398f),dy=std::sin(i*.785398f);
+                    ui.line(x+dx*6,cy+dy*6,x+dx*9,cy+dy*9,accent,1.6f);
+                }
+            } else if (id==statistics) {
+                for (int i=-1;i<=1;++i) ui.line(x+i*5,cy+7,x+i*5,cy-4-i*3,accent,3);
+            }
             else if (id==campaignOpen) {
                 ui.ring(x,cy+3,4.7f,accent,2);
                 ui.line(x-6,cy-8,x-2,cy-1,accent,3);
@@ -1199,8 +1293,10 @@ void Play::drawPanel(ID2D1DeviceContext* ctx, IDWriteFactory* write, ID2D1SolidC
         select(watchMatch,L"Watch AI match");
         select(rosterOpen,options.humans>1?L"Local commanders":L"Choose commander",std::wstring(1,padInput?L'Y':keyLabel('C')));
         select(setupPlayers,L"Player setup",std::to_wstring(options.seats)+L" seats");
-        select(campaignOpen,L"Campaign",std::to_wstring(medalCount(medals))+L" / 25"+(padInput?L"":L"      "+std::wstring(1,keyLabel('P'))));
+        select(campaignOpen,L"Campaign",std::to_wstring(medalCount(medals))+L" / "+std::to_wstring(missionCount*5)+(padInput?L"":L"      "+std::wstring(1,keyLabel('P'))));
         select(historyOpen,L"Match history",padInput?L"":std::wstring(1,keyLabel('J')));
+        select(dailyChallenge,L"Daily challenge",L"UTC");
+        select(statistics,L"Achievements",std::to_wstring(medalCount(badges))+L" / "+std::to_wstring(achievementCount));
         browseBottom=y;
         return;
     }
@@ -1219,6 +1315,7 @@ void Play::drawPanel(ID2D1DeviceContext* ctx, IDWriteFactory* write, ID2D1SolidC
             text(medalCount(g.cardWinners)>1?L"Joint victory":L"Ceasefire victory",heading,34,amber);
             for (int side=0;side<g.settings.seats;++side) if (g.cardWinners&(1u<<side)) text(g.sideName(side),heading,30,white);
             text(g.message,body,66,dim);
+            button(L"Statistics and achievements",statistics);
             button(L"Return to city boards",leaveMatch,true);return;
         }
         text(L"City secured",heading,33,amber);
@@ -1226,6 +1323,7 @@ void Play::drawPanel(ID2D1DeviceContext* ctx, IDWriteFactory* write, ID2D1SolidC
         text(g.sideName(g.current) + L" wins in round " + std::to_wstring(g.round) + L".",body,52,white);
         if (!notice.empty()) text(notice,body,48,dim);
         if (recapRound && y+64<bottom) button(L"AI turn recap  (R)",aiRecap);
+        button(L"Statistics and achievements",statistics);
         if (g.isCampaign()) button(L"Mission results   ·   P",campaignOpen,true);
         button(g.isCampaign()?L"Return to campaign":L"Return to city boards",leaveMatch,true); return;
     }

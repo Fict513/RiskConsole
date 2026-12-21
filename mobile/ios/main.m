@@ -50,6 +50,70 @@
 }
 @end
 
+// WKWebView cannot independently attenuate the MP4 effects and speech stems.
+@interface Mixer : NSObject <WKScriptMessageHandler>
+@property(nonatomic, strong) AVAudioPlayer *cue;
+@property(nonatomic, strong) AVPlayer *effects;
+@property(nonatomic, strong) AVPlayer *voice;
+@property(nonatomic, copy) NSString *stem;
+@end
+
+@implementation Mixer
+- (NSURL *)resource:(NSString *)name type:(NSString *)type {
+    NSCharacterSet *allowed = [NSCharacterSet characterSetWithCharactersInString:
+        @"0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_"];
+    if (name.length > 96 || [name rangeOfCharacterFromSet:allowed.invertedSet].location != NSNotFound) return nil;
+    return [NSBundle.mainBundle URLForResource:name withExtension:type subdirectory:@"www"];
+}
+- (void)sync:(AVPlayer *)player time:(double)t volume:(float)level {
+    if (!player) return;
+    player.volume = MIN(1.f,MAX(0.f,level / 100.f));
+    double seconds = CMTimeGetSeconds(player.currentTime);
+    if (fabs(seconds-t) > .14) [player seekToTime:CMTimeMakeWithSeconds(t, 600)
+                                   toleranceBefore:kCMTimeZero toleranceAfter:kCMTimeZero];
+    if (player.rate == 0) [player play];
+}
+- (void)userContentController:(WKUserContentController *)controller didReceiveScriptMessage:(WKScriptMessage *)message {
+    if (!message.frameInfo.mainFrame) return;
+    if ([message.name isEqualToString:@"impact"]) {
+        if (![message.body isKindOfClass:NSNumber.class]) return;
+        NSInteger level = [message.body integerValue];
+        UIImpactFeedbackStyle style = level == 0 ? UIImpactFeedbackStyleLight :
+            (level == 1 ? UIImpactFeedbackStyleMedium : UIImpactFeedbackStyleHeavy);
+        [[[UIImpactFeedbackGenerator alloc] initWithStyle:style] impactOccurred];
+        return;
+    }
+    if (![message.body isKindOfClass:NSDictionary.class]) return;
+    NSDictionary *r = message.body;
+    if ([r[@"cue"] isKindOfClass:NSString.class]) {
+        NSURL *url = [self resource:[@"cue_" stringByAppendingString:r[@"cue"]] type:@"wav"];
+        if (!url) return;
+        self.cue = [[AVAudioPlayer alloc] initWithContentsOfURL:url error:nil];
+        self.cue.volume = MIN(1.f, MAX(0.f,[r[@"volume"] floatValue]/100.f));
+        [self.cue play];
+        return;
+    }
+    NSString *stem = r[@"stem"];
+    if (![stem isKindOfClass:NSString.class] || !([stem hasPrefix:@"film_"] || [stem hasPrefix:@"portrait_"])) return;
+    if (![r[@"playing"] boolValue] || ![self.stem isEqualToString:stem]) {
+        [self.effects pause];
+        [self.voice pause];
+        self.effects = nil;
+        self.voice = nil;
+        self.stem = nil;
+        if (![r[@"playing"] boolValue]) return;
+        self.stem = stem;
+        NSURL *effects = [self resource:stem type:@"mp4"];
+        NSURL *voice = [self resource:[@"voice_" stringByAppendingString:[stem substringFromIndex:5]] type:@"m4a"];
+        if (effects && [r[@"effects"] floatValue]>0) self.effects = [AVPlayer playerWithURL:effects];
+        if (voice && [r[@"voice"] floatValue]>0) self.voice = [AVPlayer playerWithURL:voice];
+    }
+    double t = [r[@"time"] doubleValue];
+    [self sync:self.effects time:t volume:[r[@"effects"] floatValue]];
+    [self sync:self.voice time:t volume:[r[@"voice"] floatValue]];
+}
+@end
+
 @interface SaveHandler : NSObject <WKScriptMessageHandler>
 @end
 
@@ -76,6 +140,14 @@
     [self prepareSaves:config.userContentController];
     [config.userContentController addScriptMessageHandler:[SaveHandler new] name:@"save"];
     [config.userContentController addScriptMessageHandler:[MusicHandler new] name:@"music"];
+    Mixer *mixer = [Mixer new];
+    [config.userContentController addScriptMessageHandler:mixer name:@"mixer"];
+    [config.userContentController addScriptMessageHandler:mixer name:@"impact"];
+    NSNotificationCenter *events = NSNotificationCenter.defaultCenter;
+    for (NSString *event in @[NSProcessInfoPowerStateDidChangeNotification,NSProcessInfoThermalStateDidChangeNotification,
+                             UIApplicationDidBecomeActiveNotification])
+        [events addObserver:self selector:@selector(powerChanged:) name:event object:nil];
+    [events addObserver:self selector:@selector(audioChanged:) name:AVAudioSessionInterruptionNotification object:nil];
     WKWebView *web = [[WKWebView alloc] initWithFrame:CGRectZero configuration:config];
     web.navigationDelegate = self;
     web.opaque = NO;
@@ -85,6 +157,22 @@
     self.view = web;
     self.page = [NSBundle.mainBundle URLForResource:@"index" withExtension:@"html" subdirectory:@"www"];
     [web loadFileURL:self.page allowingReadAccessToURL:self.page.URLByDeletingLastPathComponent];
+}
+- (void)webView:(WKWebView *)web didFinishNavigation:(WKNavigation *)navigation {
+    [self powerChanged:nil];
+}
+- (void)powerChanged:(NSNotification *)event {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        NSProcessInfo *device = NSProcessInfo.processInfo;
+        BOOL save = device.lowPowerModeEnabled || device.thermalState >= NSProcessInfoThermalStateSerious;
+        [(WKWebView *)self.view evaluateJavaScript:save ? @"window.powerState?.(true)" : @"window.powerState?.(false)" completionHandler:nil];
+    });
+}
+- (void)audioChanged:(NSNotification *)event {
+    BOOL paused = [event.userInfo[AVAudioSessionInterruptionTypeKey] unsignedIntegerValue] == AVAudioSessionInterruptionTypeBegan;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [(WKWebView *)self.view evaluateJavaScript:paused ? @"window.audioState?.(true)" : @"window.audioState?.(false)" completionHandler:nil];
+    });
 }
 - (void)webView:(WKWebView *)web decidePolicyForNavigationAction:(WKNavigationAction *)action
  decisionHandler:(void (^)(WKNavigationActionPolicy))decision {
@@ -103,7 +191,13 @@
     if (!message.frameInfo.mainFrame || ![message.body isKindOfClass:NSDictionary.class]) return;
     NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
     NSMutableDictionary *saves = [[defaults dictionaryForKey:@"RiskSaves"] mutableCopy] ?: [NSMutableDictionary dictionary];
-    for (NSString *key in @[@"media",@"medals",@"match",@"campaign0",@"campaign1",@"campaign2",@"campaign3",@"campaign4"]) {
+    NSMutableArray *keys = [@[@"media",@"medals",@"achievements",@"named0",@"named1",@"named2"] mutableCopy];
+    for (NSString *slot in @[@"match",@"daily",@"training",@"restored",@"campaign0",@"campaign1",@"campaign2",
+                              @"campaign3",@"campaign4",@"campaign5",@"campaign6"]) {
+        [keys addObject:slot];
+        [keys addObject:[slot stringByAppendingString:@".bak"]];
+    }
+    for (NSString *key in keys) {
         NSString *value = message.body[key];
         if ([value isKindOfClass:NSString.class]) saves[key] = value;
     }

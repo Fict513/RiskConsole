@@ -5,7 +5,7 @@ void checkClosingDecisions(const GameRules& rules,std::ostream& log) {
     Match g(board,rules,s);setPosition(g);
     g.round=10;g.current=1;g.phase=Phase::Draft;g.players[1].stars=13;
     g.cells[1].troops=13;
-    for (int level=0;level<4;++level) for (int style=0;style<3;++style) {
+    for (int level=0;level<4;++level) for (int style=0;style<5;++style) {
         auto a=g;a.players[1].style=Style(style);
         auto before=a.fingerprint();
         auto c=a.decideFor(level);
@@ -34,7 +34,7 @@ void checkClosingDecisions(const GameRules& rules,std::ostream& log) {
         auto order=copy.decideFor(level);
         require(order.order!=Order::Roll || copy.cells[order.to].owner!=1,"Broke a nondecisive ceasefire");
     }
-    log<<"All 12 tier/personality pairings converted remaining stars, sought a final-turn capture and protected a secured lead. Hard and Expert chose the contested border for diplomacy.\n";
+    log<<"All 20 tier/personality pairings converted remaining stars, sought a final-turn capture and protected a secured lead. Hard and Expert chose the contested border for diplomacy.\n";
 }
 }
 void runSoak(const std::vector<Board>& boards,const GameRules& rules,std::ostream& log,unsigned batches,unsigned base) {
@@ -51,11 +51,11 @@ void runSoak(const std::vector<Board>& boards,const GameRules& rules,std::ostrea
            <<" s | working / peak / private KiB "<<(info.WorkingSetSize>>10)<<" / "<<(info.PeakWorkingSetSize>>10)
            <<" / "<<(info.PrivateUsage>>10)<<"\n"<<std::flush;
     };
-    log<<std::fixed<<std::setprecision(3)<<"Bounded native CPU soak. "<<batches<<" batches, six maps x four difficulties x three personalities.\n"
+    log<<std::fixed<<std::setprecision(3)<<"Bounded native CPU soak. "<<batches<<" batches, six maps x four difficulties x five personalities.\n"
        <<"Seed = "<<base<<" + game index starting at zero. Legal state checks after orders. 50000-order or 450-round limits.\n";
     stamp();
     for (unsigned batch=0;batch<batches;++batch) {
-        for (UINT map=0;map<boards.size();++map) for (int level=0;level<4;++level) for (int style=0;style<3;++style) {
+        for (UINT map=0;map<boards.size();++map) for (int level=0;level<4;++level) for (int style=0;style<5;++style) {
             unsigned variant=(batch+map*3+level*7+style*5)%20;
             Settings s{};
             s.seed=base+games;s.seats=2+int(variant%4);s.forcedStyle=style;s.difficulty=level;
@@ -118,6 +118,7 @@ void runSoak(const std::vector<Board>& boards,const GameRules& rules,std::ostrea
         }
         if (batch==0 || (batch+1)%std::max(1u,batches/12)==0 || batch+1==batches) stamp();
     }
+    require(games==batches*boards.size()*4*5,"Missing AI difficulty or personality");
     log<<"Seeds "<<base<<".."<<base+games-1<<", "<<games<<" victories, "<<orders<<" legal orders. Max "<<maxRounds
        <<" rounds and "<<maxOrders<<" orders. No stalls or invalid states.\n"
        <<manual<<" manual, "<<neutral<<" neutral, "<<conquests<<" conquest starts. "<<checked<<" replay round trips.\n"

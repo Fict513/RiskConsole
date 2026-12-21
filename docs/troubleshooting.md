@@ -20,7 +20,7 @@ You need the Attack phase, a commander on the board and a charge left. Vale also
 
 ## Android will not install the APK
 
-Confirm Android 9 or newer, check the [download and checksum](installation.md#check-your-download) and open the signed APK from your browser or file manager. If Android asks, grant installation permission to that app. Preview 0.3 installs alongside 0.2. Removing an earlier app can erase its saves.
+Confirm Android 9 or newer, check the [download and checksum](installation.md#check-your-download) and open the signed APK from your browser or file manager. If Android asks, grant installation permission to that app. The signed preview updates the previous signed app and installs alongside 0.2. Removing an earlier app can erase its saves.
 
 ## iOS will not install from the ZIP
 
@@ -32,7 +32,7 @@ On Windows, open **F2 → Match → Resume latest autosave** for a local game, o
 
 ## A cinematic or portrait does not play
 
-Check [presentation settings](graphics-settings.md) for **Reduced motion** and the cinematic switches. Fast playback can skip scenes. On Windows, only Vale has portrait animation in 1.6-rc1. Port Meridian has no city-specific films. Check that the release data is intact if a clip is missing.
+Check [presentation settings](graphics-settings.md) for **Reduced motion** and the cinematic switches. Fast playback can skip scenes. Windows 1.6 and mobile 0.4 animate all ten commanders. Port Meridian has no city-specific films. Check that the release data is intact if a clip is missing.
 
 ## The mobile frame rate is below the selected target
 

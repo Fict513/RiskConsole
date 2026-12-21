@@ -1,4 +1,57 @@
 // Viewer members. Both input paths use the same logical actions.
+    HMENU photoMenu=nullptr;
+    fs::path lastPhoto;
+    int priorKey=-1;
+    void togglePhoto() {
+        if (!play.photoAt && (commands.active() || play.overlay() || play.handoff || play.picking() ||
+            play.choosingAction() || play.watchingFilm() || play.library || binding>=0)) return;
+        endDrag();stopPad();
+        if (play.photoAt) {
+            play.freezePhoto(false);
+            view.photoMode(false);
+            view.forcedKey=priorKey;
+            SetMenu(window,photoMenu);photoMenu=nullptr;
+            SetWindowTextW(window,(RISK_WINDOW_TITLE+board().name).c_str());
+        } else {
+            play.freezePhoto(true);
+            play.fieldBattle.following=play.fieldBattle.requestCamera=false;
+            view.photoMode(true);
+            priorKey=view.forcedKey;
+            if (priorKey<0) view.forcedKey=int((GetTickCount64()%10000)*30/1000);
+            photoMenu=GetMenu(window);
+            SetMenu(window,nullptr);
+            SetWindowTextW(window,L"Photo mode    /    Middle drag to pan, right drag to orbit, scroll to zoom    /    F12 or A to save    /    Esc or B to return");
+        }
+        InvalidateRect(window,nullptr,FALSE);
+    }
+    void photoKey(UINT key) {
+        if (key==VK_ESCAPE || key==VK_F6) {togglePhoto();return;}
+        if (key==VK_F12 || key==VK_RETURN) {
+            auto frame=render(true,true);
+            try {
+                const auto folder=isolated?fs::path(graphicsIni.wstring()+L".photos"):graphicsIni.parent_path()/L"Photos";
+                fs::create_directories(folder);
+                SYSTEMTIME t{};GetLocalTime(&t);
+                wchar_t stamp[80]{};
+                swprintf_s(stamp,L"%04u-%02u-%02u %02u-%02u-%02u.%03u",t.wYear,t.wMonth,t.wDay,t.wHour,t.wMinute,t.wSecond,t.wMilliseconds);
+                auto file=folder/(board().name+L" "+stamp+L".bmp");
+                for (int n=1;fs::exists(file);++n)
+                    file=folder/(board().name+L" "+stamp+L"-"+std::to_wstring(n)+L".bmp");
+                writeBitmap(file,frame);
+                lastPhoto=file;
+                SetWindowTextW(window,(L"Saved    /    "+file.wstring()+L"    /    Esc or B to return").c_str());
+            } catch (const std::exception&) {
+                SetWindowTextW(window,L"Screenshot could not be saved. Check disk space and folder access. Esc to return.");
+            }
+        }
+        if (key==VK_LEFT || key==VK_RIGHT) view.drag(key==VK_LEFT?23.f:-23.f,0,false);
+        if (key==VK_UP || key==VK_DOWN) view.drag(0,key==VK_UP?23.f:-23.f,false);
+        if (key=='Q' || key=='E') view.drag(key=='Q'?-12.f:12.f,0,true);
+        if (key=='W' || key=='S') view.drag(0,key=='W'?-12.f:12.f,true);
+        if (key==VK_ADD || key==VK_OEM_PLUS || key==VK_SUBTRACT || key==VK_OEM_MINUS)
+            view.command(key==VK_ADD || key==VK_OEM_PLUS?zoomIn:zoomOut,-1,false);
+        if (key==VK_HOME) view.reset();
+    }
     HMENU accessMenu=nullptr,keysMenu=nullptr;
     const std::wstring defaultKeys=L"VZTFARICJPNHLDYUG";
     std::wstring keys=defaultKeys;
@@ -93,6 +146,7 @@
         for (UINT i=0;i<3;++i) {
             CheckMenuItem(accessMenu,810+i,MF_BYCOMMAND|((i==0?play.contrast:i==1?play.symbols:gpu.vsync)?MF_CHECKED:MF_UNCHECKED));
         }
+        CheckMenuItem(accessMenu,vibration,MF_BYCOMMAND|(haptics?MF_CHECKED:MF_UNCHECKED));
         CheckMenuRadioItem(accessMenu,813,815,813+scaleStep,MF_BYCOMMAND);
         CheckMenuRadioItem(accessMenu,816,818,816+frameCap,MF_BYCOMMAND);
         const wchar_t* labels[]={L"3D map",L"Focus district",L"Top view",L"AI / replay speed",L"Power",L"Recap",L"Commander info",L"Roster",L"History",L"Campaign",L"Diplomacy",L"IRIS",L"Lighting",L"Landing",L"Relay",L"Flyover",L"IRIS advice"};
@@ -113,8 +167,11 @@
         for (UINT i=0;i<keys.size();++i) AppendMenuW(keysMenu,MF_STRING,830+i,L"");
         AppendMenuW(keysMenu,MF_STRING,850,L"Restore shortcuts");
         AppendMenuW(accessMenu,MF_POPUP,UINT_PTR(keysMenu),L"Rebind shortcut");
+        AppendMenuW(accessMenu,MF_STRING,photoCamera,L"Photo mode    /    F12 to save\tF6");
+        AppendMenuW(accessMenu,MF_STRING,vibration,L"Controller vibration");
         AppendMenuW(menu,MF_POPUP,UINT_PTR(accessMenu),L"&Options");
         auto get=[&](const wchar_t* key,int fallback){return GetPrivateProfileIntW(L"Controls",key,fallback,graphicsIni.c_str());};
+        haptics=get(L"Vibration",1)!=0;
         play.contrast=get(L"Contrast",0)!=0;play.symbols=get(L"Numbers",0)!=0;
         gpu.vsync=get(L"Vsync",1)!=0;scaleStep=std::min(2u,get(L"Scale",0));frameCap=std::min(2u,get(L"Cap",0));
         wchar_t saved[64]{};
@@ -129,12 +186,14 @@
         std::error_code ec;
         fs::create_directories(graphicsIni.parent_path(),ec);
         auto put=[&](const wchar_t* key,UINT n) {WritePrivateProfileStringW(L"Controls",key,std::to_wstring(n).c_str(),graphicsIni.c_str());};
+        put(L"Vibration",haptics);
         put(L"Scale",scaleStep);put(L"Contrast",play.contrast);put(L"Numbers",play.symbols);put(L"Vsync",gpu.vsync);put(L"Cap",frameCap);
         WritePrivateProfileStringW(L"Controls",L"Keys",keys.c_str(),graphicsIni.c_str());
         updateAccess();updateMenuKeys(GetMenu(window));applyScale();
     }
     bool access(UINT id) {
-        if (id==810) play.contrast=!play.contrast;
+        if (id==vibration) {haptics=!haptics;stopPad();}
+        else if (id==810) play.contrast=!play.contrast;
         else if (id==811) play.symbols=!play.symbols;
         else if (id==812) gpu.vsync=!gpu.vsync;
         else if (id>=813 && id<=815) scaleStep=id-813;
@@ -248,6 +307,15 @@
           button(XINPUT_GAMEPAD_DPAD_UP)?VK_UP:button(XINPUT_GAMEPAD_DPAD_DOWN)?VK_DOWN:
           button(XINPUT_GAMEPAD_DPAD_LEFT)?VK_LEFT:button(XINPUT_GAMEPAD_DPAD_RIGHT)?VK_RIGHT:0;
         bool lb=button(XINPUT_GAMEPAD_LEFT_SHOULDER),rb=button(XINPUT_GAMEPAD_RIGHT_SHOULDER);
+        if (play.photoAt) {
+            if (button(XINPUT_GAMEPAD_START)) k=VK_ESCAPE;
+            if (button(XINPUT_GAMEPAD_LEFT_THUMB)) k=VK_HOME;
+            photoKey(k);return;
+        }
+        if (play.reportOpen) {
+            if (k==VK_RETURN || k==VK_ESCAPE || button(XINPUT_GAMEPAD_START)) play.command(statistics,board());
+            return;
+        }
         if (binding>=0) {if (k==VK_ESCAPE) {WPARAM esc=k;remap(esc);}return;}
         if (button(XINPUT_GAMEPAD_START)) {menuKey(VK_F2);return;}
         if (commands.active()) {menuKey(lb?VK_PRIOR:rb?VK_NEXT:k);return;}
@@ -318,9 +386,31 @@
         }
     }
     int padIndex=-1;
+    bool haptics=true,rumbling=false;
+    ULONGLONG rumbleEnd=0,rumbleEvent=0;
+    void stopPad() {
+        if (rumbling && padIndex>=0) {
+            XINPUT_VIBRATION off{};
+            XInputSetState(padIndex,&off);
+        }
+        rumbling=false;
+    }
+    void updatePad(ULONGLONG now) {
+        const auto& fight=play.fieldBattle;
+        if (!haptics || isolated || play.photoAt || play.overlay() || play.watchingFilm() ||
+            commands.active() || !fight.action.active() || play.fast) {stopPad();return;}
+        const auto t=fight.time(FieldPlayback::nowMs());
+        if (fight.began==rumbleEvent || t<.92f || t>1.21f) return;
+        rumbleEvent=fight.began;
+        const bool heavy=fight.action.critical || fight.action.orbital || fight.action.base;
+        XINPUT_VIBRATION pulse{WORD(heavy?24500:11200),WORD(heavy?16700:7800)};
+        rumbling=XInputSetState(padIndex,&pulse)==ERROR_SUCCESS;
+        rumbleEnd=now+(heavy?165:85);
+    }
     void pollPad() {
         auto now=GetTickCount64();
         HWND active=GetForegroundWindow();
+        if (rumbling && (now>=rumbleEnd || active!=window || menuOpen || IsIconic(window))) stopPad();
         bool dialog=play.hasDialog && active && GetWindow(active,GW_OWNER)==window;
         if (now<retryPad || menuOpen || (active!=window && !dialog) || IsIconic(window)) return;
         XINPUT_STATE pad{};
@@ -334,7 +424,7 @@
             }
         }
         if (padIndex<0 || XInputGetState(padIndex,&pad)!=ERROR_SUCCESS) {
-            if (padIndex>=0) inputMode(false);
+            if (padIndex>=0) {stopPad();inputMode(false);}
             retryPad=now+1100;lastButtons=0;padIndex=-1;return;
         }
         auto& p=pad.Gamepad;
@@ -351,9 +441,10 @@
                 SendMessageW(active,WM_NEXTDLGCTL,!!(pressed&(XINPUT_GAMEPAD_DPAD_LEFT|XINPUT_GAMEPAD_DPAD_UP)),0);
             return;
         }
+        updatePad(now);
         constexpr WORD arrows=XINPUT_GAMEPAD_DPAD_UP|XINPUT_GAMEPAD_DPAD_DOWN|XINPUT_GAMEPAD_DPAD_LEFT|XINPUT_GAMEPAD_DPAD_RIGHT;
         WORD direction=p.wButtons&arrows;
-        if (!direction && (commands.active() || play.picking() || play.library || play.overlay() ||
+        if (!play.photoAt && !direction && (commands.active() || play.picking() || play.library || play.overlay() ||
                            play.choosingAction() || play.focus>=0 || !play.game)) {
             int x=p.sThumbLX,y=p.sThumbLY;
             if (std::max(std::abs(x),std::abs(y))>19000)
@@ -364,13 +455,13 @@
         if (!pressed && repeat) pressed=repeat;
         if (pressed) {controller(pressed);return;}
         if (!commands.active() && !play.overlay() && !play.picking() && !play.exchanging() &&
-            !play.watchingFilm() && !play.handoff && play.focus<0 && view.enabled) {
+            !play.watchingFilm() && !play.handoff && (play.photoAt || play.focus<0) && view.enabled) {
             auto axis=[](SHORT v){
                 float a=std::max(0,std::abs(int(v))-9000)/23768.f;
                 return std::copysign(a*(.32f+.68f*a),float(v));
             };
             float x=axis(p.sThumbRX),y=axis(p.sThumbRY),px=axis(p.sThumbLX),py=axis(p.sThumbLY);
-            if (!play.game) px=py=0;
+            if (!play.photoAt && !play.game) px=py=0;
             int zoom=int(p.bRightTrigger)-p.bLeftTrigger;
             if (x || y || px || py || std::abs(zoom)>30) {
                 inputMode(true);manualView();
@@ -411,7 +502,7 @@
     // deadline is already ready. Don't pay a second timer tick after Present.
     void queueScene() {
         if (framePending) return;
-        if (!view.enabled || commands.active() || play.overlay() || play.watchingFilm() ||
+        if (play.photoAt || !view.enabled || commands.active() || play.overlay() || play.watchingFilm() ||
             !(play.fieldBattle.action.active() || view.moving() || play.landingSite>=0 || (view.weatherMoving && view.animated))) {
             motionPriority.update(false);
             sceneDeadline={};

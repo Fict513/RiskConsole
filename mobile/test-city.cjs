@@ -147,7 +147,7 @@ async function checkBattle(page) {
             frames=0;
             mapView.playClash(action);
             for(let j=0;j<5;++j)tick(j?1000/120:0);
-            const {sprites,error}=tick(1000);
+            const {sprites,error}=tick(1800);
             result.push({frames,width:view.width,hud:hud.width,shadow,sprites,error});
             mapView.stopClash();
             tick(100);
@@ -162,14 +162,16 @@ async function checkBattle(page) {
     const before=await page.evaluate(a=>{
         mapView.change(0);
         mapView.rotate(23);
-        const before=tick(100);
+        const half=tick(300);
+        const before=tick(450);
+        if(JSON.stringify(half.camera)===JSON.stringify(before.camera))throw Error('instant rotation');
         const previous=structuredClone(fixtureGame);
         a.district.forEach((id,j)=>previous.cells[id].troops+=a.lost[j]);
         const first=mapView.playClash(a,previous);
         return {...before,first};
     },action);
-    assert.equal(before.first,1900);
-    const sample=dt=>page.evaluate(dt=>tick(dt),dt);
+    assert.equal(before.first,3420);
+    const sample=dt=>page.evaluate(dt=>tick(dt*1.8),dt);
     const firing=await sample(700);
     assert.notDeepEqual(firing.camera,before.camera);
     assert.ok(firing.sprites>0);
@@ -189,13 +191,13 @@ async function checkBattle(page) {
         return paused;
     });
     assert.equal(paused.frames,impact.frames+1);
-    assert.equal(paused.remaining,impact.remaining-240);
+    assert.equal(paused.remaining,impact.remaining-432);
     const after=await sample(830);
     assert.deepEqual(after.camera,before.camera);
     assert.equal(after.remaining,0);
     assert.equal(after.sprites,0);
     for(const [flags,label] of [[{blocked:true},'Shield'],[{missile:true},'Misfire'],[{orbital:true},'−2']]) {
-        const result=await page.evaluate(a=>{mapView.playClash(a);return tick(1050);},
+        const result=await page.evaluate(a=>{mapView.playClash(a);return tick(1890);},
             {...action,lost:flags.blocked?[0,0]:flags.missile?[1,0]:[0,2],...flags});
         assert.ok(result.labels.includes(label));
         assert.ok(result.sprites>0);
@@ -208,7 +210,7 @@ async function checkBattle(page) {
         const snapshot=JSON.stringify([before,after]);
         mapView.paint(after,2,4,new Set());
         mapView.playClash({district:[2,4],lost:[0,0],missile:true},before);
-        const launch=tick(800),impact=tick(260);
+        const launch=tick(1440),impact=tick(468);
         const unchanged=JSON.stringify([before,after])===snapshot;
         mapView.paint(fixtureGame,2,4,new Set());
         return {launch,impact,unchanged};
@@ -223,7 +225,7 @@ async function checkBattle(page) {
         mapView.setReduced(false);
         mapView.playClash({...a,district:[0,1]});
         coords=[];
-        tick(800);
+        tick(1440);
         return coords[0];
     },action);
     await page.mouse.click(...point);

@@ -137,7 +137,7 @@ Host::Host(const std::vector<Board>& boards,const GameRules& rules,const std::st
     Settings s{};
     if(has(in,"mission")){
         fields(in,{"seed","difficulty","mission","commander","order_limit"});
-        int m=option("mission",1,1,5)-1;
+        int m=option("mission",1,1,missionCount)-1;
         auto& spec=missions[m];
         int faction=option("commander",spec.factions[0]+1,1,5)-1;
         s=missionSettings(m,faction,level,seed);
@@ -148,7 +148,7 @@ Host::Host(const std::vector<Board>& boards,const GameRules& rules,const std::st
         city=has(in,"city")?std::wstring(to_hstring(text(in,"city"))):L"London";
         s.seed=seed;s.difficulty=level;
         s.seats=option("seats",3,2,5);bound=option("seat",1,1,s.seats)-1;
-        s.hallsToWin=option("halls",3,2,5);s.forcedStyle=option("style",-1,-1,2);
+        s.hallsToWin=option("halls",3,2,5);s.forcedStyle=option("style",-1,-1,4);
         s.neutrals=option("neutrals",0,0,3);s.finalRound=option("final_round",0,0,20);
         s.manual=flag(in,"manual");s.diplomacy=flag(in,"diplomacy");
         s.connectedFortify=flag(in,"connected_fortify");s.conquest=flag(in,"conquest");

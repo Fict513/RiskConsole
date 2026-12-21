@@ -78,7 +78,7 @@ bool Score::Deck::start(IXAudio2* audio,const BYTE* pcm,Track next,UINT sample) 
 }
 void Score::stop() {
     for (auto& deck:decks) deck.clear();
-    selected.clear();last=0;envelope=1;
+    selected.clear();last=0;envelope=1;fadeSeconds=.78f;
 }
 void Score::update(float seconds,float level,bool duck) {
     const float target=duck?.27f:1.f;
@@ -87,7 +87,7 @@ void Score::update(float seconds,float level,bool duck) {
     for (int i=0;i<2;++i) {
         Deck& d=decks[i];
         if (!d.voice) continue;
-        d.fade=std::clamp(d.fade+(active==i?seconds:-seconds)/.78f,0.f,1.f);
+        d.fade=std::clamp(d.fade+(active==i?seconds:-seconds)/fadeSeconds,0.f,1.f);
         if (i!=active && d.fade==0) {d.clear();continue;}
         d.voice->SetVolume(.42f*level*envelope*std::sin(d.fade*1.57079633f));
     }
@@ -109,7 +109,14 @@ void Score::mix(IXAudio2* audio,const std::string& cue,UINT take,float level,boo
             auto& fresh=decks[1-active];
             if (fresh.track.id==track.id || fresh.start(audio,data,track,sync?old.position():0)) active=1-active;
         }
-        if (decks[active].track.id==track.id) selected=cue;
+        if (decks[active].track.id==track.id && selected!=cue) {
+            // Cut into the battle on its downbeat, leave space for the
+            // ending fanfare, then release slowly into a planning track.
+            fadeSeconds=cue=="PhaseAttack"?.51f:
+                        (cue=="PhaseVictory" || cue=="PhaseDefeat")?.63f:
+                        selected=="PhaseAttack"?1.22f:.78f;
+            selected=cue;
+        }
     }
     update(seconds,level,duck);
 }

@@ -26,7 +26,7 @@ public:
         return grid[j*side+i];
     }
     explicit StreetPlan(const Board& board):grid(side*side) {
-        if (board.experimental) harbor();
+        if (board.art.empty()) harbor();
         else quarters(board);
     }
 private:

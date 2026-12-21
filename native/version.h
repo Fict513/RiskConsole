@@ -4,9 +4,9 @@
 #ifdef RISK_FOCUS
 #define RISK_VERSION_NUMBERS 1,6,0,0
 #define RISK_FILE_VERSION "1.6.0.0\0"
-#define RISK_PRODUCT_VERSION "1.6-rc1\0"
-#define RISK_VERSION_FLAGS VS_FF_PRERELEASE
-#define RISK_WINDOW_TITLE L"Risk Urban Assault 1.6-rc1  |  "
+#define RISK_PRODUCT_VERSION "1.6\0"
+#define RISK_VERSION_FLAGS 0
+#define RISK_WINDOW_TITLE L"Risk Urban Assault 1.6  |  "
 #elif defined(RISK_PACE)
 #define RISK_VERSION_NUMBERS 1,4,0,0
 #define RISK_FILE_VERSION "1.4.0.0\0"
