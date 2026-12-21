@@ -34,6 +34,6 @@ Most commanders get one charge per turn. Weller gets two. If an opponent capture
 
 ## Portraits
 
-Windows 1.6-rc1 and mobile 0.3 play Vale's [selection clip](media/vale-selection.gif) followed by an [idle loop](media/vale-idle.gif). The other nine portraits stay still on Windows and use animated illustrations on mobile 0.3. [Reduced motion](graphics-settings.md) keeps portraits still.
+Windows 1.6 and mobile 0.4 play Vale's [selection clip](media/vale-selection.gif) followed by an [idle loop](media/vale-idle.gif). The other nine commanders use animated ink portraits on both platforms. Look for reactions after a district falls and at the end of a match. [Reduced motion](graphics-settings.md) keeps portraits still.
 
 [Vale portrait asset notes](../assets/commanders/vale/README.md)

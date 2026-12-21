@@ -631,7 +631,7 @@ void verifyMatches(const std::vector<Board>& boards, const GameRules& rules, std
     }
     log<<"All 18 same-preset matches (six boards by three presets) also reached victory.\n";
     int pairs=0;
-    for (size_t city=0;city<boards.size();++city) for (int style=0;style<3;++style) {
+    for (size_t city=0;city<boards.size();++city) for (int style=0;style<5;++style) {
         for (int level=0;level<4;++level) {
             Settings s{};s.spectator=true;s.seats=4;s.difficulty=level;s.forcedStyle=style;
             s.seed=90003+unsigned(city)*853+style*17;s.connectedFortify=city%2==0;
@@ -640,7 +640,7 @@ void verifyMatches(const std::vector<Board>& boards, const GameRules& rules, std
             ++pairs;
         }
     }
-    log<<pairs<<" paired matches covering four difficulty levels, three personalities and six cities finished with identical dice and orders.\n";
+    log<<pairs<<" paired matches covering four difficulty levels, five personalities and six cities finished with identical dice and orders.\n";
     for (const auto& board:boards) if (board.name==L"Shanghai") {
         Settings s{};s.spectator=true;s.seats=4;s.seed=7226215;s.forcedStyle=0;s.connectedFortify=true;
         Match g(board,rules,s);

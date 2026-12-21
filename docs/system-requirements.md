@@ -5,9 +5,9 @@
 | Platform | What you need | Approximate download |
 | --- | --- | ---: |
 | Windows 1.5 | Windows x64 and the complete release ZIP | 1.29 GB |
-| Windows 1.6-rc1 | Windows x64 and the complete preview ZIP | 1.30 GB |
-| Android 0.3 | Android 9 or newer, signed APK | 695 MB |
-| iPhone and iPad 0.3 | iOS 16 or newer, a Mac with Xcode and signing for a device | 694 MB |
+| Windows 1.6 | Windows x64 and the complete preview ZIP | 1.30 GB |
+| Android 0.4 | Android 9 or newer, signed APK | 363 MB |
+| iPhone and iPad 0.4 | iOS 16 or newer, a Mac with Xcode and signing for a device | 362 MB |
 
 Allow additional space for extracted game files, installation and saves. A source build also needs [development tools and runtime data](building.md).
 
@@ -15,7 +15,7 @@ Allow additional space for extracted game files, installation and saves. A sourc
 
 The [renderer](../native/graphics.cpp) uses Direct3D 12. Optional [ray tracing](../native/lighting.cpp) checks for DXR tier 1.1 and Shader Model 6.5. You can disable it with `RiskConsole.exe --no-dxr`.
 
-The project has no published minimum CPU, RAM or GPU model. The 1.6-rc1 [release checks](https://github.com/Fict513/RiskConsole/releases/tag/v1.6-rc1) covered all six maps at resolutions up to 3840 × 2160 with 200% scaling. Physical XInput controller testing remains outstanding.
+The project has no published minimum CPU, RAM or GPU model. The 1.6 [release checks](https://github.com/Fict513/RiskConsole/releases/tag/v1.6) covered all six maps at resolutions up to 3840 × 2160 with 200% scaling. Physical XInput controller testing remains outstanding.
 
 ## Android
 

@@ -6,19 +6,19 @@
 
 <p align="center">
   <a href="https://github.com/Fict513/RiskConsole/releases/download/v1.5/RiskConsole-1.5-Windows-x64.zip"><img src="https://img.shields.io/badge/Windows-Stable%201.5-1f6f4a?style=for-the-badge" alt="Download Windows stable 1.5"></a>
-  <a href="https://github.com/Fict513/RiskConsole/releases/download/mobile-v0.3/RiskConsole-0.3-Android.apk"><img src="https://img.shields.io/badge/Android-Mobile%200.3-0f766e?style=for-the-badge" alt="Download Android mobile 0.3"></a>
-  <a href="https://github.com/Fict513/RiskConsole/releases/download/mobile-v0.3/RiskConsole-iOS.zip"><img src="https://img.shields.io/badge/iOS-Xcode%20project-1d4e89?style=for-the-badge" alt="Download iOS Xcode project"></a>
+  <a href="https://github.com/Fict513/RiskConsole/releases/download/mobile-v0.4/RiskConsole-0.4-Android.apk"><img src="https://img.shields.io/badge/Android-Mobile%200.4-0f766e?style=for-the-badge" alt="Download Android mobile 0.4"></a>
+  <a href="https://github.com/Fict513/RiskConsole/releases/download/mobile-v0.4/RiskConsole-iOS.zip"><img src="https://img.shields.io/badge/iOS-Xcode%20project-1d4e89?style=for-the-badge" alt="Download iOS Xcode project"></a>
   <a href="https://fict513.github.io/RiskConsole/"><img src="https://img.shields.io/badge/Official-Website-b45309?style=for-the-badge" alt="Open the official website"></a>
 </p>
 
 <p align="center">
   <a href="https://github.com/Fict513/RiskConsole/actions/workflows/pages.yml"><img src="https://github.com/Fict513/RiskConsole/actions/workflows/pages.yml/badge.svg?branch=main" alt="GitHub Pages deployment"></a>
-  <a href="https://github.com/Fict513/RiskConsole/releases/tag/v1.6-rc1"><img src="https://img.shields.io/badge/preview-1.6--rc1-b45309?style=flat-square" alt="Windows preview 1.6-rc1"></a>
-  <a href="https://github.com/Fict513/RiskConsole/releases/tag/mobile-v0.3"><img src="https://img.shields.io/badge/mobile-0.3-0f766e?style=flat-square" alt="Mobile preview 0.3"></a>
+  <a href="https://github.com/Fict513/RiskConsole/releases/tag/v1.6"><img src="https://img.shields.io/badge/preview-1.6-b45309?style=flat-square" alt="Windows preview 1.6"></a>
+  <a href="https://github.com/Fict513/RiskConsole/releases/tag/mobile-v0.4"><img src="https://img.shields.io/badge/mobile-0.4-0f766e?style=flat-square" alt="Mobile preview 0.4"></a>
   <a href="https://github.com/Fict513/RiskConsole/actions/workflows/mobile-ios.yml"><img src="https://github.com/Fict513/RiskConsole/actions/workflows/mobile-ios.yml/badge.svg" alt="Mobile iOS build status"></a>
 </p>
 
-Take command of a faction and fight for six flooded cities. Play a five-mission campaign, challenge the computer, or share one device with friends. The game runs offline, with 3D cities, ten commanders, cinematic battles and the full soundtrack.
+Take command of a faction and fight for six flooded cities. Play a seven-mission campaign in the latest previews, challenge the computer, or share one device with friends. The game runs offline, with 3D cities, ten commanders, cinematic battles and the full soundtrack.
 
 **[Download and play](#download-and-play)** · **[Your first battle](#your-first-battle)** · **[Commanders](#meet-your-commanders)** · **[Cities](#explore-six-cities)** · **[Documentation](#documentation)** · **[Watch gameplay](https://fict513.github.io/RiskConsole/#trailer)**
 
@@ -27,9 +27,13 @@ Take command of a faction and fight for six flooded cities. Play a five-mission 
 | Platform | Download | Getting started |
 | --- | --- | --- |
 | Windows x64 | **[Stable 1.5 ZIP](https://github.com/Fict513/RiskConsole/releases/download/v1.5/RiskConsole-1.5-Windows-x64.zip)** · 1.29 GB | Extract the whole ZIP and run `RiskConsole.exe`. |
-| Windows x64 | [Preview 1.6-rc1 ZIP](https://github.com/Fict513/RiskConsole/releases/download/v1.6-rc1/RiskConsole-1.6-rc1-Windows-x64.zip) · 1.30 GB | Try Vale’s recorded animations in a separate folder. |
-| Android 9+ | [Mobile 0.3 APK](https://github.com/Fict513/RiskConsole/releases/download/mobile-v0.3/RiskConsole-0.3-Android.apk) · 695 MB | Open the signed APK. This preview installs alongside 0.2 with separate saves. |
-| iPhone and iPad · iOS 16+ | [Mobile 0.3 project](https://github.com/Fict513/RiskConsole/releases/download/mobile-v0.3/RiskConsole-iOS.zip) · 694 MB | Open `RiskConsole.xcodeproj` in Xcode on a Mac. Use a simulator or sign for your device. |
+| Windows x64 | [Preview 1.6 ZIP](https://github.com/Fict513/RiskConsole/releases/download/v1.6/RiskConsole-1.6-Windows-x64.zip) · 1.30 GB | Extract separately for the slower camera, photo mode and expanded campaign. |
+| Android 9+ | [Mobile 0.4 APK](https://github.com/Fict513/RiskConsole/releases/download/mobile-v0.4/RiskConsole-0.4-Android.apk) · 363 MB | Open the signed APK. Updates the previous signed preview in place. |
+| iPhone and iPad · iOS 16+ | [Mobile 0.4 project](https://github.com/Fict513/RiskConsole/releases/download/mobile-v0.4/RiskConsole-iOS.zip) · 362 MB | Open `RiskConsole.xcodeproj` in Xcode on a Mac. Use a simulator or sign for your device. |
+
+**In these previews**
+
+Play an [offline daily challenge](docs/gameplay.md#presets-and-daily-challenge), try Quick, Survival or Domination, and earn ten achievements. On Windows, open the match report with **F4** or take a photo with **F6 → F12**. On mobile, choose **Play more → Guided match** to learn with IRIS.
 
 **New here?** Keep the game folders together. GitHub’s automatic *Source code* archives leave out the maps and media needed to play. The mobile previews are available here through GitHub Releases. There is no store or TestFlight download.
 
@@ -39,7 +43,7 @@ Take command of a faction and fight for six flooded cities. Play a five-mission 
 
 | Mode | What you can do |
 | --- | --- |
-| Campaign | Complete five missions, earn medals and unlock cities. |
+| Campaign | Complete seven missions and collect 35 medals in the new previews. |
 | Local match | Choose a city, commander, opponents and victory target. |
 | Pass-and-play | Share one Windows PC or mobile device. |
 | Watch AI | Observe computer opponents at Easy, Normal, Hard or Expert difficulty. |
@@ -56,7 +60,7 @@ Switch between a 2D board and a 3D city. Use commander abilities, watch cinemati
 | Paris · 38 districts | Hamburg · 42 districts | Port Meridian · 25 districts |
 | --- | --- | --- |
 | [![Paris battlefield overview](docs/media/wide-paris-overview.jpg)](docs/media/wide-paris-overview.jpg) | [![Hamburg battlefield overview](docs/media/wide-hamburg-overview.jpg)](docs/media/wide-hamburg-overview.jpg) | [![Port Meridian battlefield overview](docs/media/wide-port-meridian-overview.jpg)](docs/media/wide-port-meridian-overview.jpg) |
-| Unlocks at 6 medals. Centreville +7. | Unlocks at 10 medals. Mitte +8. | Local matches. Experimental harbour map. Council Isles +5. |
+| Unlocks at 6 medals. Centreville +7. | Unlocks at 10 medals. Mitte +8. | Unlocks at 12 medals. Council Isles +5. |
 
 See the streets, buildings and river crossings up close.
 
@@ -80,7 +84,7 @@ Each faction has a leader and a field commander. Pick a portrait to watch the an
 | [![Anika Vale of Future Corp](docs/media/commander-vale.jpg)](https://fict513.github.io/RiskConsole/commanders.html#vale) | [![Mateo Rojas of Cressian Cartel](docs/media/commander-rojas.jpg)](https://fict513.github.io/RiskConsole/commanders.html#rojas) | [![Mara Venn of Arkadia](docs/media/commander-venn.jpg)](https://fict513.github.io/RiskConsole/commanders.html#venn) | [![Nia Okoro of Confederation of Gaia](docs/media/commander-okoro.jpg)](https://fict513.github.io/RiskConsole/commanders.html#okoro) | [![Jun Kade of Obsidian Order](docs/media/commander-kade.jpg)](https://fict513.github.io/RiskConsole/commanders.html#kade) |
 | Field reserve | Street relay | Vigil | Triage | Dual telemetry |
 
-On Windows 1.6-rc1 and mobile 0.3, Anika Vale has recorded selection and idle clips. The other nine commanders have animated portraits on mobile 0.3 and still portraits on Windows.
+On Windows 1.6 and mobile 0.4, Anika Vale has recorded selection and idle clips. The other nine commanders use animated illustrations on both platforms.
 
 <details>
 <summary>Watch Anika Vale’s selection and idle animations</summary>
@@ -112,11 +116,11 @@ Dice and orders decide the battle. Turn on reduced motion to skip automatic scen
 | --- | --- | --- |
 | [![Windows London overview](docs/media/city-overview.jpg)](docs/screenshots/city-overview.png) | [![Phone London match](docs/media/mobile-london-3d.jpg)](docs/media/mobile-london-3d.jpg) | [![Tablet London match](docs/media/tablet-london-3d.jpg)](docs/media/tablet-london-3d.jpg) |
 
-| Feature | Windows | Mobile 0.3 |
+| Feature | Windows | Mobile 0.4 |
 | --- | --- | --- |
 | Campaign, local matches, pass-and-play, AI | Yes | Yes |
 | 2D and 3D rendering | Yes | Yes |
-| Commander animations | Vale on 1.6-rc1 | All ten |
+| Commander animations | All ten on 1.6 | All ten |
 | Cinematics and soundtrack | Yes | Yes |
 | Graphics presets | Performance, Quality, Cinematic | Low, Balanced, High |
 | Frame-rate targets | 30, 60, uncapped | 30, 60, 120 FPS targets |
@@ -145,8 +149,8 @@ On Windows, set your troop count before clicking a district. That click places t
 
 ## Game Modes
 
-- **Campaign** starts in London. Shanghai unlocks at 2 medals, New York at 3, Paris at 6 and Hamburg at 10.
-- **Play match** lets you choose any of the six cities, including experimental Port Meridian.
+- **Campaign** starts in London. Shanghai unlocks at 2 medals, New York at 3, Paris at 6, Hamburg at 10, Port Meridian at 12 and a second London mission at 15.
+- **Play match** lets you choose any of the six cities, including Port Meridian.
 - **Setup** chooses commanders, human or computer seats, and optional rules such as negotiations or a round limit.
 - **Watch AI match** plays every seat automatically.
 
@@ -156,7 +160,7 @@ There is no online multiplayer in the current releases.
 
 Windows offers Performance, Quality and Cinematic presets, 30/60/uncapped frame limits, and optional ray tracing on compatible hardware. Launch with `RiskConsole.exe --no-dxr` to start without ray tracing.
 
-Mobile 0.3 offers Low, Balanced and High graphics, plus 30, 60 and 120 FPS targets. Balanced at 60 is the default.
+Mobile 0.4 offers Low, Balanced and High graphics, plus 30, 60 and 120 FPS targets. Balanced at 60 is the default.
 
 Music, effects and voice have separate controls. English captions can stay on when voices are off. Reduced motion replaces automatic animation with still presentation.
 
@@ -203,7 +207,7 @@ Follow [docs/installation.md](docs/installation.md). Keep the release package in
 
 ## Development Roadmap
 
-Released builds include Windows 1.5, Windows 1.6-rc1, and mobile 0.2 and 0.3. No unreleased game feature is currently marked planned in this repository. Ideas such as online multiplayer, store distribution and extra cities are listed only as under consideration.
+Windows 1.5 remains the stable build. The new previews are Windows 1.6 and mobile 0.4. No unreleased game feature is currently marked planned in this repository. Ideas such as online multiplayer, store distribution and extra cities are listed only as under consideration.
 
 See [ROADMAP.md](ROADMAP.md).
 

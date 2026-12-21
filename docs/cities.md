@@ -13,7 +13,10 @@ All six cities are open in local matches. In the campaign, earn medals by comple
 | New York | 3 | 4 | Capture a missile base or a military base. |
 | Paris | 6 | 4 | Capture a broadcast tower. |
 | Hamburg | 10 | 5 | Take ten districts in a single turn. |
-| Port Meridian | Local only | — | Experimental map with no city-specific films. |
+| Port Meridian · The Last Ferry | 12 | 3 | Build a town hall on Council Isles. |
+| London · The Long Signal | 15 | 4 | Build two broadcast towers. |
+
+The last two missions are in Windows 1.6 and mobile 0.4. Port Meridian uses the shared battle effects and commander reactions. It has no city-specific film set.
 
 ## Borough bonuses
 

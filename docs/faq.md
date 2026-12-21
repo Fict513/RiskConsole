@@ -4,7 +4,7 @@
 
 ## Which download should I choose?
 
-For Windows x64, use stable 1.5 or try preview 1.6-rc1 for Vale's animated portrait. Mobile preview 0.3 offers an APK for Android 9+ and an Xcode project for iOS 16+. [Compare requirements](system-requirements.md) and [download the complete package](installation.md).
+For Windows x64, use stable 1.5 or try preview 1.6 for photo mode and seven missions. Mobile preview 0.4 offers an APK for Android 9+ and an Xcode project for iOS 16+. [Compare requirements](system-requirements.md) and [download the complete package](installation.md).
 
 ## Can I install the iPhone version directly?
 
@@ -24,7 +24,7 @@ Once issued, an order is final. Preview the odds before attacking. On Windows, h
 
 ## Where did my saves go?
 
-Windows uses `%LOCALAPPDATA%\RiskConsole` for default saves. Each campaign city has its own checkpoint. Mobile progress stays on the device, separate from Windows. The signed Android 0.3 app also keeps its data separate from 0.2. [Find the right save slot](troubleshooting.md#i-cannot-find-my-save).
+Windows uses `%LOCALAPPDATA%\RiskConsole` for default saves. Each campaign mission has its own checkpoint. Mobile progress stays on the device, separate from Windows. The signed Android 0.4 app also keeps its data separate from 0.2. [Find the right save slot](troubleshooting.md#i-cannot-find-my-save).
 
 ## Can I turn off the camera and portrait animations?
 

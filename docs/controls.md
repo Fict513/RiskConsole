@@ -30,6 +30,9 @@ These are the default bindings. Use **F2 → Options → Rebind shortcut** to ch
 | Fit the city | Home | Press left stick |
 | Switch 2D and 3D | V | Press right stick |
 | Focus a district / look down | Z / T | — |
+| Display statistics and achievements | F4 | Game menu |
+| Enter or leave photo mode | F6 / Esc | Menu / B |
+| Save a photo to `%LOCALAPPDATA%\RiskConsole\Photos` | F12 or Enter | A |
 | Toggle automatic battle tracking | F3 | — |
 | Toggle borderless fullscreen | F11 or Alt+Enter | — |
 
@@ -41,6 +44,8 @@ See the [Windows quick start](Quick%20start.txt) for replay navigation, named sa
 
 | Action | Touch control |
 | --- | --- |
+| Inspect troops, ownership and connections | Hold a district for half a second. |
+| Find guidance or save a snapshot | Open the menu and choose **Ask IRIS** or **Save & restore**. |
 | Set up an order | Tap a district, then a highlighted destination if needed. Adjust the quantity and tap the named action to confirm. |
 | Cancel a selection | Tap **Clear** before confirming. |
 | Find a legal move | Tap **Hint** to preview a suggestion or **Orders** for all available actions. |
