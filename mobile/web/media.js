@@ -8,6 +8,7 @@ function mediaOptions() {
     return settings;
 }
 const prefs=mediaOptions();
+window.RiskLAN?.refreshRate(prefs.fps);
 let interrupted=false;
 const savingPower=()=>prefs.battery||!!window.systemSaver;
 function graphics(){

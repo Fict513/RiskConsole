@@ -22,7 +22,8 @@ const hasPerformance=id=>!!(library.portraits[id]||rigs[id]);
 const ink=new Image();
 ink.src=inkURL;
 const expeditionInk=new Image();
-expeditionInk.src=expeditionURL;
+// The public commander gallery uses this renderer with only the original atlas.
+if(typeof expeditionURL==='string')expeditionInk.src=expeditionURL;
 function inkPerformance(host,id,mood='') {
     const canvas=document.createElement('canvas');
     canvas.width=canvas.height=396;
