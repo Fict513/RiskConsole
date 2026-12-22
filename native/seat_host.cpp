@@ -155,7 +155,7 @@ Host::Host(const std::vector<Board>& boards,const GameRules& rules,const std::st
         // Reuse the custom match's seat assignment and commander swap logic.
         // The host dispatches all other seats through the native policy.
         s.resizeLocal(bound+1);
-        if(has(in,"commander"))s.chooseLocal(bound,option("commander",1,1,10)-1);
+        if(has(in,"commander"))s.chooseLocal(bound,option("commander",1,1,15)-1);
     }
     auto found=std::find_if(boards.begin(),boards.end(),[&](auto& b){return b.name==city;});
     if(found==boards.end())fail("BAD_CONFIG","city","Choose a supported city by name.");

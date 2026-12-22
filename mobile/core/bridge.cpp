@@ -1,5 +1,6 @@
 // The WebView owns the display and storage. Only Match accepts orders or rolls dice.
 #include "game_data.h"
+#include "transfer.h"
 #include "seat_json.h"
 #include <climits>
 #include <iterator>
@@ -43,13 +44,13 @@ template<class List> std::string numbers(const List& values) {
 std::string catalog() {
     Array cards,chapters,badges;
     for (const auto* label:achievementNames) badges.push(seat::quotedText(label));
-    for(int card=0;card<10;++card) {
+    for(int card=0;card<15;++card) {
         const auto& faction=factions[card%5];
-        bool alt=card>=5;
+
         cards.push(Object{}.text("name",faction.name).num("color",faction.color)
-            .text("leader",alt?faction.recruit:faction.leader)
-            .text("ability",alt?faction.recruitAbility:faction.leaderAbility)
-            .text("help",powerHelp(card%5,alt)).str());
+            .text("leader",cardName(card))
+            .text("ability",cardAbility(card))
+            .text("help",cardHelp(card)).str());
     }
     for(const auto& mission:missions) {
         Array choices,goals;
@@ -75,22 +76,27 @@ std::string playerInfo(const Match& g,int seat) {
     bool neutral=g.neutral(seat);
     int troops=0;
     for(const auto& cell:g.cells)if(cell.owner==seat)troops+=cell.troops;
-    return Object{}.num("faction",neutral?-1:p.faction).flag("alternate",p.alternate)
+    return Object{}.num("faction",neutral?-1:p.faction).flag("alternate",p.alternate).num("card",p.card())
         .flag("human",p.human).flag("neutral",neutral).num("style",neutral?-1:int(p.style))
         .text("name",g.sideName(seat)).text("leader",neutral?L"":g.leaderName(seat))
-        .text("ability",neutral?L"":g.abilityName(seat)).text("help",neutral?L"":powerHelp(p.faction,p.alternate))
-        .num("color",g.color(seat)).num("stars",p.stars).num("commander",p.commander)
-        .num("owned",g.owned(seat)).num("halls",g.halls(seat)).num("troops",troops)
+        .text("ability",neutral?L"":g.abilityName(seat)).text("help",neutral?L"":cardHelp(p.card()))
+        .num("color",g.color(seat)).num("stars",p.stars).num("commander",g.visible(p.commander)?p.commander:-1)
+        .num("owned",g.owned(seat)).num("halls",g.halls(seat)).num("troops",g.settings.fog && seat!=g.current && g.winner<0?-1:troops)
         .num("income",neutral || !troops?0:g.reinforcements(seat)).num("bounty",g.bounty(seat)).str();
 }
 
 std::string state(const Match& g) {
     Array players,cells,legal,treaties;
     for(int i=0;i<int(g.players.size());++i)players.push(playerInfo(g,i));
-    for(const auto& cell:g.cells)
-        cells.push(Object{}.num("owner",cell.owner).num("troops",cell.troops)
-            .num("shield",cell.shield).flag("hall",cell.hall)
-            .num("facility",int(cell.facility)).flag("fired",cell.fired).str());
+    for(int i=0;i<int(g.cells.size());++i) {
+        const auto& cell=g.cells[i];
+        bool seen=g.visible(i);
+        cells.push(Object{}.num("owner",cell.owner).num("troops",seen?cell.troops:0)
+            .flag("hidden",!seen).num("damage",seen?g.ruin.sites[i].strikes:0)
+            .num("wrecks",seen?g.ruin.sites[i].wrecks:0)
+            .num("shield",seen?cell.shield:0).flag("hall",cell.hall)
+            .num("facility",seen?int(cell.facility):0).flag("fired",seen&&cell.fired).str());
+    }
     for(const auto& choice:g.legalOrders(g.current))
         legal.push(commandInfo(choice.command).num("maximum",choice.maximum).num("except",choice.except).str());
     for(const auto& pact:g.treaties)
@@ -106,9 +112,10 @@ std::string state(const Match& g) {
         .num("finalRound",s.finalRound).flag("conquest",s.conquest).flag("diplomacy",s.diplomacy)
         .flag("connectedFortify",s.connectedFortify).flag("manual",s.manual).flag("spectator",s.spectator)
         .num("tick",g.orders().size()).text("history",std::to_string(g.history)).raw("clash",clash)
+        .flag("portable",s.portable).flag("fog",s.fog).num("operation",s.operation)
         .num("hero",g.hero).num("current",g.current).num("phase",int(g.phase)).text("phaseName",phaseName(g.phase))
         .num("round",g.round).num("draft",g.draft).num("winner",g.winner).num("cardWinners",g.cardWinners)
-        .num("achievements",g.achievements()).flag("humanWon",g.humanWon()).num("medals",g.stats.medals).num("earnedMedals",g.earnedMedals())
+        .num("achievements",g.achievements()).flag("humanWon",g.humanWon()).num("medals",g.stats.medals).text("earnedMedals",std::to_string(g.earnedMedals()))
         .num("pendingRegion",g.pendingRegion).num("mayor",g.mayor).num("outlaw",g.outlaw)
         .num("powerCharges",g.powerCharges).flag("armed",g.armed).flag("captured",g.captured)
         .flag("fortified",g.fortified).flag("airlifted",g.airlifted).flag("offered",g.offered)
@@ -124,8 +131,8 @@ struct Setup {
     int seats,humans,card,difficulty,halls,mission,flags,neutrals,finalRound,style;
 };
 
-std::unique_ptr<Match> create(Setup start) {
-    if(start.card<0 || start.card>=10 || start.mission< -1 || (start.flags&~31))
+std::unique_ptr<Match> create(Setup start,bool portable=false,int home=-1,int troops=0,int stars=0,bool fog=false) {
+    if(start.card<0 || start.card>=15 || start.mission< -1 || (start.flags&~31))
         throw std::invalid_argument("Invalid match options.");
     Settings s;
     if(start.mission>=0) {
@@ -136,7 +143,8 @@ std::unique_ptr<Match> create(Setup start) {
         s.seats=start.seats;
         s.humans=start.humans;
         s.humanFaction=start.card%5;
-        s.newLeader=start.card>=5;
+        s.chooseLocal(0,start.card);
+        s.home=home;s.homeTroops=troops;s.openingStars=stars;
         s.difficulty=start.difficulty;
         s.hallsToWin=start.halls;
         s.connectedFortify=(start.flags&1)!=0;
@@ -148,6 +156,7 @@ std::unique_ptr<Match> create(Setup start) {
         s.finalRound=start.finalRound;
         s.forcedStyle=start.style;
     }
+    s.portable=portable;s.fog=fog;
     if(start.board<0 || start.board>=int(std::size(boards)))throw std::invalid_argument("Unknown city.");
     return std::make_unique<Match>(boards[start.board],rules,s);
 }
@@ -178,6 +187,7 @@ struct Journal {
 };
 
 std::string restore(const char* text) {
+    if(text && std::string_view(text).substr(0,5)=="RC17 ") return install(portableLoad(text,boards,rules));
     Journal j{text?text:""};
     Setup start{j.number(),unsigned(j.number(true)),j.number(),j.number(),j.number(),j.number(),
                 j.number(),j.number(),j.number(),j.number(),j.number(),j.number()};
@@ -199,7 +209,7 @@ const char* rc_preset(int mode,unsigned seed,int card,int board) {
     return respond([&]{
         auto s=presetSettings(mode,seed,card);
         std::array<long long,12> args{{mode==3?dailyBoard(seed):board,seed,s.seats,s.humans,
-            s.humanFaction+5*s.newLeader,s.difficulty,s.hallsToWin,-1,
+            s.lineup()[0],s.difficulty,s.hallsToWin,-1,
             s.connectedFortify+4*s.diplomacy+8*s.conquest,0,s.finalRound,s.forcedStyle}};
         return numbers(args);
     });
@@ -215,6 +225,20 @@ const char* rc_start(int board,int seed,int seats,int humans,int factionCard,int
     });
 }
 
+const char* rc_begin(int board,int seed,int seats,int humans,int card,int difficulty,
+                     int halls,int mission,int flags,int neutrals,int finalRound,int style,
+                     int home,int troops,int stars,int fog) {
+    return respond([&]{
+        return install(create({board,unsigned(seed),seats,humans,card,difficulty,
+            halls,mission,flags,neutrals,finalRound,style},true,home,troops,stars,fog!=0));
+    });
+}
+const char* rc_week(unsigned week) {
+    return respond([&]{return install(std::make_unique<Match>(boards[week%std::size(boards)],rules,weeklySettings(week)));});
+}
+const char* rc_portable() {
+    return respond([]{return Object{}.text("text",portableSave(game())).str();});
+}
 const char* rc_restore(const char* journal) {
     return respond([&]{return restore(journal);});
 }

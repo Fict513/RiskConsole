@@ -185,7 +185,7 @@ void BoardRenderer::setSamples(UINT requested) {
 }
 
 void BoardRenderer::configureTarget() {
-    mirror={};mirrorDepth.Reset();finalColor={};sceneSource.Reset();
+    mirror={};mirrorDepth.Reset();finalColor={};sceneSource.Reset();sceneDepth.Reset();
     target.Reset();
     depth.Reset();
     multisampleTexture.Reset();
@@ -207,13 +207,21 @@ void BoardRenderer::configureTarget() {
         ComPtr<ID3D11Texture2D> texture;
         if (FAILED(device->CreateTexture2D(&desc,nullptr,&texture))) continue;
         auto z=desc;
-        z.Format=DXGI_FORMAT_D32_FLOAT;
-        z.BindFlags=D3D11_BIND_DEPTH_STENCIL;
+        z.Format=DXGI_FORMAT_R32_TYPELESS;
+        z.BindFlags=D3D11_BIND_DEPTH_STENCIL|D3D11_BIND_SHADER_RESOURCE;
         ComPtr<ID3D11Texture2D> depthTexture;
         if (FAILED(device->CreateTexture2D(&z,nullptr,&depthTexture))) continue;
+        D3D11_DEPTH_STENCIL_VIEW_DESC targetDepth{};
+        targetDepth.Format=DXGI_FORMAT_D32_FLOAT;
+        targetDepth.ViewDimension=count==1?D3D11_DSV_DIMENSION_TEXTURE2D:D3D11_DSV_DIMENSION_TEXTURE2DMS;
         ComPtr<ID3D11DepthStencilView> view;
-        if (FAILED(device->CreateDepthStencilView(depthTexture.Get(),nullptr,&view))) continue;
+        if (FAILED(device->CreateDepthStencilView(depthTexture.Get(),&targetDepth,&view))) continue;
         if (FAILED(device->CreateRenderTargetView(texture.Get(),nullptr,&target))) continue;
+        D3D11_SHADER_RESOURCE_VIEW_DESC sampled{};
+        sampled.Format=DXGI_FORMAT_R32_FLOAT;
+        sampled.ViewDimension=count==1?D3D11_SRV_DIMENSION_TEXTURE2D:D3D11_SRV_DIMENSION_TEXTURE2DMS;
+        if (count==1) sampled.Texture2D.MipLevels=1;
+        device->CreateShaderResourceView(depthTexture.Get(),&sampled,&sceneDepth);
         depth=std::move(view);
         multisampleTexture=std::move(texture);
         activeSamples=count;
@@ -452,7 +460,12 @@ void BoardRenderer::drawGpu(const BoardDrawing& board, ID3D11Resource* destinati
     bindBoard();
     context->Draw(vertexCount-first,first);
     if (board.city.count) {
-        context->ClearDepthStencilView(depth.Get(),D3D11_CLEAR_DEPTH,1,0);
+        // FinishPS reads depth for the entire frame. Preserve Z outside the
+        // tower update, just as we keep the static colour samples there.
+        if (partial) {
+            const float farPlane[]={1,0,0,0};
+            regionalContext->ClearView(depth.Get(),farPlane,&area,1);
+        } else context->ClearDepthStencilView(depth.Get(),D3D11_CLEAR_DEPTH,1,0);
         context->OMSetRenderTargets(1,target.GetAddressOf(),depth.Get());
         context->OMSetDepthStencilState(nullptr,0);
         buildings.draw(context,board.city,m,sx,sy,flags);
@@ -464,6 +477,7 @@ void BoardRenderer::drawGpu(const BoardDrawing& board, ID3D11Resource* destinati
         context->RSSetScissorRects(1,&output);
         context->OMSetRenderTargets(1,finalColor.target.GetAddressOf(),nullptr);
         context->OMSetBlendState(nullptr,nullptr,0xffffffff);
+        context->PSSetShaderResources(activeSamples==1?10:11,1,sceneDepth.GetAddressOf());
         screenPass(sceneSource.Get(),finishShader.Get());
         context->OMSetRenderTargets(0,nullptr,nullptr);
     }

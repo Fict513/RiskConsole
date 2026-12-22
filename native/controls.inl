@@ -258,10 +258,10 @@
     }
     bool actionKey(UINT key) {
         if (key==VK_ESCAPE && play.fieldBattle.demo) return viewCommand(previewClash);
-        if (key==VK_F3 && !play.overlay() && !play.picking() && !play.watchingFilm() && !play.tape)
+        if (key==VK_F3 && !play.overlay() && !play.picking() && !play.watchingFilm())
             return play.command(followClashes,board());
         if (key==VK_ESCAPE && play.fieldBattle.following) {
-            play.fieldBattle.following=false;view.endPreview(true);
+            play.fieldBattle.following=false;view.endPreview(true,true);
             InvalidateRect(window,nullptr,FALSE);return true;
         }
         if (play.watchingFilm() && (key==VK_ESCAPE || key==VK_RETURN || key==VK_SPACE)) {
@@ -321,6 +321,10 @@
         if (commands.active()) {menuKey(lb?VK_PRIOR:rb?VK_NEXT:k);return;}
         if (play.library || play.tape) {
             if (play.tape && k==VK_ESCAPE && play.fieldBattle.following) {actionKey(k);return;}
+            if (play.tape && button(XINPUT_GAMEPAD_X)) {play.timeline(markIn);return;}
+            if (play.tape && button(XINPUT_GAMEPAD_Y)) {play.timeline(markOut);return;}
+            if (play.tape && button(XINPUT_GAMEPAD_LEFT_THUMB)) {play.timeline(previewHighlight);return;}
+            if (play.tape && button(XINPUT_GAMEPAD_RIGHT_THUMB)) {play.timeline(saveHighlight);return;}
             play.timelineKey(play.library && button(XINPUT_GAMEPAD_X)?VK_INSERT:rb?'F':lb?VK_HOME:k);
             return;
         }

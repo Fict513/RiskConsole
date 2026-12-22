@@ -1,6 +1,7 @@
 #include "match_check.h"
 #include "replay.h"
 #include "save.h"
+#include "transfer.h"
 #include <winrt/base.h>
 #include <algorithm>
 #include <fstream>
@@ -65,13 +66,13 @@ void goals(Match g) {
     ensure(!s.medals,"New mission awarded unearned medals");
     s.eliminations=2;s.outlaws=3;s.regions=m.regions;s.commanders=((1u<<m.seats)-1)^(1u<<g.hero);
     s.broken=2;s.bounties=1;s.received=2;s.bases=1;s.hits=10;s.towers=1;s.maxSpent=20;
-    s.districts=5;s.forts=4;s.maxCapture=10;s.facilities=5;
+    s.districts=12;s.built=2;s.spent=6;s.forts=4;s.maxCapture=10;s.facilities=5;
     g.evaluateGoals();
-    const unsigned beforeWin[]={30,14,30,30,6,14,14};
+    const unsigned beforeWin[]={30,14,30,30,6,14,14,14,30,14,14,14};
     ensure(s.medals==beforeWin[g.settings.mission],"Medals awarded outside their win conditions");
-    g.round=13;g.winner=g.hero;s.failed=1;s.spent=1;s.built=1;g.evaluateGoals();
+    g.round=17;g.winner=g.hero;s.failed=1;s.spent=1;s.built=1;g.evaluateGoals();
     ensure(s.medals==(beforeWin[g.settings.mission]|1),"An exclusion medal ignored its disqualifier");
-    g.round=12;s.failed=s.spent=s.built=0;g.evaluateGoals();
+    g.round=12;s.broken=s.failed=s.spent=s.built=0;g.evaluateGoals();
     ensure(s.medals==31,"Campaign objective fixture did not earn all five medals");
     s.eliminations=s.towers=s.facilities=0;g.evaluateGoals();
     ensure(s.medals==31,"Completed objectives were lost");
@@ -132,13 +133,29 @@ void verifyCampaign(const std::vector<Board>& boards,const GameRules& rules,std:
         ensure(game.winner>=0 && game.winner<game.settings.seats,"Variant did not produce an active winner");
         check(game);++played;
     };
-    int counts[]={0,2,3,6,10,12,15};
+    for(int card=0;card<15;card++) {
+        auto s=weeklySettings(2800+card);
+        s.chooseLocal(0,card);
+        s.home=3;s.homeTroops=2;s.openingStars=4;s.fog=true;
+        Match g(boards[card%boards.size()],rules,s);
+        ensure(g.players[0].card()==card && g.players[0].commander==3 && g.visible(3),"Incorrect custom opening");
+        for(int i=0;i<140 && g.winner<0;i++) ensure(g.apply(g.decide()),"Invalid expedition order");
+        auto line=portableSave(g);
+        auto decoded=portableLoad(line,boards,rules);
+        ensure(g.fingerprint()==decoded->fingerprint() && portableSave(*decoded)==line,"Transfer replay diverged");
+        check(g);
+        bool rejected=false;
+        try {portableLoad(line+"1",boards,rules);} catch(const std::exception&) {rejected=true;}
+        ensure(rejected,"Damaged transfer accepted");
+    }
+    log<<"15 portable commander matches replayed with fog, custom starts and all three weekly objectives.\n";
+    int counts[]={0,2,3,6,10,12,15,18,21,24,27,30};
     MedalMask combined=0;
     Fixture profile;
     int retries=0;
     for (int i=0;i<missionCount;++i) {
         const auto& m=missions[i];
-        auto b=std::find_if(boards.begin(),boards.end(),[&](const Board& board){return board.art==m.key;});
+        auto b=std::find_if(boards.begin(),boards.end(),[&](const Board& board){return board.name==m.city && board.art==m.key;});
         ensure(b!=boards.end() && m.threshold==counts[i],"Campaign board or threshold mismatch");
         ensure(medalCount(loadProgress(profile.slot))>=m.threshold,"Failed to reach the next city on a fresh profile");
         for (int j=0;j<m.choices;++j) {
@@ -167,12 +184,12 @@ void verifyCampaign(const std::vector<Board>& boards,const GameRules& rules,std:
            <<m.halls<<" halls. Five goal conditions passed.\n";
     }
     ensure(offers && combined,"Real mission orders did not exercise offers or medal awards");
-    log<<"Fresh profile: seven missions unlocked and won through normal orders, "<<medalCount(combined)
-       <<" unique medals across "<<30+retries<<" games including "<<retries<<" replays.\n";
+    log<<"Fresh profile: twelve missions unlocked and won through normal orders, "<<medalCount(combined)
+       <<" unique medals across "<<played<<" games including "<<retries<<" replays.\n";
     {
         Fixture upper;
-        ensure(mergeProgress(upper.slot,1ull<<34)==(1ull<<34) &&
-               loadProgress(upper.slot)==(1ull<<34),"High medal bit truncated");
+        ensure(mergeProgress(upper.slot,1ull<<59)==(1ull<<59) &&
+               loadProgress(upper.slot)==(1ull<<59),"High medal bit truncated");
         for (int mode=0;mode<4;++mode) {
             auto s=presetSettings(mode,20261221,1);
             Match game(boards[mode==3?dailyBoard(s.seed):0],rules,s);
@@ -205,7 +222,7 @@ void verifyCampaign(const std::vector<Board>& boards,const GameRules& rules,std:
     for (auto row:routes) {
         auto& m=missions[row.city];
         ensure(medalCount(earned)>=m.threshold,"Medal route entered a locked city");
-        auto board=std::find_if(boards.begin(),boards.end(),[&](const Board& b){return b.art==m.key;});
+        auto board=std::find_if(boards.begin(),boards.end(),[&](const Board& b){return b.name==m.city && b.art==m.key;});
         auto g=opening(*board,rules,row.city,row.offset,91800+row.offset,1);
         for (int j=0;g.winner<0 && j<15000;++j)
             ensure(g.apply(row.scripted?pursueMedal(g):g.decide()),"Invalid campaign objective order");
@@ -254,7 +271,7 @@ void runCampaignTrials(const std::vector<Board>& boards,const GameRules& rules,s
     size_t orders=0;
     for (int i=0;i<missionCount;++i) {
         auto& m=missions[i];
-        auto board=std::find_if(boards.begin(),boards.end(),[&](const Board& b){return b.art==m.key;});
+        auto board=std::find_if(boards.begin(),boards.end(),[&](const Board& b){return b.name==m.city && b.art==m.key;});
         ensure(board!=boards.end(),"Campaign city missing");
         int awards[5]{},rounds=0,completed=0;
         size_t longest=0;

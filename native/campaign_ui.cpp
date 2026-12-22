@@ -119,10 +119,11 @@ bool Play::campaignCommand(UINT id) {
         } else {
             if (saved && dialog(L"Replace this city's checkpoint with a fresh mission? Your medals will be kept.",
                 m.title,MB_YESNO|MB_DEFBUTTON2|MB_ICONQUESTION)!=IDYES) return true;
-            auto b=std::find_if(catalog->begin(),catalog->end(),[&](const Board& city){return city.art==m.key;});
+            auto b=std::find_if(catalog->begin(),catalog->end(),[&](const Board& city){return city.art==m.key && city.name==m.city;});
             if (b==catalog->end()) throw std::runtime_error("Campaign board missing");
             auto setup=missionSettings(missionPick,m.factions[chosenFaction],options.difficulty,
                                        options.seed?options.seed:std::random_device{}());
+            if (!testSession) setup.portable=true;
             auto fresh=std::make_unique<Match>(*b,rules,setup);
             selectCity(size_t(b-catalog->begin()));
             game=std::move(fresh);
@@ -157,8 +158,8 @@ void Play::negotiationMenu(UINT id) {
     buttons.clear();refresh();
 }
 
-namespace {
-std::wstring counter(const Match& g,int goal) {
+std::wstring Play::goalProgress(const Match& g,int goal) {
+    if (!g.isCampaign() || goal<0 || goal>=5) return {};
     auto& s=g.stats;
     auto fraction=[](int n,int target){return to_wstring(n)+L" / "+to_wstring(target);};
     auto& m=missions[g.settings.mission];
@@ -182,6 +183,7 @@ std::wstring counter(const Match& g,int goal) {
     case 21:return fraction(s.maxCapture,10);
     case 22:return fraction(s.facilities,5);
     case 23:return s.spent?L"Missed":L"On track";
+    case 24:return s.built?L"Missed":L"On track";
     case 26:return fraction(s.districts,5);
     case 27:return fraction(medalCount(s.commanders),1);
     case 28:return halls;
@@ -190,10 +192,28 @@ std::wstring counter(const Match& g,int goal) {
     case 32:return fraction(s.eliminations,1);
     case 33:return fraction(s.forts,2);
     case 34:return g.round>12?L"Missed":fraction(g.round,12);
-    case 24:return s.built?L"Missed":L"On track";
+    case 36:return fraction(s.built,2);
+    case 37:return fraction(s.maxCapture,3);
+    case 38:return fraction(medalCount(s.commanders),1);
+    case 39:return g.round>14?L"Missed":fraction(g.round,14);
+    case 41:return fraction(s.spent,5);
+    case 42:return fraction(s.forts,1);
+    case 43:return fraction(s.hits,3);
+    case 44:return fraction(s.eliminations,1);
+    case 46:return fraction(s.districts,8);
+    case 47:return fraction(s.bounties,1);
+    case 48:return fraction(s.facilities,1);
+    case 49:return s.broken?L"Missed":L"On track";
+    case 51:return fraction(s.maxCapture,5);
+    case 52:return fraction(medalCount(s.commanders),2);
+    case 53:return fraction(s.built,2);
+    case 54:return s.spent?L"Missed":L"On track";
+    case 56:return fraction(s.eliminations,2);
+    case 57:return fraction(s.maxSpent,6);
+    case 58:return fraction(s.districts,12);
+    case 59:return g.round>16?L"Missed":fraction(g.round,16);
     }
     return {};
-}
 }
 
 void Play::drawCampaign(ID2D1DeviceContext* ctx,ID2D1SolidColorBrush* brush,IDWriteTextFormat* title,
@@ -251,7 +271,7 @@ void Play::drawCampaign(ID2D1DeviceContext* ctx,ID2D1SolidColorBrush* brush,IDWr
             const float bottom=y+rowHeight-7,mid=(y+bottom)*.5f,left=38+rowHeight;
             ui.gradient({26,y,506,bottom},chosen?0x434230:field::steel,chosen?0x2c2c20:0x1c2521);
             box(26,y,30,bottom,g.color(p));
-            ctx->DrawBitmap(portrait(ctx,who.faction,who.alternate),{38,y+5,left-17,bottom-5},enabled?1.f:.62f,D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC);
+            ctx->DrawBitmap(cardArt(ctx,who.card()),{38,y+5,left-17,bottom-5},enabled?1.f:.62f,D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC);
             const bool active=g.agreement(g.current,p)!=nullptr;
             const auto districts=to_wstring(g.owned(p))+L" districts";
             if (recipients==1) {
@@ -329,10 +349,10 @@ void Play::drawCampaign(ID2D1DeviceContext* ctx,ID2D1SolidColorBrush* brush,IDWr
     bool saved=!game && fs::is_regular_file(missionPath(slot,missionPick),ec);
     // Port Meridian has vector contours but no photographic art. Fit its
     // actual district outlines into the same frame used by the city banners.
-    auto chart=[&](D2D1_RECT_F r) {
+    auto chart=[&](int index,D2D1_RECT_F r) {
         ui.gradient(r,0x1b4f57,0x0d242e);
         if (!catalog) return;
-        auto it=std::find_if(catalog->begin(),catalog->end(),[](auto& b){return b.art.empty();});
+        auto it=std::find_if(catalog->begin(),catalog->end(),[&](auto& b){return b.name==missions[index].city;});
         if (it==catalog->end()) return;
         auto b=it->bounds;
         float zoom=.94f*std::min((r.right-r.left)/(b.right-b.left),(r.bottom-r.top)/(b.bottom-b.top));
@@ -359,9 +379,9 @@ void Play::drawCampaign(ID2D1DeviceContext* ctx,ID2D1SolidColorBrush* brush,IDWr
     text(to_wstring(total)+L" / "+to_wstring(missionCount*5)+L" MEDALS",heading,892,26,1043,61,gold);
     // Groups of five, in city and objective order. A medal keeps its slot across matches.
     for (int i=0;i<missionCount*5;++i) {
-        float x=508.f+(i/5)*54.f+(i%5)*9.f;
-        box(x,30,x+8,45,field::black);
-        box(x+1,31,x+7,44,(medals&(1ull<<i))?gold:field::seam);
+        float x=508.f+(i/5)*31.5f+(i%5)*5.4f;
+        box(x,30,x+5,45,field::black);
+        box(x+.5f,31,x+4.5f,44,(medals&(1ull<<i))?gold:field::seam);
     }
     // One fade over all maps, so the lettering stays legible on dense streets.
     const D2D1_GRADIENT_STOP fade[]={{0,D2D1::ColorF(field::base,contrast?1.f:.9f)},
@@ -371,38 +391,35 @@ void Play::drawCampaign(ID2D1DeviceContext* ctx,ID2D1SolidColorBrush* brush,IDWr
     ComPtr<ID2D1LinearGradientBrush> shade;
     winrt::check_hresult(ctx->CreateLinearGradientBrush({{166,0},{241,0}},stops.Get(),&shade));
     for (int i=0;i<missionCount;++i) {
-        float y=78+76.f*i;
+        float y=78+44.f*i;
         auto& item=missions[i];
         bool selected=i==missionPick,open=total>=item.threshold;
-        int n=medalCount((medals>>(i*5))&31u);
-        box(26,y,305,y+70,field::black);
-        if (!*item.key) chart({104,y+2,303,y+68});
-        else ctx->DrawBitmap(picture(i,true),{104,y+2,303,y+68},selected?.95f:open?.68f:.36f,D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC);
-        ctx->FillRectangle({27,y+1,303,y+97},shade.Get());
+        box(26,y,305,y+40,field::black);
+        D2D1_RECT_F strip{114,y+1,304,y+39};
+        if (!*item.key) chart(i,strip);
+        else ctx->DrawBitmap(picture(i,true),strip,selected?.82f:open?.60f:.32f,D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC);
+        ctx->FillRectangle({27,y+1,304,y+39},shade.Get());
         unsigned edge=selected?gold:open?mint:field::seam;
-        ctx->DrawRectangle({26,y,305,y+70},ui.ink(edge),1);
-        box(26,y,30,y+70,edge);
-        box(39,y+6,74,y+37,selected?gold:open?mint:field::steel);
-        ui.label(field::index(i+1),heading,{39,y+11,74,y+36},selected || open?field::black:muted,DWRITE_TEXT_ALIGNMENT_CENTER);
-        text(field::upper(item.city),heading,86,y+9,295,y+36,selected?gold:open?snow:muted);
-        if (selected) ui.frame({24,y-2,307,y+72},gold,12,2);
+        ctx->DrawRectangle({26,y,305,y+40},ui.ink(edge),1);
+        box(26,y,30,y+40,edge);
+        box(36,y+6,68,y+34,selected?gold:open?mint:field::steel);
+        ui.label(field::index(i+1),heading,{36,y+9,68,y+34},selected || open?field::black:muted,DWRITE_TEXT_ALIGNMENT_CENTER);
+        text(field::upper(item.city),heading,76,y+9,227,y+36,selected?gold:open?snow:muted);
+        if (selected) ui.frame({24,y-1,307,y+41},gold,9,2);
+        box(228,y+6,298,y+34,field::black,.89f);
         if (open) {
-            text(to_wstring(n)+L" / 5 medals",body,86,y+39,225,y+66,muted);
             for (int j=0;j<5;++j) {
-                float x=39.f+7.f*j;
-                box(x,y+45,x+5,y+57,(medals&(1ull<<(i*5+j)))?gold:field::seam);
+                float x=234.f+12.f*j;
+                box(x,y+13,x+8,y+27,(medals&(1ull<<(i*5+j)))?gold:field::seam);
             }
         } else {
-            // Small padlock marks a preview that can be inspected but not yet started.
-            ui.ring(56,y+45,5,dim,2);
-            box(48,y+45,64,y+57,dim);
-            box(55,y+48,57,y+53,field::black);
-            box(79,y+35,246,y+65,field::base,contrast?1.f:.79f);
-            text(L"Unlock at "+to_wstring(item.threshold)+L" medals",body,86,y+39,246,y+66,muted);
+            ui.ring(241,y+18,5,dim,2);
+            box(234,y+18,248,y+28,dim);
+            text(to_wstring(item.threshold),body,257,y+10,297,y+34,muted);
         }
-        if (!game) hit(26,y,305,y+70,campaignSlot+i);
+        if (!game) hit(26,y,305,y+40,campaignSlot+i);
     }
-    if (!*m.key) chart({326,82,1054,270});
+    if (!*m.key) chart(missionPick,{326,82,1054,270});
     else {
         auto banner=picture(missionPick,false);
         auto size=banner->GetSize();
@@ -417,8 +434,15 @@ void Play::drawCampaign(ID2D1DeviceContext* ctx,ID2D1SolidColorBrush* brush,IDWr
     ui.frame({332,88,1048,264},snow,14,2);
     text(m.summary,body,329,277,1051,341,snow);
     std::wstring rulesText=to_wstring(m.seats)+L" factions     /     "+difficultyName(game?game->settings.difficulty:options.difficulty)+L" AI     /     ";
-    rulesText+=m.features==0?L"No facilities or negotiations":m.features==1?L"Negotiations only":
-               m.features==11?L"Negotiations, military and missile bases":L"Negotiations and all facilities";
+    if (!m.features) rulesText+=L"No facilities or negotiations";
+    else {
+        const wchar_t* features[]={L"Negotiations",L"Military",L"Broadcast",L"Missiles"};
+        bool first=true;
+        for (unsigned i=0;i<4;++i) if (m.features&(1u<<i)) {
+            if (!first) rulesText+=L", ";
+            rulesText+=features[i];first=false;
+        }
+    }
     box(326,342,1054,372,0x1b3027);
     box(326,342,329,372,mint);
     text(rulesText,body,342,346,1051,372,mint);
@@ -438,7 +462,7 @@ void Play::drawCampaign(ID2D1DeviceContext* ctx,ID2D1SolidColorBrush* brush,IDWr
             ui.line(346,y+29,353,y+21,field::black,2);
         }
         text(m.goals[i],body,370,y+11,961,y+43,i==0?snow:muted);
-        std::wstring count=game?(now?L"Earned":counter(*game,i)):(earned?L"Earned":i==0?L"Victory":L"Bonus");
+        std::wstring count=game?(now?L"Earned":goalProgress(*game,i)):(earned?L"Earned":i==0?L"Victory":L"Bonus");
         ui.label(count,body,{962,y+11,1054,y+43},now || (!game && earned)?gold:i==0?mint:muted,DWRITE_TEXT_ALIGNMENT_CENTER);
     }
     button(padInput?(game?L"Return to match   ·   B":L"City boards   ·   B"):game?L"Return to match   ·   P":L"City boards   ·   Esc",26,305,campaignBack);

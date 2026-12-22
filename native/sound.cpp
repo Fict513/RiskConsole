@@ -5,6 +5,7 @@
 #include <winrt/base.h>
 
 SoundBank::SoundBank(const std::filesystem::path& directory, bool silent) {
+    commanderFolder=directory.parent_path()/L"commanders"/L"voice";
     score.load(directory);
     std::ifstream labels(directory/L"captions.tsv");
     for (std::string line;std::getline(labels,line);) {
@@ -173,7 +174,42 @@ void SoundBank::place(Channel& c) {
     float stereo[]={1-std::max(0.f,p),0,0,1+std::min(0.f,p)};
     if (SUCCEEDED(c.voice->SetOutputMatrix(master,c.channels,2,c.channels==1?mono:stereo))) c.pan=p;
 }
-bool SoundBank::start(const Sample& s, Bus bus, unsigned delay, float volume,int district) {
+// Commanders are small, independently packaged PCM clips. Validate each
+// RIFF chunk before reusing the same mixer, mute and endpoint hot-swap path.
+bool SoundBank::voiceSample(std::ifstream& file,Sample& sample) {
+    auto bytes=file.tellg();
+    if (bytes<44 || bytes>8000000) return false;
+    file.seekg(0);
+    auto read=[&](auto& value){return bool(file.read(reinterpret_cast<char*>(&value),sizeof(value)));};
+    unsigned riff=0,size=0,wave=0,chunk=0;
+    if (!read(riff) || !read(size) || !read(wave) || riff!=0x46464952 || wave!=0x45564157 ||
+        uint64_t(size)+8!=uint64_t(bytes)) return false;
+    while (read(chunk) && read(size)) {
+        const unsigned offset=unsigned(file.tellg());
+        if (uint64_t(size)+offset>uint64_t(bytes)) return false;
+        if (chunk==0x20746d66) {
+            WAVEFORMATEX fmt{};
+            if (size<16 || !file.read(reinterpret_cast<char*>(&fmt),16) || fmt.wFormatTag!=WAVE_FORMAT_PCM ||
+                fmt.wBitsPerSample!=16 || !fmt.nChannels || fmt.nChannels>2 ||
+                fmt.nSamplesPerSec<8000 || fmt.nSamplesPerSec>96000) return false;
+            sample.rate=fmt.nSamplesPerSec;sample.channels=fmt.nChannels;
+        } else if (chunk==0x61746164 && sample.channels) {
+            sample.offset=offset;sample.size=size;
+            return size>0 && size%(sample.channels*2)==0;
+        }
+        file.seekg(offset+size+(size&1u));
+    }
+    return false;
+}
+bool SoundBank::commander(int card,const char* cue) {
+    if (!language || !master || !volumeSteps[2] || card<0 || card>=15) return false;
+    std::ifstream file(commanderFolder/(std::to_string(card)+"_"+cue+".wav"),std::ios::binary|std::ios::ate);
+    Sample s;
+    if (!voiceSample(file,s)) return false;
+    halt(Speech);currentText.clear();spoken=GetTickCount64();
+    return start(s,Speech,0,.84f,-1,&file);
+}
+bool SoundBank::start(const Sample& s, Bus bus, unsigned delay, float volume,int district,std::ifstream* external) {
     if (!master) return false;
     auto it=std::find_if(voices.begin(),voices.end(),[](const Channel& c){return !c.active();});
     if (it==voices.end() && bus!=Action)
@@ -195,9 +231,10 @@ bool SoundBank::start(const Sample& s, Bus bus, unsigned delay, float volume,int
     // Keep delayed layers on the same audio clock, even if the UI thread skips a frame.
     size_t pad=size_t(delay)*s.rate/1000*format.nBlockAlign;
     c.pcm.resize(pad+s.size,0);
-    data.clear();
-    data.seekg(s.offset);
-    if (!data.read(reinterpret_cast<char*>(c.pcm.data()+pad),s.size)) return false;
+    auto& stream=external?*external:data;
+    stream.clear();
+    stream.seekg(s.offset);
+    if (!stream.read(reinterpret_cast<char*>(c.pcm.data()+pad),s.size)) return false;
     if (FAILED(engine->CreateSourceVoice(&c.voice,&format,XAUDIO2_VOICE_NOPITCH))) return false;
     XAUDIO2_BUFFER buffer{};
     buffer.Flags=XAUDIO2_END_OF_STREAM;
@@ -292,7 +329,18 @@ void SoundBank::music(const std::string& cue,UINT variant,bool quiet,bool hold) 
     score.mix(master?engine.Get():nullptr,cue,variant,volumeSteps[0]*.25f,speaking||quiet,hold);
 }
 void SoundBank::verify(std::ostream& log) {
+    pollOutput();
     score.verify(master?engine.Get():nullptr,log);
+    int priorLanguage=language;
+    language=1;
+    for (int card=0;card<15;card++) for (auto cue:{"select","battle","win","loss"}) {
+        std::ifstream file(commanderFolder/(std::to_string(card)+"_"+cue+".wav"),std::ios::binary|std::ios::ate);
+        Sample sample;
+        if (!voiceSample(file,sample) || (master && muted && volumeSteps[2] && !commander(card,cue)))
+            throw std::runtime_error("Invalid commander voice "+std::to_string(card)+" "+cue);
+    }
+    stop();language=priorLanguage;
+    log<<"Validated all 60 commander WAVs"<<(master && muted && volumeSteps[2]?" and muted XAudio2 submissions":"")<<".\n";
     std::map<unsigned,Sample> unique;
     for (auto& e:events) for (auto& layer:e.second)
         for (auto& s:layer.second) unique[s.offset]=s;
@@ -377,13 +425,17 @@ void SoundBank::verify(std::ostream& log) {
         log<<"Camera-relative mono and stereo effects, offscreen falloff and 2D reset passed on "<<outputs<<" output channels.\n";
         effect("UI_Button_EndPhase");
         say("Attack_StartPhase_01",false,true);
-        Sleep(80);
+        const auto began=GetTickCount64();
         int played=0;
-        for (auto& c:voices) if (c.voice) {
-            XAUDIO2_VOICE_STATE state{};
-            c.voice->GetState(&state);
-            if (state.SamplesPlayed || !state.BuffersQueued) ++played;
-        }
+        do {
+            Sleep(10);
+            played=0;
+            for (auto& c:voices) if (c.voice) {
+                XAUDIO2_VOICE_STATE state{};
+                c.voice->GetState(&state);
+                if (state.SamplesPlayed || !state.BuffersQueued) ++played;
+            }
+        } while (played<2 && GetTickCount64()-began<2500);
         if (played<2) throw std::runtime_error("XAudio2 playback did not advance");
         log << "XAudio2 advanced " << played << " muted source voices. ";
         stop();

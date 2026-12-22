@@ -36,6 +36,7 @@ struct CityFrame {
     enum Actor : UINT { Dropship, Relay, Flyover, Walker, Cover, Orbital, ActorCount } actor=Dropship;
     static constexpr UINT frames[ActorCount]={393,153,242,702,87,122};
     float waterTime=0,rain=0;
+    UINT climate=0,dayCycle=0;
     std::array<CitySite,64> sites{};
     FieldFrame field;
 };
@@ -97,6 +98,7 @@ public:
     void stage(ID3D11Device* device,const CityFrame& frame,D2D1_MATRIX_3X2_F transform,float sx,float sy,UINT flags);
 private:
     FieldUnits units;
+    std::array<float,4> scorch(const CityFrame& frame,int id) const;
     void stageField(const CityFrame& frame,const FieldUnits::Camera& camera,float scale);
     void loadModels(ID3D11Device* device,ID3D11DeviceContext* context,const std::filesystem::path& folder);
     void loadMotion(ID3D11Device* device,ID3D11DeviceContext* context,CityFrame::Actor type);

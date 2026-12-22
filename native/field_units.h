@@ -17,10 +17,11 @@ struct FieldUnits {
     struct Camera {float x[4],y[4],z[4],right[4],up[4];};
     struct Metrics {
         int people=0,lookouts=0,armor=0,running=0,falls=0,stains=0,shots[2]{};
+        int helicopters=0,missiles=0,craters=0,wrecks=0;
         std::array<int,64> standing{};
         int defending=-1;
     };
-    enum Model { Scout, Infantry, Support, Runner, Slugger, Small, Vehicle, Ground, Glint, Count };
+    enum Model { Scout, Infantry, Support, Runner, Slugger, Small, Vehicle, Helicopter, Rotor, Missile, Wreck, Rubble, Ground, Glint, Count };
     struct Batch {
         UINT first=0,count=0;
         std::vector<Instance> instances;

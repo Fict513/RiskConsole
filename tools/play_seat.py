@@ -50,7 +50,7 @@ class Seat:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--game", type=Path, default=Path("build/RiskConsole-1.6.exe"))
+    parser.add_argument("--game", type=Path, default=Path("build/RiskConsole-1.7.exe"))
     parser.add_argument("--config", type=Path)
     parser.add_argument("--journal", type=Path, help="New file for the private replay. Requires --config.")
     args = parser.parse_args()

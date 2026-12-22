@@ -180,7 +180,7 @@ std::wstring Play::describeOrder(Command c,int actor) const {
     case Order::Recruit: return L"Recruit in "+name(c.to)+L"  ·  2 stars";
     case Order::Build: return std::wstring(facilityName(Facility(c.amount)))+L" in "+name(c.to)+L"  ·  "+stars(g.rules.facilityCosts[c.amount]);
     case Order::Roll: return path()+L"  ·  Up to "+n+(c.amount==1?L" die":L" dice");
-    case Order::ArmPower: return L"Arm "+g.abilityName(actor)+(g.players[actor].alternate && g.players[actor].faction==0?L"  ·  1 star on use":L"");
+    case Order::ArmPower: return L"Arm "+g.abilityName(actor)+(g.players[actor].card()==5?L"  ·  1 star on use":L"");
     case Order::Fire: return L"Base action   "+path();
     case Order::Airlift: return L"Airlift "+n+L"   "+path();
     case Order::Move: return L"Move "+n+L"   "+path();
@@ -218,7 +218,7 @@ int Play::suggestMove() {
         line="TacticalSupportFortify1";
     } else if (move.order==Order::ArmPower) {
         auto& leader=g.players[g.current];
-        line=leader.faction==2 && !leader.alternate?"Attack_AbilityForcefield_01":"Attack_AbilityGeneric_01";
+        line=leader.card()==2?"Attack_AbilityForcefield_01":"Attack_AbilityGeneric_01";
     } else if (move.order==Order::Fire) {
         line="Attack_MissileAvailable_01";
     } else if (move.order==Order::EndPhase) {

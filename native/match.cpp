@@ -13,6 +13,23 @@ const std::array<Faction, 5> factions{{
     {L"Confederation of Gaia", 0x529678, L"Brook", L"Anti-air cover", L"Nia Okoro", L"Triage", L"okoro.png"},
     {L"Obsidian Order", 0x9976bb, L"Weller", L"Mech support", L"Jun Kade", L"Dual telemetry", L"kade.png"}
 }};
+const wchar_t* cardName(int card) {
+    static constexpr const wchar_t* names[]={L"Liv Solberg",L"Ren Mori",L"Imani Noor",L"Tariq Hale",L"Elin Voss"};
+    return card>=10?names[card-10]:card>=5?factions[card-5].recruit:factions[card].leader;
+}
+const wchar_t* cardAbility(int card) {
+    static constexpr const wchar_t* names[]={L"Polar shield",L"First light",L"Supply cache",L"Breakwater",L"Airlift reserve"};
+    return card>=10?names[card-10]:card>=5?factions[card-5].recruitAbility:factions[card].leaderAbility;
+}
+const wchar_t* cardHelp(int card) {
+    static constexpr const wchar_t* help[]={
+        L"Add one troop and shield the launch district against two rolls.",
+        L"Add two more points to your highest attack die.",
+        L"Earn two stars if this roll defeats a defending troop.",
+        L"Strip shields and limit the defender to one die for this roll.",
+        L"Land three extra troops at your commander's position before rolling."};
+    return card>=10?help[card-10]:powerHelp(card%5,card>=5);
+}
 const wchar_t* styleName(Style s) {
     static const wchar_t* names[] = {L"Defensive", L"Balanced", L"Aggressive", L"Opportunistic", L"Strategic"};
     return names[static_cast<int>(s)];
@@ -52,10 +69,10 @@ std::wstring Match::sideName(int side) const {
     return factions[players[side].faction].name;
 }
 std::wstring Match::leaderName(int side) const {
-    auto& f = factions[players[side].faction]; return players[side].alternate ? f.recruit : f.leader;
+    return cardName(players[side].card());
 }
 std::wstring Match::abilityName(int side) const {
-    auto& f = factions[players[side].faction]; return players[side].alternate ? f.recruitAbility : f.leaderAbility;
+    return cardAbility(players[side].card());
 }
 
 int dailyBoard(unsigned date) {
@@ -64,12 +81,12 @@ int dailyBoard(unsigned date) {
 }
 
 Settings presetSettings(int preset,unsigned seed,int card) {
-    if (preset<0 || preset>3 || card<0 || card>=10) throw std::invalid_argument("Unknown preset or commander");
+    if (preset<0 || preset>3 || card<0 || card>=15) throw std::invalid_argument("Unknown preset or commander");
     Settings s{};
     s.seed=seed;
     if (preset==3) card=int((seed/3u)%10u);
     s.humanFaction=card%5;
-    s.newLeader=card>=5;
+    s.chooseLocal(0,card);
     switch (preset) {
     case 0: s.seats=2; s.hallsToWin=2; s.finalRound=10; break;
     case 1: s.seats=5; s.conquest=true; s.forcedStyle=2; s.finalRound=10; break;
@@ -110,30 +127,49 @@ Match::Match(const Board& b, const GameRules& r, Settings s) : board(b), rules(r
         b.districts.size()<size_t(s.seats+s.neutrals) ||
         b.districts.size() < size_t(s.seats) || b.regions.size() < size_t(s.hallsToWin))
         throw std::runtime_error("Unsupported custom match settings");
+    if(s.home< -1 || s.home>=int(b.districts.size()) || s.homeTroops<0 || s.homeTroops>12 ||
+       s.openingStars<0 || s.openingStars>10 || s.operation<0 || s.operation>3 ||
+       (s.manual && (s.home!=-1 || s.homeTroops)) || (s.newLeader && s.thirdLeader))
+        throw std::runtime_error("Invalid starting position or variant");
     auto cards=s.lineup();
     players.resize(s.seats+s.neutrals);
     cells.resize(b.districts.size());
     bountyCaptures.resize(players.size());
     std::vector<int> deal(cells.size());
     std::iota(deal.begin(), deal.end(), 0);
-    std::shuffle(deal.begin(), deal.end(), random);
+    if(s.portable) dealPortable(deal,random);
+    else std::shuffle(deal.begin(), deal.end(), random);
+    if(s.home>=0) std::iter_swap(deal.begin(),std::find(deal.begin(),deal.end(),s.home));
     for (size_t i = 0; i < deal.size(); ++i) cells[deal[i]].owner = static_cast<int>(i % players.size());
     const int initialArmies[] = {0, 0, 40, 35, 30, 25};
     for (int p = 0; p < s.seats; ++p) {
         Player& player = players[p];
         player.faction = cards[p]%5;
         player.human = p<s.humans && !s.spectator;
-        player.alternate = cards[p]>=5;
+        player.third = cards[p]>=10;
+        player.alternate = !player.third && cards[p]>=5;
+        player.stars=s.openingStars;
         player.style = s.forcedStyle < 0 ? static_cast<Style>((p + 1) % 3) : static_cast<Style>(s.forcedStyle);
         std::vector<int> tiles;
         for (int j : deal) if (cells[j].owner == p) tiles.push_back(j);
         std::uniform_int_distribution<size_t> location(0, tiles.size() - 1);
-        for (int n = static_cast<int>(tiles.size()); n < initialArmies[s.seats]; ++n) ++cells[tiles[location(random)]].troops;
+        for (int n = static_cast<int>(tiles.size()); n < initialArmies[s.seats]; ++n) ++cells[tiles[s.portable?sampleBounded(random,unsigned(tiles.size())):location(random)]].troops;
         player.commander = *std::max_element(tiles.begin(), tiles.end(), [&](int a, int t) {return cells[a].troops < cells[t].troops;});
     }
+    if(s.home>=0) players[0].commander=s.home;
+    for(int p=0;p<s.seats;++p) cells[players[p].commander].troops+=s.homeTroops;
     initializeModes();
 }
 
+bool Match::visible(int district,int side) const {
+    if(!valid(district)) return false;
+    if(!settings.fog || settings.spectator || placing() || winner>=0) return true;
+    if(side<0) side=players[current].human?current:hero;
+    if(cells[district].owner==side) return true;
+    for(auto edge:board.districts[district].links)
+        if(!edge.ghost && cells[edge.to].owner==side) return true;
+    return false;
+}
 bool Match::valid(int n) const { return n >= 0 && static_cast<size_t>(n) < cells.size(); }
 int Match::owned(int side) const {
     return static_cast<int>(std::count_if(cells.begin(), cells.end(), [side](auto& c){return c.owner == side;}));
@@ -215,12 +251,17 @@ void Match::findHall() {
 }
 void Match::victory() {
     bool lastPlayer=settings.neutrals && !owned(1-current);
-    if ((!settings.conquest && halls(current) >= settings.hallsToWin) || owned(current) == int(cells.size()) || lastPlayer) {
+    bool success=halls(current)>=settings.hallsToWin;
+    if(settings.operation==1) success=owned(current)*2>int(cells.size());
+    if(settings.operation==2) success=halls(current)>=2 && players[current].stars>=5;
+    if(settings.operation==3) success=owned(current)>=8 && halls(current)>=2;
+    if ((!settings.conquest && success) || owned(current) == int(cells.size()) || lastPlayer) {
         winner = current; phase = Phase::Finished; pendingRegion = -1; armed = false;
         message = sideName(current) + L" controls the city.";
     }
 }
 void Match::startTurn(int side) {
+    if(settings.portable) for(auto& anger:grudges[side]) anger=std::max(0,anger-1);
     current = side; phase = Phase::Draft; draft = reinforcements(side);
     offered=false;
     if (!treaties.empty()) settleOffers(side);
@@ -231,7 +272,7 @@ void Match::startTurn(int side) {
         if(cell.owner==side && cell.facility==Facility::Broadcast) ++players[side].stars;
     }
     antiAirTarget = -1; antiAirUses = 0;
-    powerCharges = players[side].faction == 4 && !players[side].alternate ? 2 : 1;
+    powerCharges = players[side].card()==4 ? 2 : 1;
     players[side].stars += halls(side);
     lastFrom = lastTo = -1;
     message = sideName(side) + L" receives " + std::to_wstring(draft) + L" troops.";
@@ -314,6 +355,7 @@ void Match::battle(int from, int to, int requestDice) {
     auto& source = cells[from]; auto& target = cells[to];
     auto& p = players[current];
     lastFrom = from; lastTo = to; ++attackRolls;
+    if (armed && p.commander==from && p.card()==13) target.shield=0;
     if (target.shield > 0) {
         lastClash.blocked=1;
         --target.shield; message = board.districts[to].name + L" repelled the attack with its shield."; return;
@@ -321,13 +363,15 @@ void Match::battle(int from, int to, int requestDice) {
     const bool leading = p.commander == from;
     bool power = armed && leading;
     if (power) { armed = false; --powerCharges; }
-    std::uniform_int_distribution<int> d6(1, 6);
-    if (power && !p.alternate) {
+    if(power && p.third) {
+        if(p.faction==0) {++source.troops;source.shield=std::max(2,source.shield);}
+        if(p.faction==4) source.troops+=3;
+    } else if (power && !p.alternate) {
         if (p.faction == 0) target.troops = std::max(1, target.troops - 3);
         if (p.faction == 2) source.shield = 3;
         if (p.faction == 3) { antiAirTarget = to; antiAirUses = 2; }
         if (p.faction == 4) {
-            int roll = d6(random);
+            int roll = die();
             if (roll == 1) source.troops = std::max(1, source.troops - 1);
             else target.troops = std::max(1, target.troops - (roll > 3 ? 2 : 1));
         }
@@ -342,16 +386,18 @@ void Match::battle(int from, int to, int requestDice) {
         }
     }
     int a = std::min(requestDice, source.troops - 1), d = std::min(2, target.troops);
+    if(power && p.card()==13) d=1;
     lastClash.strength[0]=std::max(lastClash.strength[0],source.troops);
-    lastClash.orbital=power && !p.alternate && p.faction==0;
+    lastClash.orbital=power && p.card()==0;
     lastClash.lost[0]=lastClash.strength[0]-source.troops;
     if (!a) { message = L"Mech support cost the last available attacking troop."; return; }
     std::array<int, 3> atk{}, def{};
-    for (int i = 0; i < a; ++i) atk[i] = d6(random);
-    for (int i = 0; i < d; ++i) def[i] = d6(random);
+    for (int i = 0; i < a; ++i) atk[i] = die();
+    for (int i = 0; i < d; ++i) def[i] = die();
     std::sort(atk.rbegin(), atk.rend()); std::sort(def.rbegin(), def.rend());
     rolledAttack=atk;rolledDefense=def;
     if (leading) ++atk[0];
+    if (power && p.card()==11) atk[0]+=2;
     if (players[target.owner].commander == to) ++def[0];
     if (target.hall || target.facility==Facility::Military) for (int i = 0; i < d; ++i) ++def[i];
     if (power && p.alternate && p.faction == 4 && a >= 2) ++atk[1];
@@ -360,7 +406,8 @@ void Match::battle(int from, int to, int requestDice) {
         if (atk[i] > def[i]) ++defenderLoss; else ++attackerLoss;
     }
     if (leading && antiAirTarget == to && antiAirUses && attackerLoss == 2) {attackerLoss = 0; --antiAirUses;}
-    if (power && !p.alternate && p.faction == 1) defenderLoss = std::min(4, 2 * defenderLoss);
+    if (power && p.card()==12 && defenderLoss) p.stars+=2;
+    if (power && p.card()==1) defenderLoss = std::min(4, 2 * defenderLoss);
     if (power && p.alternate && p.faction == 3) attackerLoss = std::max(0, attackerLoss - 1);
     source.troops -= attackerLoss; target.troops = std::max(0, target.troops - defenderLoss);
     // Record losses before occupation transfers the surviving garrison.
@@ -389,6 +436,10 @@ OrderCheck Match::submit(int seat,Command c) {
     const auto old=valid(c.to)?cells[c.to]:DistrictState{};
     lastClash={};
     if (c.order==Order::Roll || c.order==Order::Fire) {
+        if(settings.portable && old.owner>=0 && !neutral(old.owner)) {
+            int& memory=grudges[old.owner][side];
+            memory=std::min(12,memory+(agreement(side,old.owner)?7:old.hall?4:2));
+        }
         const auto& src=cells[c.from];
         lastClash={{c.from,c.to},{src.troops,old.troops},{},{color(src.owner),color(old.owner)}};
     }
@@ -422,7 +473,7 @@ OrderCheck Match::submit(int seat,Command c) {
         if (!treaties.empty()) finishOffer(old.owner);
         auto& base=cells[c.from]; auto& target=cells[c.to];
         base.fired=true; lastFrom=c.from; lastTo=c.to;
-        int roll=std::uniform_int_distribution<int>(1,6)(random);
+        int roll=die();
         lastClash.base=1;
         if (roll==1) {
             base.facility=Facility::None; base.troops=std::max(1,base.troops-1);
@@ -474,6 +525,8 @@ OrderCheck Match::submit(int seat,Command c) {
     default: throw std::logic_error("Unexpected command after validation");
     }
     if(c.order!=Order::Roll && c.order!=Order::Occupy && c.order!=Order::PlaceHall) occupationMinimum=0;
+    ruin.record(lastClash);
+    if(settings.operation && winner<0 && !placing() && phase!=Phase::Council) victory();
     if (isCampaign()) trackMission(side,c,old,commander);
     for (int n : {int(c.order), c.from, c.to, c.amount, current, draft, lastFrom, lastTo}) {
         history ^= static_cast<std::uint32_t>(n); history *= 1099511628211ull;
@@ -509,6 +562,12 @@ std::string Match::fingerprint() const {
         for (int card:settings.guests) out<<' '<<card;
         stats.append(out);
         for (auto t:treaties) out<<" pact "<<t.from<<' '<<t.to<<' '<<t.stars<<' '<<t.ends;
+    }
+    if(settings.portable) {
+        out<<" expedition "<<settings.home<<' '<<settings.homeTroops<<' '<<settings.openingStars
+           <<' '<<settings.operation<<' '<<settings.fog;
+        for(const auto& p:players) out<<' '<<p.card();
+        for(const auto& row:grudges) for(int score:row) out<<' '<<score;
     }
     return out.str();
 }

@@ -100,7 +100,7 @@ function createBoard(host, board, select, inspect) {
             circle.setAttribute('stroke',active||highlighted?stroke:color);
             circle.setAttribute('fill',active?'#ffdb78':'#10212c');
             count.setAttribute('fill',active?'#071921':'white');
-            count.textContent=c.troops||'·';
+            count.textContent=c.hidden?'?':c.troops||'·';
             badge.textContent=(p?.commander===i?'★':'')+(c.hall?'⚑':'')+
                 ['','M','B','R'][c.facility]+(c.shield?'◆':'');
         });

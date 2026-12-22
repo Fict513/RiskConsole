@@ -64,10 +64,10 @@ private:
         ComPtr<ID3D11RenderTargetView> target;
         ComPtr<ID3D11ShaderResourceView> source;
     };
-    struct ScreenData {float screen[4],plane[4],offset[4],weather[4];};
+    struct ScreenData {float screen[4],plane[4],offset[4],weather[4],sky[4],sun[4];};
     Image mirror,finalColor;
     ComPtr<ID3D11DepthStencilView> mirrorDepth;
-    ComPtr<ID3D11ShaderResourceView> sceneSource;
+    ComPtr<ID3D11ShaderResourceView> sceneSource,sceneDepth;
     ComPtr<ID3D11VertexShader> screenShader;
     ComPtr<ID3D11PixelShader> waterShader,finishShader;
     ComPtr<ID3D11Buffer> screenConstants;

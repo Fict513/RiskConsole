@@ -624,12 +624,12 @@ void verifyMatches(const std::vector<Board>& boards, const GameRules& rules, std
             run(boards[city],rules,s,1);
         }
     }
-    log<<completed<<" three-player comparisons on 60 fixed openings, each preset played every seat in each opening.\n";
+    log<<completed<<" three-player comparisons on "<<boards.size()*10<<" fixed openings, each preset played every seat in each opening.\n";
     for(int i=0;i<3;++i) {
         require(wins[i]>0,"A preset never won across the fixed comparison suite");
         log<<winrt::to_string(styleName(Style(i)))<<" won "<<wins[i]<<" of "<<completed<<". Seat "<<i+1<<" won "<<seatWins[i]<<".\n";
     }
-    log<<"All 18 same-preset matches (six boards by three presets) also reached victory.\n";
+    log<<"All "<<boards.size()*3<<" same-preset matches also reached victory.\n";
     int pairs=0;
     for (size_t city=0;city<boards.size();++city) for (int style=0;style<5;++style) {
         for (int level=0;level<4;++level) {
@@ -640,7 +640,7 @@ void verifyMatches(const std::vector<Board>& boards, const GameRules& rules, std
             ++pairs;
         }
     }
-    log<<pairs<<" paired matches covering four difficulty levels, five personalities and six cities finished with identical dice and orders.\n";
+    log<<pairs<<" paired matches covering four difficulty levels, five personalities and "<<boards.size()<<" cities finished with identical dice and orders.\n";
     for (const auto& board:boards) if (board.name==L"Shanghai") {
         Settings s{};s.spectator=true;s.seats=4;s.seed=7226215;s.forcedStyle=0;s.connectedFortify=true;
         Match g(board,rules,s);

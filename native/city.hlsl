@@ -51,6 +51,10 @@ Surface CityVS(Input v,uint index : SV_VertexID) {
     n.xz=turn(n.xz,rotation.xy);
     p=p*anchor.z+float3(anchor.x,0,anchor.y);
     if (anchor.w>=5) p.y+=tint.a;
+    if (anchor.w==0 && orientation.w>0) {
+        float fall=1-smoothstep(.30,1.,length(p.xz-orientation.xy)/orientation.z);
+        p.y*=1-orientation.w*fall;
+    }
     o.world=p;
     o.normal=n;
     o.uv=v.uv;
@@ -422,6 +426,11 @@ float4 CityPS(Surface i) : SV_Target {
     }
     if (anchor.w==0 && mapped && kind!=3 && kind!=4)
         color=keyline(color,i,code,scale,facing,key);
+    if (anchor.w==0 && orientation.w>0) {
+        float scorch=1-smoothstep(.27,1.12,length(i.world.xz-orientation.xy)/orientation.z);
+        float ash=materialNoise(floor(i.world.xz*8.));
+        color=lerp(color,float3(.12,.084,.061)*(.8+ash),saturate(scorch*orientation.w*1.42));
+    }
     if (mode.z==0) color=illuminate(color,i.world,n,i.position.xy,.23+.17*key);
     color+=windows;
     if (flare.w>0) {

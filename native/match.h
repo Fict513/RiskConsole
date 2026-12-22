@@ -73,6 +73,19 @@ const wchar_t* difficultyName(int level);
 const wchar_t* phaseName(Phase phase);
 const wchar_t* powerHelp(int faction, bool alternate);
 
+const wchar_t* cardName(int card);
+const wchar_t* cardAbility(int card);
+const wchar_t* cardHelp(int card);
+
+// Keep the random stream identical across MSVC and libc++ for new journals.
+inline unsigned sampleBounded(std::mt19937& rng,unsigned bound) {
+    unsigned n, minimum=(0u-bound)%bound;
+    do {n=rng();} while(n<minimum);
+    return n%bound;
+}
+inline void dealPortable(std::vector<int>& values,std::mt19937& rng) {
+    for(unsigned i=unsigned(values.size());i>1;--i) std::swap(values[i-1],values[sampleBounded(rng,i)]);
+}
 struct Settings {
     int seats = 3, humanFaction = 0, hallsToWin = 3;
     int forcedStyle = -1;  // -1 cycles through the three opponent profiles.
@@ -82,6 +95,8 @@ struct Settings {
     int mission=-1, humans=1, neutrals=0, finalRound=0;
     bool manual=false, diplomacy=false, conquest=false;
     std::array<int,4> guests{{-1,-1,-1,-1}};
+    bool portable=false, thirdLeader=false, fog=false;
+    int home=-1, homeTroops=0, openingStars=0, operation=0;
     std::array<int,5> lineup() const;
     void chooseLocal(int seat,int card);
     void resizeLocal(int count);
@@ -103,6 +118,8 @@ struct Player {
     int faction = 0, stars = 0, commander = -1;
     bool alternate = false, human = false;
     Style style = Style::Balanced;
+    bool third=false;
+    int card() const {return faction+(third?10:alternate?5:0);}
 };
 struct DistrictState {
     int owner = -1, troops = 1, shield = 0;
@@ -190,6 +207,10 @@ public:
     // Presentation only. Capture unmodified faces without drawing any additional random numbers.
     std::array<int,3> rolledAttack{}, rolledDefense{};
     Clash lastClash{};
+    Ruins ruin{};
+    bool visible(int district,int side=-1) const;
+    std::array<std::array<int,5>,5> grudges{};
+    int die() {return settings.portable ? 1+int(sampleBounded(random,6)) : std::uniform_int_distribution<int>(1,6)(random);}
     std::wstring message;
     std::uint64_t history = 1469598103934665603ull;
 private:

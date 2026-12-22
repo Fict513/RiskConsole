@@ -23,6 +23,7 @@ public:
     bool pollOutput();
     void effect(const std::string& event,float volume=.42f,int district=-1);
     void listen(const std::vector<D2D1_POINT_2F>& markers,D2D1_RECT_F viewport,bool spatial);
+    bool commander(int card,const char* cue);
     void say(const std::string& event, bool synchronized=false, bool priority=false, const std::string& place={});
     void film(const std::string& event);
     void stop();
@@ -72,6 +73,8 @@ private:
     std::wstring currentText,followingText;
     ULONGLONG textStart=0,textSwitch=0,textEnd=0;
     void prepareSubtitle(const std::string& event,const std::string& place,bool timed);
+    std::filesystem::path commanderFolder;
+    static bool voiceSample(std::ifstream& file,Sample& s);
     std::ifstream data;
     Microsoft::WRL::ComPtr<IXAudio2> engine;
     IXAudio2MasteringVoice* master=nullptr;
@@ -85,5 +88,5 @@ private:
     ULONGLONG spoken=0;
     void halt(Bus bus);
     unsigned play(const std::string& key, Bus bus, float volume, bool timed=false, unsigned lead=0,int district=-1);
-    bool start(const Sample& sample, Bus bus, unsigned delay, float volume,int district=-1);
+    bool start(const Sample& sample, Bus bus, unsigned delay, float volume,int district=-1,std::ifstream* external=nullptr);
 };

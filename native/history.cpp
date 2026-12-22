@@ -59,6 +59,7 @@ void Play::loadPreview() {
 void Play::scrubTo(size_t position) {
     if (!tape || !game) return;
     KillTimer(window,historyTimer);playing=false;
+    clipPlaying=false;
     tape->seek(game,position);
     fieldBattle={};
     InvalidateRect(window,nullptr,FALSE);
@@ -71,6 +72,7 @@ void Play::watch(const Match& saved,std::vector<std::wstring> reasons) {
     fresh->seek(start,0);
     selectCity(size_t(&saved.board-catalog->data()));
     resetMedia();tape=std::move(fresh);game=std::move(start);
+    clipIn=0;clipOut=tape->log.size();clipPlaying=false;
     library=false;playing=false;source=-1;targetMode=0;recapRound=0;motionDuration=0;
 }
 bool Play::timelineKey(UINT key) {
@@ -98,6 +100,9 @@ bool Play::timelineKey(UINT key) {
         case VK_HOME:return timeline(replayStart);
         case VK_END:return timeline(replayEnd);
         case 'F':return timeline(replaySpeed);
+        case VK_OEM_4:return timeline(markIn);
+        case VK_OEM_6:return timeline(markOut);
+        case 'E':return timeline(saveHighlight);
     }
     return false;
 }
@@ -110,12 +115,65 @@ void Play::replayTick() {
     if (side!=game->current) turnOverview=true;
     if (game->lastClash.active()) presentClash();
     else fieldBattle.finish();
-    if (game->orders().size()>=tape->log.size()) {playing=false;KillTimer(window,historyTimer);}
+    if (game->orders().size()>=(clipPlaying?clipOut:tape->log.size())) {
+        playing=clipPlaying=false;KillTimer(window,historyTimer);buttons.clear();
+    }
     InvalidateRect(window,nullptr,FALSE);
+}
+std::wstring Play::highlightCaption() const {
+    if (!game || !tape || game->orders().empty()) return {};
+    auto n=game->orders().size()-1;
+    const int actor=tape->actors.at(n);
+    if (game->winner>=0) return game->sideName(game->winner)+L"   /   Victory";
+    return game->leaderName(actor)+L"   /   "+describeOrder(tape->log.at(n),actor);
 }
 bool Play::timeline(UINT id) {
     if (overlay() || (game && !tape)) return true;
     notice.clear();scrub={};
+    if (id>=markIn && id<=resetHighlight) {
+        if (!game || !tape || tape->log.empty()) return true;
+        KillTimer(window,historyTimer);playing=clipPlaying=false;
+        const auto n=tape->log.size(),at=game->orders().size();
+        // Boundary N denotes the frame after order N. Always retain at
+        // least one order between marks, including at either endpoint.
+        if (id==markIn) {
+            clipIn=std::min(at,n-1);
+            if (clipOut<=clipIn) clipOut=clipIn+1;
+        } else if (id==markOut) {
+            clipOut=std::max<size_t>(at,1);
+            if (clipIn>=clipOut) clipIn=clipOut-1;
+        } else if (id==resetHighlight) {
+            clipIn=0;clipOut=n;
+        } else if (id==previewHighlight) {
+            scrubTo(clipIn);
+            playing=clipPlaying=true;turnOverview=true;
+            SetTimer(window,historyTimer,700u>>pace,nullptr);
+        } else if (id==saveHighlight && writeVideo) {
+            wchar_t file[32768]=L"RiskConsole highlight.mp4";
+            OPENFILENAMEW dlg{};
+            dlg.lStructSize=sizeof(dlg);dlg.hwndOwner=window;
+            dlg.lpstrFile=file;dlg.nMaxFile=DWORD(std::size(file));
+            dlg.lpstrTitle=L"Export clip   ·   1280 × 720   ·   24 fps   ·   silent";
+            dlg.lpstrDefExt=L"mp4";
+            dlg.lpstrFilter=L"MPEG-4 video (*.mp4)\0*.mp4\0";
+            dlg.Flags=OFN_NOCHANGEDIR|OFN_OVERWRITEPROMPT|OFN_PATHMUSTEXIST|OFN_EXPLORER;
+            const bool chosen=fileChoice?fileChoice(dlg,true):GetSaveFileNameW(&dlg)!=FALSE;
+            if (chosen) {
+                try {
+                    if (_wcsicmp(fs::path(file).extension().c_str(),L".mp4")!=0)
+                        throw std::runtime_error("Choose a file ending in .mp4.");
+                    writeVideo(file,clipIn,clipOut);
+                } catch (const winrt::hresult_error& e) {
+                    if (fileChoice) throw;
+                    dialog(e.message().c_str(),L"Video export failed",MB_OK|MB_ICONERROR);
+                } catch (const std::exception& e) {
+                    if (fileChoice) throw;
+                    dialog(winrt::to_hstring(e.what()).c_str(),L"Video export failed",MB_OK|MB_ICONERROR);
+                }
+            }
+        }
+        focus=-1;buttons.clear();refresh();return true;
+    }
     if (id==historyBack || (id==historyOpen && (library || tape))) {
         if (tape) {
             KillTimer(window,historyTimer);playing=false;game.reset();tape.reset();library=true;fieldBattle={};turnOverview=false;
@@ -157,6 +215,7 @@ bool Play::timeline(UINT id) {
             } catch (const std::exception&) {notice=L"This entry failed verification. Other matches are still available.";}
         }
     } else if (tape) {
+        if (id!=replaySpeed) clipPlaying=false;
         size_t pos=game->orders().size(),end=tape->log.size();
         if (id==replayToggle) {
             playing=!playing;

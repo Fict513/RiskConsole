@@ -15,7 +15,7 @@ struct Mission {
     const wchar_t* goals[5];
 };
 using MedalMask = std::uint64_t;
-inline constexpr int missionCount=7;
+inline constexpr int missionCount=12;
 extern const Mission missions[missionCount];
 struct MissionStats {
     unsigned districts=0,bases=0,towers=0,facilities=0,commanders=0,eliminations=0;

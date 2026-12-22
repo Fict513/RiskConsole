@@ -3,9 +3,13 @@ cbuffer Effects : register(b0) {
     float4 screen;         // reciprocal pixel size, pixels per city unit, sine of view tilt
     float4 inversePlane;   // screen to world rotation+scale
     float4 offset;         // world translation and DPI ratio
-    float4 weather;        // elapsed seconds, precipitation strength
+    float4 weather;        // seconds, precipitation, climate, time-of-day mode
+    float4 skyAxis;        // horizontal view vector, cosine of tilt, depth samples
+    float4 daylight;       // night, twilight, AO, cinematic
 };
 Texture2D<float4> source : register(t0);
+Texture2D<float> sceneZ : register(t10);
+Texture2DMS<float> multiZ : register(t11);
 SamplerState linearClamp : register(s0);
 
 float4 ScreenVS(uint id : SV_VertexID) : SV_Position {
@@ -97,6 +101,12 @@ float4 WaterPS(float4 position : SV_Position) : SV_Target {
     glints+=lerp(float3(.35,.49,.42),gold,sun)*crest*(.12+.25*detail);
     glints+=float3(.065,.137,.16)*rings;
     glints+=float3(.67,.90,.71)*chart(world);
+    // A broken specular trail aligned to the surface normal, including
+    // reflected vehicle lights and windows outside the central ripple.
+    float2 slant=float2(.73+.49*current,.33+chop)*screen.xy*offset.z;
+    float3 gleam=max(source.SampleLevel(linearClamp,uv+2*slant,0).rgb,
+                     source.SampleLevel(linearClamp,uv-2*slant,0).rgb);
+    glints+=gleam*smoothstep(.46,.84,max(gleam.r,gleam.b))*facet*(.057+.1*daylight.x)*rough;
     float opacity=.76*(1-strength);
     return float4(seawater*opacity+reflected*strength+glints,opacity+strength);
 }
@@ -117,6 +127,80 @@ float drizzle(float2 p,float rate,float density) {
     float streak=1-smoothstep(.0,.077,abs(q.x));
     streak*=1-smoothstep(.02,.23,abs(q.y));
     return streak*step(h,density)*(.5+frac(29.*h));
+}
+// Orthographic depth is linear in city units. Uncovered pixels lie on
+// the ground plane even though the rasterizer cleared the Z buffer to 1.
+float groundDepth(float2 pixel) {
+    float2 plane=pixel.x*inversePlane.xy+pixel.y*inversePlane.zw+offset.xy;
+    return dot(plane,skyAxis.xy)*screen.w;
+}
+float surfaceDepth(float2 pixel) {
+    if (!skyAxis.w) return groundDepth(pixel);
+    int2 p=int2(pixel);
+    float z=skyAxis.w==1 ? sceneZ.Load(int3(p,0)) : multiZ.Load(p,0);
+    return z<.96 && z>0 ? (.5-z)*512. : groundDepth(pixel);
+}
+float contactShadow(float2 pixel,float surface) {
+    float blocked=0;
+    float reach=clamp(screen.z*.52,2.,9.*offset.z);
+    [unroll] for (int i=0;i<8;++i) {
+        float a=i*2.399963;
+        float2 p=pixel+float2(cos(a),sin(a))*(reach*(.3+.1*i));
+        float rise=surfaceDepth(p)-surface;
+        blocked+=smoothstep(.07,.51,rise)*(1-smoothstep(.85,3.2,rise));
+    }
+    return 1-blocked*.042;
+}
+float3 atmosphere(float3 c,float2 pixel,float2 uv,float d,float lamp) {
+    float2 floorPoint=pixel.x*inversePlane.xy+pixel.y*inversePlane.zw+offset.xy;
+    float base=groundDepth(pixel);
+    float height=max(0.,(d-base)*skyAxis.z);
+    float night=daylight.x,dusk=daylight.y;
+    float3 cloud=lerp(float3(.68,.79,.82),float3(.18,.27,.42),night);
+    // Dusk already cools roofs and asphalt. Keep the value range readable
+    // on the night pass and preserve window and vehicle lights in the grade.
+    float3 moon=lerp(float3(.52,.64,.79),float3(.74,.85,.94),offset.w);
+    c*=lerp(float3(1,1,1),moon,night);
+    c=lerp(c,c*float3(1.1,.74,.64)+float3(.082,.034,.041),dusk);
+    c+=float3(.97,.56,.14)*lamp*(night*.37+dusk*.15);
+    bool storm=weather.z==4;
+    bool mist=weather.z==5;
+    float t=weather.x;
+    float density=mist?.78:storm?.34:.045*daylight.w;
+    if (density>.001) {
+        // Integrate along the eye ray from the actual roof or street to the
+        // top of the fog bank. Tall silhouettes break through the low mist.
+        float distance=max(0.,9.5-height);
+        float sum=0;
+        float2 drift=float2(.28,-.12)*t;
+        [unroll] for (int j=0;j<6;++j) {
+            float h=height+distance*(j+.5)/6;
+            float2 q=floorPoint+skyAxis.xy*(h*screen.w/skyAxis.z);
+            float cloudlet=swell((q-drift)*.085+float2(.13,-.081)*h);
+            float beam=swell((q-drift)*float2(.25,.065)+float2(.39,.05)*h);
+            sum+=saturate(.82*cloudlet+.29*beam-.07)*exp2(-h*.22);
+        }
+        float extinction=density*sum*distance/(6*skyAxis.z);
+        c=lerp(c,cloud,1-exp2(-extinction*.70));
+    }
+    if (storm) {
+        float cycle=floor(t/11.);
+        float start=1.7+noise2(float2(cycle,.11))*4.6;
+        float age=t-cycle*11.-start;
+        float flash=smoothstep(-.09,.001,age)*exp2(-max(age,0)*6.);
+        float x=.12+.49*noise2(float2(.74,cycle));
+        float stop=.35+.34*noise2(float2(cycle,.8));
+        c=lerp(c,c*float3(.77,.85,.93),.6+.35*sin(t*.47));
+        if (flash>.001) {
+            float bolt=x+.09*uv.y+.053*(swell(float2(uv.y*22,cycle))-.5)
+                          +.015*(swell(float2(uv.y*116,cycle))-.5);
+            float edge=abs(bolt-uv.x);
+            float core=exp2(-edge*770.)+.15*exp2(-edge*110.);
+            float bloom=.24*exp2(-abs(x-uv.x)*5.);
+            c+=float3(.69,.83,1.)*flash*(bloom+core*(1-smoothstep(stop-.04,stop,uv.y)));
+        }
+    }
+    return c;
 }
 float4 FinishPS(float4 position : SV_Position) : SV_Target {
     float2 uv=position.xy*screen.xy;
@@ -161,5 +245,10 @@ float4 FinishPS(float4 position : SV_Position) : SV_Target {
         c=lerp(c,c*float3(.8,.87,.95)+float3(.016,.027,.042),weather.y);
         c+=float3(.67,.85,1.)*streaks*(1.-saturate(c));
     }
+    float surface=surfaceDepth(position.xy);
+    if (daylight.z && skyAxis.w) c*=contactShadow(position.xy,surface);
+    float warm=smoothstep(.09,.31,base.r-base.b)*smoothstep(.26,.62,light);
+    float lamp=smoothstep(.45,.85,light)+.7*warm+.36*dot(bloom,luma);
+    c=atmosphere(c,position.xy,uv,surface,lamp);
     return float4(saturate(c),1);
 }

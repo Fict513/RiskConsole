@@ -137,8 +137,11 @@ void Score::verify(IXAudio2* audio,std::ostream& log) {
     stop();
     mix(audio,"PhaseDraft",1,1,false,false);
     update(1,1,false);
-    Sleep(90);
-    UINT pos=decks[active].position();
+    // The endpoint may be coming out of idle after the map checks. Test
+    // actual progress with a deadline, independently of the first callback.
+    const auto start=GetTickCount64();
+    UINT pos=0;
+    while (!(pos=decks[active].position()) && GetTickCount64()-start<2500) Sleep(10);
     if (!pos) throw std::runtime_error("The muted score did not advance");
     mix(audio,"PhaseAttack",0,1,true,false);
     if (selected!="PhaseAttack" || !decks[1-active].voice || decks[active].begin<pos)
@@ -157,9 +160,12 @@ void Score::verify(IXAudio2* audio,std::ostream& log) {
     }
     auto end=tracks.at("PhaseFortify").front();
     if (!decks[active].start(audio,data,end,end.frames-240)) throw std::runtime_error("Music loop test failed");
-    Sleep(90);
+    const auto loopStart=GetTickCount64();
     XAUDIO2_VOICE_STATE playing{};
-    decks[active].voice->GetState(&playing);
+    do {
+        Sleep(10);
+        decks[active].voice->GetState(&playing);
+    } while ((playing.SamplesPlayed<=240 || playing.BuffersQueued!=1) && GetTickCount64()-loopStart<2500);
     if (playing.SamplesPlayed<=240 || playing.BuffersQueued!=1) throw std::runtime_error("Music loop stalled");
     mix(audio,"MainMenu",0,0,false,false);
     if (decks[0].voice || decks[1].voice) throw std::runtime_error("Score mute failed");

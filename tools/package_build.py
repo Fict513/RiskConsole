@@ -34,7 +34,7 @@ def edition_args(parser):
 
 def edition(args):
     if getattr(args, "focus", False):
-        return Edition("RiskConsole-1.6.exe", "RiskConsole-1.6-Windows-x64.zip", "1.6")
+        return Edition("RiskConsole-1.7.exe", "RiskConsole-1.7-Windows-x64.zip", "1.7")
     if getattr(args, "pace", False):
         return Edition("RiskConsole-1.4.exe", "RiskConsole-1.4-Windows-x64.zip", "1.4")
     if getattr(args, "light", False):
@@ -87,13 +87,13 @@ def guide(label):
     if not header.startswith(prefix) or header[len(prefix):].strip() not in (b"1.0", b"0.99 RC"):
         raise ValueError("Check the quick-start edition header")
     newline = b"\r\n" if header.endswith(b"\r") else b"\n"
-    if label in ("1.1", "1.2", "1.3", "1.4", "1.6"):
+    if label in ("1.1", "1.2", "1.3", "1.4", "1.7"):
         rest += newline.join((b"", b"Commander scenes", b"",
                               b"Select a district and open Menu (F2), then Presentation and Commander",
                               b"scenes. Choose DomCommander for the nuclear explosion or Brin for the",
                               b"full orbital sequence. Esc ends the preview and restores your view.",
                               b"Reduced motion suppresses automatic scenes during play.", b""))
-    if label in ("1.2", "1.3", "1.4", "1.6"):
+    if label in ("1.2", "1.3", "1.4", "1.7"):
         rest = rest.replace(b"Faction leaders occupy the top row and field commanders the bottom row.",
                             b"Switch between Leaders and Field team with Left, Right or Tab.")
         rest += newline.join((b"", b"Player setup and trading", b"",
@@ -103,7 +103,7 @@ def guide(label):
                               b"During Draft, open Star trading for troops, facilities or a rehire.",
                               b"", b"Street battles", b"",
                               b"Use F2, then Presentation and Street battle in the city browser for a",
-                              (b"5 vs 3" if label in ("1.4","1.6") else b"50 vs 30") +
+                              (b"5 vs 3" if label in ("1.4","1.7") else b"50 vs 30") +
                               b" demonstration. Press Esc to exit. In a 3D game, zoom with the",
                               b"wheel or point at a district and press Z to see its garrison.",
                               b"F3 toggles the close-up camera for your attacks. Esc exits a close-up.",
@@ -111,12 +111,12 @@ def guide(label):
                                   b"Each troop has one soldier. Vehicles serve as support. When five or",
                                   b"more troops attack on foot, one soldier charges. Each loss leaves",
                                   b"one mark. A damaging six slows the fall animation. The effects",
-                              ) if label in ("1.4","1.6") else (
+                              ) if label in ("1.4","1.7") else (
                                   b"Each troop has ten figures. When a stack of five or more attacks, ten",
                                   b"figures charge. A damaging six slows the fall animation. The effects",
                               )),
                               b"leave the dice and orders unchanged. Reduced motion skips the action.", b""))
-    if label in ("1.3", "1.4", "1.6"):
+    if label in ("1.3", "1.4", "1.7"):
         start = rest.index(b"Lighting > Graphics presets")
         end = rest.index(b"Presentation > Reduced motion", start)
         presets = newline.join((
@@ -135,15 +135,17 @@ def guide(label):
             b"Lighting > Weather adds moving water, light rain or heavy rain.",
             b"Clear skies and still water are the default.",
             b""))
-        if label in ("1.4","1.6"):
+        if label in ("1.4","1.7"):
             presets=presets.replace(b"try Performance or lower the Anti-aliasing setting.",
                                     b"check your V-Sync and frame limit settings under Options.")
         rest = rest[:start] + presets + rest[end:]
-    if label=="1.6":
-        rest=rest.replace(b"the five cities",b"the seven missions").replace(
+    if label=="1.7":
+        rest=rest.replace(b"all ten commanders",b"all fifteen commanders")
+        rest=rest.replace(b"the five cities",b"the twelve missions").replace(
             b"at 3, Paris at 6 and Hamburg at 10. Replay any unlocked city for more.",
             newline.join((b"at 3, Paris at 6, Hamburg at 10, Port Meridian at 12 and the return to",
-                          b"London at 15. Each mission has its own checkpoint. Earn all 35 medals.")))
+                          b"London at 15. Oslo, Tokyo and Dubai open at 18, 21 and 24 medals.",
+                          b"Revisit Oslo at 27 and Tokyo at 30. Earn up to 60 medals.")))
         rest=rest.replace(b"checkpoint in each city",b"checkpoint in each mission").replace(
             b"city's checkpoint",b"mission's checkpoint")
         rest=rest.replace(b"Aggressive or Mixed personality setting separately under Opponent presets.",
@@ -178,7 +180,15 @@ def guide(label):
             b""))+rest[end:]
         rest=rest.replace(b"F3 toggles the close-up camera for your attacks. Esc exits a close-up.",
                           b"F3 toggles automatic battle tracking. Esc or B leaves a close-up.")
-        rest+=newline.join((b"",b"New in 1.6",b"",
+        rest+=newline.join((b"",b"New in 1.7",b"",
+            b"Expedition sets a starting district and bonuses, enables fog of war,",
+            b"opens weekly operations and transfers saves. Copy a new match code",
+            b"to mobile Play more > Transfer a save. Use Host LAN table for a",
+            b"two-player match on a trusted private network (unencrypted).",
+            b"Select one of 15 commanders. Win 1, 5 or 15 matches for a frame.",
+            b"Set the camera pace under Presentation. Mark [ and ] during replay,",
+            b"preview the interval and press E to export silent 720p video.",b"",
+            b"Also available",b"",
             b"Match > Skirmish presets starts a duel for two halls, ten rounds of",
             b"Survival or a four-faction Domination match. Daily challenge uses one",
             b"offline deal per UTC date, including city, commander and AI settings.",
@@ -226,12 +236,15 @@ def runtime_files(root, build):
                                                 "Orbital.png","Impact.png","Field.png","Pulse.png","Beam.png"))
     files.extend(root/"cities"/(name+".png") for name in ("MilitaryBase","BroadcastTower","MissileBase","TownHall"))
     for city in cities:
-        files.append(root/"cities"/(city.get("art","PortMeridian")+".bin"))
+        files.append(root/"cities"/(city.get("art",city["city"].replace(" ",""))+".bin"))
         if "art" in city:
             files.extend(root / "boards/art" / f"pic{city['art']}{suffix}.png" for suffix in ("","Map"))
             for layer in ("streets", "background"):
                 files.append(root / "boards/art" / f"{city['art']}-{layer}.dds")
     files.extend(root / "boards/art" / (leader + ".png") for leader in ("Brin", "Chen", "Ross", "Brook", "Weller"))
+    files.extend(root / "commanders" / f"card{i}.png" for i in range(10,15))
+    files.extend(root / "commanders/voice" / f"{i}_{event}.wav"
+                 for i in range(15) for event in ("select","battle","win","loss"))
     files.extend(root / "commanders" / (leader + ".png") for leader in ("vale", "rojas", "venn", "okoro", "kade"))
     files.extend(portrait_files(root))
     media = root / "media"

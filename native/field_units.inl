@@ -57,6 +57,54 @@ void FieldUnits::init(ID3D11Device* device) {
         batch.first=UINT(faces.size());
         if (part>=Ground) {
             quad({-1,-1,0},{1,-1,0},{1,1,0},{-1,1,0},{0,0,1},0xffffff,0);
+        } else if (part==Helicopter) {
+            // Chin turret, faceted canopy, short hardpoints, tail and skids.
+            bevel(-.27f,.31f,.53f,1.19f,1.1f,panel);
+            bevel(.04f,.37f,.58f,1.26f,.63f,cloth);
+            box(0,.26f,.56f,.78f,.39f,1.01f,0x397d87,0,.24f);
+            box(0,.26f,.56f,.052f,.409f,1.04f,ink,0,.24f);
+            box(0,.035f,1.13f,.54f,.064f,.19f,0xbff4ed);
+            box(0,-.22f,.93f,.25f,.23f,.42f,ink);
+            box(0,-.19f,1.29f,.088f,.077f,.52f,pad);
+            box(0,.13f,-1.71f,.19f,.23f,2.36f,panel,0,.13f);
+            box(0,.45f,-2.68f,.1f,.86f,.32f,trim,0,-.36f);
+            box(0,.37f,-2.43f,1.05f,.07f,.23f,ink);
+            box(0,.57f,0,.12f,.32f,.12f,ink);
+            box(0,-.04f,0,2.13f,.096f,.38f,trim);
+            for (float side:{-1.f,1.f}) {
+                box(.29f*side,.36f,-.36f,.32f,.27f,.94f,pad);
+                box(.29f*side,.38f,-.84f,.25f,.17f,.035f,ink);
+                box(.87f*side,-.18f,.11f,.25f,.25f,.78f,panel);
+                box(.87f*side,-.18f,.51f,.16f,.15f,.048f,0xf89c3e);
+                for (float z:{-.58f,.49f}) box(.36f*side,-.37f,z,.067f,.31f,.079f,ink);
+                box(.36f*side,-.53f,0,.09f,.085f,1.94f,ink);
+            }
+        } else if (part==Rotor) {
+            for (float side:{-1.f,1.f}) {
+                box(side*1.29f,0,0,2.5f,.045f,.142f,ink);
+                box(0,0,side*1.29f,.142f,.045f,2.5f,ink);
+                box(side*2.55f,0,0,.16f,.047f,.142f,0xf6d484);
+                box(0,0,side*2.55f,.142f,.047f,.16f,0xf6d484);
+            }
+            box(0,.04f,0,.29f,.11f,.29f,pad);
+        } else if (part==Missile) {
+            box(0,0,0,.22f,.22f,1.38f,0xd2d8cf);
+            box(0,0,.71f,.184f,.184f,.21f,0xf16733);
+            box(0,0,.86f,.103f,.103f,.13f,0xffab3b);
+            box(0,0,-.54f,.60f,.05f,.35f,ink);
+            box(0,0,-.54f,.05f,.59f,.35f,ink);
+            box(0,0,-.72f,.255f,.255f,.12f,0xfcbe46);
+        } else if (part==Wreck) {
+            for (float side:{-1.f,1.f}) {
+                box(side*.36f,.15f,0,.23f,.25f,1.34f,0x252220);
+                for (int j=-3;j<=3;++j) box(side*.48f,.14f,j*.185f,.035f,.14f,.13f,0x524037);
+            }
+            box(0,.32f,0,.62f,.24f,1.12f,0x442f23,0,.06f);
+            bevel(.36f,.17f,.38f,.43f,.83f,0x27201d,-.06f);
+            box(0,.39f,.62f,.123f,.11f,.98f,0x292424,0,.33f);
+        } else if (part==Rubble) {
+            box(0,.087f,0,.52f,.19f,.39f,0x564c45,0,.18f);
+            box(.07f,.24f,0,.25f,.14f,.32f,0x8b7460,0,-.38f);
         } else if (part==Vehicle) {
             for (float s:{-1.f,1.f}) {
                 box(s*.39f,.16f,0,.24f,.27f,1.36f,ink);
@@ -263,7 +311,9 @@ void CityScene::stageField(const CityFrame& frame,const FieldUnits::Camera& came
         bool filtered=frame.sites[district].model!=0;
         if (!street && index%5==1 && UINT(index/5)<s.lookouts) {
             auto p=block.roofSpots[filtered?s.roof[index/5]:UINT(index/5)];
-            return {p[0],p[1]+.024f,p[2]};
+            const auto hit=scorch(frame,district);
+            float fall=1-smooth(.3f,1.f,std::hypot(p[0]-hit[0],p[2]-hit[1])/hit[2]);
+            return {p[0],p[1]*(1-hit[3]*fall)+.024f,p[2]};
         }
         if (s.count) {
             UINT slot=UINT(index)%s.count;
@@ -328,6 +378,7 @@ void CityScene::stageField(const CityFrame& frame,const FieldUnits::Camera& came
         float half=std::min(.72f,len*.14f);
         emit(U::Glint,mix(a,b,phase),half,std::atan2(d.x,d.z),color,1,5,width/half,d.y/len);
     };
+    #include "battle_effects.inl"
     const bool ended=t>=FieldFrame::settled;
     for (int i=0;i<int(frame.count);++i) {
         int side=!active?-1:i==fight.district[0]?0:i==fight.district[1]?1:-1;
@@ -420,12 +471,16 @@ void CityScene::stageField(const CityFrame& frame,const FieldUnits::Camera& came
             float yaw=engaged?heading:std::atan2(pos.x-home.x,pos.z-home.z);
             auto dir=P{std::sin(yaw),0,std::cos(yaw)};
             float progress=engaged?t/.9f:0;
-            float kick=engaged?(1-smooth(0,.12f,t))*.12f:0;
+            // Advance under fire, kick back on recoil, then reverse into
+            // the original slot so replacing the pose never jumps a tank.
+            float roll=engaged && !fight.base?.68f*smooth(.02f,.48f,t)*(1-smooth(.99f,1.85f,t)):0;
+            float kick=engaged?(1-smooth(0,.12f,t))*.19f:0;
+            pos=pos+dir*roll;
             pos=pos-dir*kick;
             float wreck=engaged && count-lost<2?smooth(.94f,1.42f,t):0;
             emit(U::Vehicle,pos,1.19f*(1-wreck),yaw,paint*.87f,1);
             emit(U::Ground,pos,.94f,yaw,{},.71f,1,1.52f);
-            if (opponents>0 && !fight.blocked && progress<=1 && (side==0 || !fight.base)) {
+            if (opponents>0 && !fight.blocked && progress<=1 && !fight.base) {
                 auto a=pos+dir*1.49f+P{0,.67f,0};
                 auto b=location(against,opponents-1);
                 auto q=mix(a,b,progress);q.y+=3.6f*progress*(1-progress);

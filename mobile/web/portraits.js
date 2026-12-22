@@ -11,11 +11,19 @@ const rigs=[
     [206,133,210,98,289,122,-.21, .11, 7],
     [203,131,186,97,273,106, .19,-.11, 6],
     [215,133,211,135,287,145,-.12, .18, 5],
-    [210,130,217,93,286,122, .22, .08, 8]
+    [210,130,217,93,286,122, .22, .08, 8],
+    [219,201,158,199,281,197, .105,.06,4],
+    [218,202,158,185,278,181,-.094,-.06,5],
+    [216,205,153,202,277,200, .082,.06,4],
+    [208,196,151,174,277,173,-.091,.05,5],
+    [218,197,154,190,277,186, .107,-.07,4]
 ];
 const hasPerformance=id=>!!(library.portraits[id]||rigs[id]);
 const ink=new Image();
 ink.src=inkURL;
+const expeditionInk=new Image();
+// The public commander gallery uses this renderer with only the original atlas.
+if(typeof expeditionURL==='string')expeditionInk.src=expeditionURL;
 function inkPerformance(host,id,mood='') {
     const canvas=document.createElement('canvas');
     canvas.width=canvas.height=396;
@@ -72,7 +80,9 @@ function inkPerformance(host,id,mood='') {
             float lid=phase.x*(1.-smoothstep(10.,21.,abs(d.x)))*(1.-smoothstep(4.,11.,abs(d.y)));
             if(slot==3&&e.x==eyes.z)lid=0.;
             q.y-=lid*8.;
-            vec3 c=texture(art,(origin+clamp(q,vec2(1),vec2(394)))/vec2(textureSize(art,0))).rgb;
+            vec2 texel=clamp(q,vec2(1),vec2(394));
+            if(slot>=10)texel*=300./396.;
+            vec3 c=texture(art,(origin+texel)/vec2(textureSize(art,0))).rgb;
             float lash=1.-smoothstep(.7,2.,abs(d.y-2.+.008*d.x*d.x));
             c=mix(c,vec3(.07,.039,.027),lid*lash);
             float gleam=max(0.,1.-abs(uv.x+.35*uv.y-phase.y*700.+80.)/45.);
@@ -88,7 +98,8 @@ function inkPerformance(host,id,mood='') {
     gl.useProgram(program);
     const loc=k=>gl.getUniformLocation(program,k);
     gl.uniform2f(loc('center'),cx,cy);
-    gl.uniform2f(loc('origin'),Math.round(id%5*396.6),id>=5?397:0);
+    if(id>=10)gl.uniform2f(loc('origin'),4+307*(id-10),216);
+    else gl.uniform2f(loc('origin'),Math.round(id%5*396.6),id>=5?397:0);
     gl.uniform4f(loc('eyes'),lx,ly,rx,ry);
     gl.uniform1i(loc('slot'),id);
     const pose=loc('pose'),phase=loc('phase');
@@ -125,9 +136,10 @@ function inkPerformance(host,id,mood='') {
         canvas.remove();
     }
     canvas.addEventListener('webglcontextlost',()=>{if(!ended)destroy();});
-    ink.decode().then(()=>{
+    const image=id>=10?expeditionInk:ink;
+    image.decode().then(()=>{
         if(ended)return;
-        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,ink);
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
         ready=true;pause(paused);
     }).catch(destroy);
     host.classList.add('ink');

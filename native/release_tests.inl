@@ -109,6 +109,15 @@ static void verifyRelease(Viewer& app,std::ostream& log,const fs::path& preview,
     }
     checkPlume(app,log,preview,false);
     {
+        command(directorSpeed);app.render();
+        const auto slow=app.view.travel(CityView::focusMs);
+        command(directorSpeed+2);app.render();
+        const auto brisk=app.view.travel(CityView::focusMs);
+        command(directorSpeed+1);app.render();
+        const auto normal=app.view.travel(CityView::focusMs);
+        check(slow>normal && normal>brisk && brisk>820 && app.view.travel(CityView::returnMs)>760,
+              "Camera speed settings did not change the travel time");
+        log<<"District transitions "<<slow<<" / "<<normal<<" / "<<brisk<<" ms.\n";
         auto selected=app.selected;
         auto generation=app.gpu.boardRenderer().lighting.generation;
         auto& battle=play.fieldBattle;
@@ -122,6 +131,7 @@ static void verifyRelease(Viewer& app,std::ostream& log,const fs::path& preview,
         };
         auto charge=sample(.53f,L"charge");
         const int sourceIndex=battle.action.district[0],targetIndex=battle.action.district[1];
+        check(charge.helicopters==1 && charge.missiles==1,"Missing helicopter or ordnance during the charge");
         check(charge.people==8 && charge.running==1 && charge.standing[sourceIndex]==5 && charge.standing[targetIndex]==3,
               "Street battle population failed");
         // A single soldier can be between shots at a particular pose.
@@ -137,6 +147,7 @@ static void verifyRelease(Viewer& app,std::ostream& log,const fs::path& preview,
         sample(1.01f,L"impact");
         auto hit=sample(1.36f,L"fall");
         auto after=sample(2.05f,L"aftermath");
+        check(after.craters==2 && after.wrecks==1,"Aftermath lost the vehicle or surface damage");
         check(hit.falls==3 && hit.standing[sourceIndex]==4 && hit.standing[targetIndex]==1 &&
               after.stains==3 && after.people==5 && after.standing[sourceIndex]==4 && after.standing[targetIndex]==1,
               "Street battle loss accounting failed");
@@ -179,11 +190,12 @@ static void verifyRelease(Viewer& app,std::ostream& log,const fs::path& preview,
                 }
             throw std::runtime_error("Missing commander or player control "+std::to_string(id));
         };
-        for (int i=0;i<10;++i) {
-            if (i==5) {press(VK_RIGHT);app.render();}
+        for (int i=0;i<15;++i) {
+            if (i==5 || i==10) {press(VK_RIGHT);app.render();}
             selectControl(rosterSlot+i);
             check(play.rosterChoice==i,"Roster pointer selected wrong commander");
             if (i==4 && width==820) shot(L"compact-ability");
+            if (i==11) shot(width==820?L"compact-vanguard":L"commander-vanguard");
             if (i==5) shot(width==820?L"compact-vale":L"commander-vale");
         }
         selectControl(rosterCancel);
@@ -207,7 +219,7 @@ static void verifyRelease(Viewer& app,std::ostream& log,const fs::path& preview,
         play.options=saved;play.refresh();app.render();
     }
     play.options=previousSetup;play.refresh();
-    log<<"Header, ten portraits, both commander lists, five seats, staged local edits, controller confirmation and cancellation passed at 820x550 and 1920x1080.\n";
+    log<<"Header, fifteen portraits, three commander lists, five seats, staged local edits, controller confirmation and cancellation passed at 820x550 and 1920x1080.\n";
     app.resize(1280,800);
     app.render();
     // Rebind to an unused key, then swap an occupied shortcut without losing either operation.
@@ -365,6 +377,17 @@ static void verifyRelease(Viewer& app,std::ostream& log,const fs::path& preview,
         auto point=app.view.project(g.board.districts.at(goal).center);
         check(!app.view.moving() && app.view.scale>2*wide && std::abs(point.x-app.split/2)<1 &&
               app.hitDistrict(point.x,point.y)==goal,"District zoom ended off target");
+        auto& camera=app.view;
+        camera.captureClock=1000;
+        const auto districtScale=camera.scale;
+        camera.turnMap(true);app.render();
+        check(camera.moving() && std::abs(camera.scale-districtScale)<.001f,"Turn cut before the return flight");
+        camera.captureClock+=camera.travel(CityView::returnMs)/2;app.render();
+        check(camera.moving() && camera.scale>wide && camera.scale<districtScale,"Return flight skipped its midpoint");
+        camera.captureClock+=camera.travel(CityView::returnMs);app.render();
+        check(camera.wideMap(),"Return flight did not settle");
+        camera.captureClock=0;
+        camera.districtView(goal,true);app.render();
         pad(XINPUT_GAMEPAD_LEFT_THUMB);app.render();
         check(app.view.wideMap(),"Left stick did not fit the map");
         for (int i=0;g.draft && i<4;i++) {
@@ -594,6 +617,52 @@ static void verifyRelease(Viewer& app,std::ostream& log,const fs::path& preview,
         !play.tape->untrustedReasons[0].empty(),"London example did not open at its first decision");
     press(VK_RIGHT);press(VK_RIGHT);press(VK_RIGHT);shot(L"london-example");
     check(play.game->pendingRegion>=0,"Missing first hall in the bundled example");
+    {
+        const auto prior=play.game->fingerprint();
+        const auto output=preview.empty()?fs::path(slot.wstring()+L".mp4"):preview.parent_path()/L"highlight.mp4";
+        auto chooser=std::move(play.fileChoice);
+        play.fileChoice=[&](OPENFILENAMEW& dlg,bool writing) {
+            check(writing && (dlg.Flags&OFN_OVERWRITEPROMPT) && !wcscmp(dlg.lpstrDefExt,L"mp4"),
+                  "Replay editor picker failed");
+            return wcscpy_s(dlg.lpstrFile,dlg.nMaxFile,output.c_str())==0;
+        };
+        command(markOut);press(VK_LEFT);command(markIn);
+        check(play.clipIn==3 && play.clipOut==4,"Replay range marks drifted");
+        command(previewHighlight);sent(WM_TIMER,18);
+        check(!play.playing && play.game->fingerprint()==prior,"Clip preview did not stop at the out point");
+        command(saveHighlight);
+        check(play.game->fingerprint()==prior && play.clipIn==3 && play.clipOut==4 && fs::file_size(output)>10000,
+              "Clip export changed replay position or failed");
+        {
+            HighlightFile media;
+            ComPtr<IMFSourceReader> reader;
+            check_hresult(MFCreateSourceReaderFromURL(output.c_str(),nullptr,&reader));
+            ComPtr<IMFMediaType> type;
+            constexpr DWORD track=DWORD(MF_SOURCE_READER_FIRST_VIDEO_STREAM);
+            check_hresult(reader->GetNativeMediaType(track,0,&type));
+            UINT32 width=0,height=0;GUID format{};
+            check_hresult(MFGetAttributeSize(type.Get(),MF_MT_FRAME_SIZE,&width,&height));
+            check_hresult(type->GetGUID(MF_MT_SUBTYPE,&format));
+            check(width==1280 && height==720 && format==MFVideoFormat_H264,"Wrong highlight codec or dimensions");
+            type.Reset();
+            check_hresult(MFCreateMediaType(&type));
+            check_hresult(type->SetGUID(MF_MT_MAJOR_TYPE,MFMediaType_Video));
+            check_hresult(type->SetGUID(MF_MT_SUBTYPE,MFVideoFormat_NV12));
+            check_hresult(reader->SetCurrentMediaType(track,nullptr,type.Get()));
+            unsigned frames=0;
+            for (int k=0;k<500;++k) {
+                ComPtr<IMFSample> sample;
+                DWORD flags=0;
+                check_hresult(reader->ReadSample(track,0,nullptr,&flags,nullptr,&sample));
+                if (sample) ++frames;
+                if (flags&MF_SOURCE_READERF_ENDOFSTREAM) break;
+            }
+            check(frames>=24 && frames<500,"Incomplete highlight video");
+            log<<"Replay editor marked order 4, previewed it and decoded "<<frames<<" H.264 frames at 1280x720.\n";
+        }
+        if (preview.empty()) fs::remove(output);
+        play.fileChoice=std::move(chooser);command(resetHighlight);
+    }
     press(VK_END);
     check(play.game->winner==0 && play.game->halls(0)==2,"London example did not win");
     press(VK_ESCAPE);
@@ -748,7 +817,12 @@ static void verifyRelease(Viewer& app,std::ostream& log,const fs::path& preview,
         command(campaignOpen);command(campaignSlot+5);shot(L"campaign-harbour");
         check(play.campaignPage && play.missionPick==5,"Port Meridian mission unavailable");
         pad(XINPUT_GAMEPAD_DPAD_DOWN);shot(L"campaign-signal");
-        check(play.missionPick==6,"Final campaign slot unreachable");
+        check(play.missionPick==6,"Signal mission unavailable");
+        for (int i=7;i<missionCount;++i) {
+            pad(XINPUT_GAMEPAD_DPAD_DOWN);
+            check(play.missionPick==i,"Expansion campaign slot unreachable");
+        }
+        shot(L"campaign-expansion");
         pad(XINPUT_GAMEPAD_DPAD_DOWN);check(!play.missionPick,"Mission selection did not wrap");
         command(campaignBack);
         for (UINT id=skirmish;id<=dailyChallenge;++id) {
@@ -789,7 +863,49 @@ static void verifyRelease(Viewer& app,std::ostream& log,const fs::path& preview,
         check(!play.photoAt && GetMenu(app.window) && g.fingerprint()==before && app.view.wideMap(),
               "Photo mode did not restore previous view or paused match");
         clear();
-        log<<"Daily challenge, three skirmishes, new AI profiles, seven campaign slots, achievements, statistics, vibration switch, slow motion and frozen photo capture passed.\n";
+        log<<"Daily challenge, three skirmishes, new AI profiles, twelve campaign slots, achievements, statistics, vibration switch, slow motion and frozen photo capture passed.\n";
+    }
+    {
+        for (int i=0;i<missionCount;++i) {
+            auto& mission=missions[i];
+            auto board=std::find_if(app.boards.begin(),app.boards.end(),[&](const Board& b){
+                return b.name==mission.city && b.art==mission.key;
+            });
+            check(board!=app.boards.end(),"Mission has no matching city");
+            play.game=std::make_unique<Match>(*board,rules,missionSettings(i,mission.factions[0],1,8397));
+            for (int k=0;k<5;++k) check(!Play::goalProgress(*play.game,k).empty(),"Blank mission goal counter");
+            if (i==missionCount-1) {
+                app.choose(size_t(board-app.boards.begin()));
+                command(campaignOpen);
+                shot(L"expansion-goals");
+                command(campaignBack);
+            }
+            play.game.reset();
+        }
+        clear();
+        log<<"All "<<missionCount*5<<" mission counters found with live objective data.\n";
+    }
+    // Hidden pieces must disappear from GPU geometry as well as hover labels,
+    // counters and district picking. Vary a remote army without moving the camera.
+    {
+        Settings setup{};setup.seed=8397;setup.fog=true;
+        play.game=std::make_unique<Match>(app.board(),rules,setup);
+        auto& fog=*play.game;
+        int hidden=0;
+        while (hidden<int(fog.cells.size()) && fog.visible(hidden)) ++hidden;
+        check(hidden<int(fog.cells.size()),"No isolated fog of war district");
+        auto& cell=fog.cells[hidden];
+        app.view.turnMap();app.render();
+        auto marker=app.view.markers[hidden];
+        app.hover(app.pixels(marker.x),app.pixels(marker.y));
+        auto before=app.render(true);
+        cell.facility=Facility::Military;cell.troops=333;
+        const auto after=app.render(true);
+        check(before.pixels==after.pixels && !app.gpu.boardRenderer().city().population().standing[hidden],
+              "Hidden facility or army visible through fog");
+        shot(L"fog-of-war");
+        play.game.reset();app.hover(-1,-1);
+        log<<"Changing a hidden army and facility left all city and HUD pixels unchanged.\n";
     }
     // Check the camera with live territory markers across every city, in both modes.
     struct Size {UINT w,h,dpi;};
@@ -839,7 +955,7 @@ static void verifyRelease(Viewer& app,std::ostream& log,const fs::path& preview,
             check(play.game->fingerprint()==snapshot,"Focus changed game state");
             play.game.reset();app.keyFocus=false;
         }
-        log<<size.w<<"x"<<size.h<<" at "<<size.dpi*100/96<<"% scaling passed all six maps in 2D, 3D, orbit and focus.\n";
+        log<<size.w<<"x"<<size.h<<" at "<<size.dpi*100/96<<"% scaling passed all "<<app.boards.size()<<" maps in 2D, 3D, orbit and focus.\n";
     }
     log<<hits<<" marker picks and "<<focusVisits<<" keyboard or controller district visits passed.\n";
 }

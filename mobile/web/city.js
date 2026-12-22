@@ -41,7 +41,9 @@ function createCity(host, board, select, onFailure, inspect) {
         balanced:{dpr:2,pixels:1650000,shadow:1536,sparks:22,idle:10},
         high:{dpr:3,pixels:2900000,shadow:3072,sparks:42,idle:15}
     };
-    let duration=3420, glide=null, hold=0;
+    const preference=(key,fallback)=>typeof prefs==='undefined'?fallback:prefs[key]??fallback;
+    let vx=0,vz=0,lastDrag=0,coast=0,measured=0,sampleAt=0,frames=0;
+    let duration=4940, glide=null, hold=0;
     let adaptive=false, saver=false, resolution=1, lastFrame=0, pressure=0;
     // Quintic easing has zero velocity and acceleration at both ends.
     function ease(u) {
@@ -49,6 +51,12 @@ function createCity(host, board, select, onFailure, inspect) {
         return u*u*u*(10+u*(6*u-15));
     }
     function advance(time) {
+        if(coast){
+            const delta=clamp(time-coast,0,50), decay=Math.exp(-delta/165);
+            cx=clamp(cx+vx*165*(1-decay),left,right);
+            cz=clamp(cz+vz*165*(1-decay),top,bottom);
+            vx*=decay;vz*=decay;coast=Math.hypot(vx,vz)>.0004?time:0;
+        }
         if(!glide)return;
         const u=still||reduced.matches?1:ease((time-glide.start)/glide.length);
         const [x,z,angle,factor]=glide.dest;
@@ -60,8 +68,9 @@ function createCity(host, board, select, onFailure, inspect) {
     function travel(x,z,angle,factor) {
         stopClash();
         const start=performance.now();
+        coast=0;
         glide={start,x:cx,z:cz,angle:yaw,zoom,dest:[x,z,angle,factor],
-            length:Math.min(1150,560+180*Math.abs(Math.log(factor/zoom))+90*Math.abs(angle-yaw))};
+            length:Math.min(1860,925+290*Math.abs(Math.log(factor/zoom))+155*Math.abs(angle-yaw))};
         advance(start);
         schedule();
     }
@@ -412,7 +421,7 @@ function createCity(host, board, select, onFailure, inspect) {
     // even if the animation is interrupted by a new order or touch gesture.
     function camera(t=0) {
         const follow=clash?ease(t/.67)*(1-ease((t-1.22)/.68)):0;
-        const angle=yaw+follow*mix(-.04,.08,ease((t-.13)/1.59));
+        const angle=yaw+follow*mix(-.024,.047,ease((t-.13)/1.59));
         const c=Math.cos(angle),s=Math.sin(angle);
         const tilt=mix(.85-.30*clamp((zoom-1)/3,0,1),.60,follow),rise=Math.sqrt(1-tilt*tilt);
         const sx=(right-left)*Math.abs(c)+(bottom-top)*Math.abs(s);
@@ -560,9 +569,58 @@ function createCity(host, board, select, onFailure, inspect) {
             }
         });
     }
-    function badges(cam) {
+    function conditions(cam,time,animate){
+        const weather=preference('weather',0);
+        const tick=animate?time/1000:0;
+        if(weather){
+            const sky=hud.createLinearGradient(0,0,0,height);
+            const sun=.5+.5*Math.sin(tick*.021);
+            sky.addColorStop(0,weather===2?'#25335977':weather===3?'#c4e1e78c':'rgba(255,181,99,'+(.23*sun)+')');
+            sky.addColorStop(1,weather===2?'#0b26334f':weather===3?'#7198a520':'rgba(14,34,69,'+(.2*(1-sun))+')');
+            hud.fillStyle=sky;hud.fillRect(0,0,width,height);
+            if(weather===2&&animate){
+                hud.strokeStyle='#d4edf66e';hud.lineWidth=.8;hud.beginPath();
+                for(let j=0;j<90;j++){
+                    const u=(j*134.7+tick*45)%width,v=(j*61.7+tick*(233+j))%height;
+                    hud.moveTo(u,v);hud.lineTo(u+2,v+10);
+                }
+                hud.stroke();
+                if(tick%17>16.71&&!saver){
+                    hud.fillStyle='rgba(214,244,255,'+(.22*Math.sin((17-tick%17)*10))+')';
+                    hud.fillRect(0,0,width,height);
+                }
+            }
+        }
+        for(let i=0;i<keys.length;++i){
+            const cell=game.cells[i];
+            if(!cell.damage)continue;
+            const [x,z]=keys[i],r=clamp(cam.scale*.62,1,15);
+            for(let j=0;j<Math.min(4,cell.damage);j++){
+                const [u,v]=cam.screen(x+Math.cos(i+j*3)*3.5,z+Math.sin(i+j*3)*3.5);
+                hud.fillStyle='#140f0ade';hud.strokeStyle='#a18364a8';
+                hud.beginPath();hud.ellipse(u,v,r,r*cam.tilt,0,0,Math.PI*2);hud.fill();hud.stroke();
+                if(!j&&cell.wrecks){
+                    hud.fillStyle='#ee8135';hud.fillRect(u-r*.5,v-r,r,r*(1+.28*Math.sin(tick*8+i)));
+                    for(let q=0;q<4;++q){
+                        const f=(tick*.3+q/4+i*.11)%1;
+                        hud.fillStyle='rgba(40,46,53,'+.62*(1-f)+')';
+                        hud.beginPath();hud.arc(u+r*f*1.6,v-r*(1+f*5),r*(.7+f),0,Math.PI*2);hud.fill();
+                    }
+                }
+            }
+        }
+        if(preference('metrics',false)){
+            if(++frames&&time-sampleAt>800){measured=Math.round(1000*frames/(time-sampleAt));frames=0;sampleAt=time;}
+            hud.save();hud.fillStyle='#061520df';hud.fillRect(8,8,225,26);
+            hud.fillStyle='#a9efd3';hud.textAlign='left';hud.font='bold 12px monospace';
+            hud.fillText(measured+' FPS / '+fps+' · '+Math.round(resolution*100)+'% · '+(window.thermalLabel||'No sensor'),15,21);
+            hud.restore();
+        }
+    }
+    function badges(cam,time,animate) {
         hud.setTransform(dpr,0,0,dpr,0,0);
         hud.clearRect(0,0,width,height);
+        conditions(cam,time,animate);
         hud.textAlign='center';
         hud.textBaseline='middle';
         const size=clamp(cam.scale*4.5,8,15);
@@ -600,7 +658,7 @@ function createCity(host, board, select, onFailure, inspect) {
             hud.stroke();
             hud.font='bold '+Math.max(11,r*1.13)+'px system-ui,sans-serif';
             hud.fillStyle=selected?'#0a2331':'#fff';
-            hud.fillText(game.cells[i].troops||'·',u,v+.3,1.7*r);
+            hud.fillText(game.cells[i].hidden?'?':game.cells[i].troops||'·',u,v+.3,1.7*r);
             if(badge) {
                 hud.lineJoin='round';
                 hud.strokeStyle='#061926';
@@ -851,10 +909,10 @@ function createCity(host, board, select, onFailure, inspect) {
             sites(cam,city);
             units(cam,t,false);
             if(clash)particles(cam,t);
-            badges(cam);
+            badges(cam,time,animate);
             if(clash)battleLabels(cam,t);
             dirty=false;
-            if(clash||glide)schedule();
+            if(clash||glide||coast||pointers.size)schedule();
             else if(animate)wake=setTimeout(schedule,saver?500:1000/quality.idle);
         } catch(error) {fail(error);}
     }
@@ -863,7 +921,7 @@ function createCity(host, board, select, onFailure, inspect) {
         if(!dead&&!frame&&!document.hidden&&!paused)frame=requestAnimationFrame(render);
     }
     function motionChange() {
-        if(still||reduced.matches)stopClash();
+        if(still||reduced.matches){coast=0;stopClash();}
         schedule();
     }
     function setReduced(value) {
@@ -878,7 +936,7 @@ function createCity(host, board, select, onFailure, inspect) {
             clearTimeout(wake);
             cancelAnimationFrame(frame);
             frame=0;
-            pointers.clear();
+            pointers.clear();coast=0;
             tap=null;
         } else {
             lastFrame=0;
@@ -891,7 +949,7 @@ function createCity(host, board, select, onFailure, inspect) {
         adaptive=automatic;saver=save;
         lastFrame=pressure=0;resolution=1;
         if(saver){name='low';rate=30;}
-        const next=slow?4750:3420;
+        const next=slow?6650:4940;
         if(clash){
             const now=paused?frozen:performance.now();
             began=now-(now-began)*next/duration;
@@ -953,7 +1011,7 @@ function createCity(host, board, select, onFailure, inspect) {
     }
     labels.onpointerdown=e=>{
         labels.setPointerCapture(e.pointerId);
-        glide=null;
+        glide=null;coast=vx=vz=0;lastDrag=e.timeStamp;
         const p=point(e);
         // Capture the district under the finger before restoring the view.
         if(clash) {
@@ -977,15 +1035,28 @@ function createCity(host, board, select, onFailure, inspect) {
         const before=gesture(), [x,z]=camera().world(before.x,before.y);
         pointers.set(e.pointerId,p);
         const after=gesture();
-        zoom=clamp(zoom*after.distance/before.distance,1,8);
-        if(pointers.size===2)yaw+=after.angle-before.angle;
+        const gain=clamp(preference('sensitivity',65)/100,.3,1);
+        zoom=clamp(zoom*(after.distance/before.distance)**gain,1,8);
+        if(pointers.size===2){
+            const delta=after.angle-before.angle;
+            yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*gain;
+        }
         const [a,b]=camera().world(after.x,after.y);
-        cx=clamp(cx+x-a,left,right);
-        cz=clamp(cz+z-b,top,bottom);
+        const elapsed=clamp(e.timeStamp-lastDrag,5,80);
+        const dx=(x-a)*gain,dz=(z-b)*gain;
+        vx=mix(vx,clamp(dx/elapsed,-.10,.10),.35);
+        vz=mix(vz,clamp(dz/elapsed,-.10,.10),.35);
+        lastDrag=e.timeStamp;
+        cx=clamp(cx+dx,left,right);
+        cz=clamp(cz+dz,top,bottom);
         schedule();
     };
     labels.onpointerup=e=>{
         pointers.delete(e.pointerId);
+        if(!pointers.size&&!tap&&!paused&&!reduced.matches&&!still&&preference('momentum',true)
+           &&e.timeStamp-lastDrag<75&&Math.hypot(vx,vz)>.004){
+            coast=performance.now();schedule();
+        }
         if(tap&&ready&&!paused)select(tap.hit??pick(tap.x,tap.y));
         tap=null;
     };
@@ -1002,7 +1073,7 @@ function createCity(host, board, select, onFailure, inspect) {
         hud.setTransform(dpr,0,0,dpr,0,0);
         hud.fillText('Loading '+board.city+'…',width/2,height/2);
         const [districts,[facilities,soldier,vehicle]]=await Promise.all([
-            load(board.city==='Port Meridian'?'PortMeridian':board.art),load('facilities')
+            load(board.art||board.city.replaceAll(' ','')),load('facilities')
         ]);
         if(dead)return;
         if(districts.length!==keys.length||facilities.length!==4)throw Error('Invalid city model');
@@ -1015,7 +1086,8 @@ function createCity(host, board, select, onFailure, inspect) {
             // Include spires and large facilities at the edge of the viewport.
             const extent=Math.max(32,...board.districts[i].contours.flat().map(
                 ([u,v])=>Math.hypot(x-u,z-v)+16));
-            return {radius,extent,parts:parts.map(mesh)};
+            const extra=window.hdCities?.[board.city]?.[i];
+            return {radius,extent,parts:(extra?[...parts,extra]:parts).map(mesh)};
         });
         models=facilities.map(([radius,height,parts])=>({radius,height,parts:parts.map(mesh)}));
         infantry=[mesh(soldier)];
@@ -1050,7 +1122,7 @@ function createCity(host, board, select, onFailure, inspect) {
     }
     function playClash(action,before=game) {
         stopClash();
-        if(!action||!game||dead||still||reduced.matches||pointers.size||
+        if(!action||!game||dead||still||reduced.matches||pointers.size||action.district.some(i=>game.cells[i]?.hidden)||
            !keys[action.district[0]]||!keys[action.district[1]])return 0;
         const units=action.district.map(i=>before.cells[i]);
         const src=action.district[0];

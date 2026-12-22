@@ -18,6 +18,13 @@ constexpr InkRig inkRigs[]={
     {{{190,100,22,-.15f},{269,105,15,.11f}},111,223,1,0xc6773d},
     {{{206,136,22,.27f},{286,145,14,-.16f}},330,291,1,0xb76435},
     {{{223,94,23,.21f},{296,125,10,.32f}},102,138,1,0xe38d4c},
+    // The new paintings are natively 300 by 450. Their square reaction
+    // badges use a 300-pixel crop starting 37 pixels below the top.
+    {{{120,226,23,-.05f},{214,224,23,.04f}},261,423,-1,0xb66e55},
+    {{{119,215,22,.07f},{211,213,23,-.10f}},110,414,1,0xad6342},
+    {{{116,227,23,.02f},{212,226,24,.01f}},210,99,-1,0x7b3b23},
+    {{{115,207,21,-.06f},{210,206,23,.06f}},221,425,-1,0x965134},
+    {{{118,219,22,.02f},{212,216,23,.04f}},226,339,1,0xbe765f},
 };
 enum class Gesture { Pick, Victory, Defeat, Loss };
 void drawInk(ID2D1DeviceContext* ctx,field::Panel& ui,ID2D1Bitmap1* face,D2D1_RECT_F box,int card,float t,Gesture gesture) {
@@ -32,14 +39,17 @@ void drawInk(ID2D1DeviceContext* ctx,field::Panel& ui,ID2D1Bitmap1* face,D2D1_RE
     const float angle=picking?rig.look*(1.8f*nod+.22f*breath):loss?5*recoil:win?-1.8f*nod:3.6f*ease(t/.86f);
     const float rise=picking?4*nod+1.6f*breath:loss?-12*recoil:win?14*ease(t/.85f):-16*ease(t/.86f);
     const float zoom=picking?1.035f+.095f*entry+.007f*breath:1.14f+.025f*nod;
-    const float scale=(box.right-box.left)/396;
+    const bool officer=card>=10,tall=officer && picking;
+    const float width=officer?300.f:396.f,height=tall?450.f:width;
+    const float crop=officer && !tall?37.f:0.f;
+    const float scale=(box.right-box.left)/width;
     D2D1::Matrix3x2F old;
     ctx->GetTransform(&old);
     ctx->PushAxisAlignedClip(box,D2D1_ANTIALIAS_MODE_ALIASED);
-    ctx->SetTransform(D2D1::Matrix3x2F::Translation(-198,-198)*
+    ctx->SetTransform(D2D1::Matrix3x2F::Translation(-width*.5f,-height*.5f-crop)*
         D2D1::Matrix3x2F::Rotation(angle)*D2D1::Matrix3x2F::Scale(scale*zoom,scale*zoom)*
-        D2D1::Matrix3x2F::Translation(box.left+(198+rig.look*entry*10)*scale,box.top+(198-rise)*scale)*old);
-    ctx->DrawBitmap(face,{0,0,396,396},1,D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC);
+        D2D1::Matrix3x2F::Translation(box.left+(width*.5f+rig.look*entry*10)*scale,box.top+(height*.5f-rise)*scale)*old);
+    ctx->DrawBitmap(face,{0,crop,width,height+crop},1,D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC);
     const float cycle=std::fmod(idle+card*.37f,3.f);
     const float close=std::max(1-ease(std::abs(t-(loss?.22f:.46f))/.13f),
                     picking?1-ease(std::abs(cycle-1.35f)/.125f):win?0.f:.75f*ease(t/.84f));
@@ -82,7 +92,7 @@ void Play::drawReaction(ID2D1DeviceContext* ctx,ID2D1SolidColorBrush* brush,IDWr
         const float x=ended && !win?width-21-slide*w:21-(1-slide)*w,y=102;
         unsigned accent=win?field::amber:0xff9f80;
         ui.fill({x,y,x+w,y+71},field::black,.94f);
-        drawInk(ctx,ui,portrait(ctx,p.faction,p.alternate),{x+3,y+3,x+68,y+68},p.faction+5*int(p.alternate),t,gesture);
+        drawInk(ctx,ui,cardArt(ctx,p.card()),{x+3,y+3,x+68,y+68},p.card(),t,gesture);
         ui.fill({x+69,y+2,x+72,y+69},game->color(side));
         ui.label(game->leaderName(side),font,{x+79,y+9,x+w-5,y+33},field::ivory);
         ui.label(win?L"VICTORY":ended?L"DEFEAT":L"DISTRICT LOST",font,{x+79,y+36,x+w-4,y+62},accent);

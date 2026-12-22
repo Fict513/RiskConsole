@@ -1,4 +1,5 @@
 #include "save.h"
+#include "transfer.h"
 #include <shlobj.h>
 #include <winrt/base.h>
 #include <algorithm>
@@ -36,6 +37,8 @@ void saveMatch(const fs::path& path, const Match& match) {
         std::ofstream out(temp, std::ios::binary);
         out.exceptions(std::ios::badbit | std::ios::failbit);
         const auto& s = match.settings;
+        if(s.portable) out<<portableSave(match);
+        else {
         // Normal matches still open in the earlier Windows build.
         out << "RISK-URBAN-SAVE " << (s.extended()?3:s.difficulty==1?1:2) << '\n' << std::quoted(winrt::to_string(match.board.name)) << '\n'
             << s.seats << ' ' << s.humanFaction << ' ' << s.hallsToWin << ' ' << s.forcedStyle << ' '
@@ -48,6 +51,7 @@ void saveMatch(const fs::path& path, const Match& match) {
         for (const auto& c : match.orders())
             out << int(c.order) << ' ' << c.from << ' ' << c.to << ' ' << c.amount << '\n';
         out << "END " << checksum(match) << '\n';
+        }
         out.close();
         if (!MoveFileExW(temp.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
             throw std::runtime_error("Windows could not replace the saved match. Close any program using it or save under a new name. Error " + std::to_string(GetLastError()));
@@ -62,6 +66,16 @@ std::unique_ptr<Match> loadMatch(const fs::path& path, const std::vector<Board>&
     std::ifstream in(path, std::ios::binary);
     if (!in) throw std::runtime_error("Could not open the saved match.");
     const auto length = fs::file_size(path);
+    if(in.peek()=='R' && in.get()=='R') {
+        bool portable=in.peek()=='C';
+        in.seekg(0);
+        if(portable) {
+            if(length>800000) throw std::runtime_error("Transfer file too large");
+            std::string line{std::istreambuf_iterator<char>(in),{}};
+            while(!line.empty() && (line.back()=='\n' || line.back()=='\r')) line.pop_back();
+            return portableLoad(line,boards,rules);
+        }
+    }
     std::string signature, city;
     int version = 0;
     Settings s{};
