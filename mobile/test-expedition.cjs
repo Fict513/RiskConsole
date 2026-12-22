@@ -46,8 +46,26 @@ async function run(){
         assert.equal(await page.evaluate(()=>journal),first);
         await click('menu');await click('home');await click('operations');await click('weekly');await click('startWeekly');
         assert.ok(await page.evaluate(()=>game.operation&&game.finalRound===15&&currentSlot==='weekly'));
+        const retry=await page.evaluate(()=>{
+            home();
+            const windows=call('begin',6,9772,2,2,10,1,3,-1,0,0,0,-1,-1,0,0,0);
+            const line=call('portable').text;
+            const messages=[];
+            window.RiskLAN={exchange(ip,message){
+                messages.push(message);
+                window.lanReply(messages.length===1?'':line);
+            }};
+            table={ip:'10.0.2.2',code:'123456',failures:0,retries:0};
+            pollTable();
+            clearTimeout(table.timer);
+            pollTable();
+            const result=[messages.length,messages[0]===messages[1],game?.history===windows.history];
+            disconnectTable();
+            return result;
+        });
+        assert.deepEqual(retry,[2,true,true]);
         assert.deepEqual(errors,[]);
-        console.log('PASS HD import, S25 settings, medal 60, fog, home, gamepad pause, clipboard journal and weekly operation');
+        console.log('PASS HD import, S25 settings, medal 60, fog, home, gamepad pause, clipboard journal, weekly operation and LAN retry');
     }finally{await browser.close();}
 }
 run().catch(err=>{console.error(err);process.exitCode=1;});

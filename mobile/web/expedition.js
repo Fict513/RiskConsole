@@ -126,6 +126,14 @@ window.lanReply=line=>{
     if(!t||!t.busy)return;
     line=line.trim();
     t.busy=false;clearTimeout(t.timer);
+    // A newly opened socket may close before the first snapshot. Retry the
+    // same turn only. If the host accepted it, its tick has already advanced.
+    if(!line||line.startsWith('ERROR')){
+        if(++t.failures<=2){
+            t.timer=setTimeout(pollTable,450*t.failures);
+            return;
+        }
+    }else t.failures=0;
     try {
         if(line.startsWith('RC17 ')){
             const old=game, next=call('restore',line);
@@ -180,7 +188,7 @@ Object.assign(actions,{
         const ip=document.getElementById('hostIp').value.trim(),code=document.getElementById('hostCode').value.trim();
         if(!/^\d{6}$/.test(code)||!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)||ip.split('.').some(n=>+n>255)||
             !/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip))throw Error('Enter the private IPv4 address and six digits shown by Windows.');
-        disconnectTable();table={ip,code,retries:0};
+        disconnectTable();table={ip,code,retries:0,failures:0};
         modal('Connecting','<p>Waiting for the Windows host…</p>');pollTable();
     }
 });
