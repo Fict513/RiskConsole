@@ -46,6 +46,19 @@ async function run(){
         assert.equal(await page.evaluate(()=>journal),first);
         await click('menu');await click('home');await click('operations');await click('weekly');await click('startWeekly');
         assert.ok(await page.evaluate(()=>game.operation&&game.finalRound===15&&currentSlot==='weekly'));
+        await page.evaluate(()=>{
+            home();
+            const last=catalog.missions.length-1;
+            const game=call('begin',-1,91800,3,1,0,1,3,last,0,0,0,-1,-1,0,0,0);
+            installMatch(game,slot(last));
+            home();
+        });
+        await click('operations');await click('saves');
+        const labels=await page.locator('#sheet article b').allTextContents();
+        assert.ok(labels.includes('Weekly operation'));
+        assert.ok(labels.includes('FIRST TRAIN'));
+        await page.locator('#sheet article').filter({hasText:'FIRST TRAIN'}).locator('[data-do="loadAuto"]').click();
+        assert.deepEqual(await page.evaluate(()=>[game.mission,currentSlot]),[11,'campaign11']);
         const retry=await page.evaluate(()=>{
             home();
             const windows=call('begin',6,9772,2,2,10,1,3,-1,0,0,0,-1,-1,0,0,0);
@@ -65,7 +78,7 @@ async function run(){
         });
         assert.deepEqual(retry,[2,true,true]);
         assert.deepEqual(errors,[]);
-        console.log('PASS HD import, S25 settings, medal 60, fog, home, gamepad pause, clipboard journal, weekly operation and LAN retry');
+        console.log('PASS HD import, S25 settings, medal 60, fog, home, gamepad pause, clipboard journal, weekly and final campaign saves, LAN retry');
     }finally{await browser.close();}
 }
 run().catch(err=>{console.error(err);process.exitCode=1;});

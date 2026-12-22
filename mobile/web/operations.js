@@ -60,7 +60,10 @@ function recover(key) {
         try {persist({[currentSlot]:snapshot()});storageFailed=false;}catch{storageFailed=true;}
     } else if(key.startsWith('named'))save();
 }
-const saveKeys=['match','daily','training','restored','weekly',...Array.from({length:12},(_,i)=>slot(i))];
+const checkpointNames={match:'Local match',daily:'Daily',training:'Training',restored:'Restored',weekly:'Weekly operation'};
+function checkpoints(){
+    return [...Object.entries(checkpointNames),...catalog.missions.map((mission,i)=>[slot(i),mission.title])];
+}
 const safeLabel=name=>String(name||'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 function describeRecord(record){
     return maps[record.board].city+' · Round '+record.round+(record.finished?' · Finished':'');
@@ -74,10 +77,9 @@ function saves(){
             (game?btn('nameSave',item?'Replace snapshot':'Save here','row mint',i):'')+'</article>';
     }
     html+='<h3>Automatic checkpoints</h3>';
-    saveKeys.forEach((key,i)=>{
+    checkpoints().forEach(([key,title],i)=>{
         const item=saved(key), backup=saved(key+'.bak');
         if(!item&&!backup)return;
-        const title=['Local match','Daily','Training','Restored'][i]||catalog.missions[i-4].title;
         html+='<article><b>'+title+'</b>'+(item?btn('loadAuto',describeRecord(item),'row',i):'')+
             (backup?btn('loadBackup','Previous · '+describeRecord(backup),'row',i):'')+'</article>';
     });
@@ -192,8 +194,8 @@ Object.assign(actions,{
     suggest(){close();hint();},graduate(){guided=false;save();close();render();},
     replacePreset(i){preset(i,true);},
     loadNamed(i){start(true,null,'named'+i);},
-    loadAuto(i){start(true,null,saveKeys[i]);},
-    loadBackup(i){start(true,null,saveKeys[i]+'.bak');},
+    loadAuto(i){start(true,null,checkpoints()[i][0]);},
+    loadBackup(i){start(true,null,checkpoints()[i][0]+'.bak');},
     nameSave(i){
         modal('Name snapshot','<label>Name <input id="saveName" maxlength="32" type="text"></label>'+
             btn('storeNamed','Save snapshot','wide primary',i));
