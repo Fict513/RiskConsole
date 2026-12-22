@@ -101,7 +101,7 @@ void CityView::load(const std::filesystem::path& path) {
     if (source.compare(0,3,"\xef\xbb\xbf")==0) source.erase(0,3);
     auto root=winrt::Windows::Data::Json::JsonObject::Parse(winrt::to_hstring(source));
     std::wstring name=root.GetNamedString(L"city").c_str();
-    if (name!=(board->art.empty()?L"PortMeridian":board->art))
+    if (name!=(board->cityKey()))
         throw std::runtime_error("Choose the matching city before opening this layout.");
     const std::wstring names[]={L"MilitaryBase",L"BroadcastTower",L"MissileBase",L"TownHall"};
     Layout result(city->count());
@@ -217,7 +217,7 @@ bool CityView::zoomAt(float x,float y,float amount,bool ease) {
         std::clamp(pin.y+(center.y-pin.y)*zoom/next,b.top,b.bottom)
     };
     if (next==1) target={(b.left+b.right)*.5f,(b.top+b.bottom)*.5f};
-    transition({true,true,heading,tilt,next,target},ease && !reducedMotion?245:0);
+    transition({true,true,heading,tilt,next,target},ease && !reducedMotion?travel(320):0);
     move.wheel=move.duration!=0;
     InvalidateRect(window,nullptr,FALSE);
     return true;
@@ -226,8 +226,8 @@ void CityView::drag(float x,float y,bool orbit) {
     if (!enabled) return;
     move={};
     if (orbit) {
-        heading=std::remainder(heading+.0038f*x,360*radians);
-        tilt=std::clamp(tilt+.0034f*y,0.f,1.08f);
+        heading=std::remainder(heading+.0027f*x,360*radians);
+        tilt=std::clamp(tilt+.00245f*y,0.f,1.08f);
     } else {
         auto a=unproject({0,0}),b=unproject({x,y});
         center.x+=a.x-b.x;center.y+=a.y-b.y;
@@ -246,10 +246,14 @@ void CityView::photoMode(bool enter) {
         photoOrigin={};
     }
 }
-void CityView::turnMap() {
-    reset();
+void CityView::turnMap(bool glide) {
+    const auto& b=board->bounds;
+    const D2D1_POINT_2F target{(b.left+b.right)*.5f,(b.top+b.bottom)*.5f};
+    endPreview(false);
+    const bool travelBack=glide && enabled && !reducedMotion &&
+        (zoom!=1 || heading!=0 || tilt!=.24f || center.x!=target.x || center.y!=target.y);
     enabled=true;
-    tilt=.24f;
+    transition({true,true,0,.24f,1,target},travelBack?travel(returnMs):0);
 }
 void CityView::districtView(int district,bool instant) {
     if (!board || size_t(district)>=board->districts.size()) return;
@@ -263,7 +267,7 @@ void CityView::districtView(int district,bool instant) {
     const float pitch=std::max(.69f,tilt);
     const float level=std::max(3.5f,zoom);
     if (distance<.001f && pitch==tilt && level==zoom) return;
-    transition({true,true,heading,pitch,level,target},instant?0:focusMs);
+    transition({true,true,heading,pitch,level,target},instant?0:travel(focusMs));
 }
 void CityView::interpolate(const Preview& from,const Preview& to,float weight) {
     const float f=std::clamp(weight,0.f,1.f);
@@ -288,7 +292,7 @@ void CityView::transition(Preview to,unsigned duration) {
 void CityView::endPreview(bool restore,bool ease) {
     if (restore && preview.active) {
         enabled=preview.enabled;
-        transition(preview,ease && enabled && shot.active && !reducedMotion?returnMs:0);
+        transition(preview,ease && enabled && shot.active && !reducedMotion?travel(returnMs):0);
     }
     shot={};
     preview.active=false;
@@ -342,19 +346,21 @@ void CityView::layout(float left,float top,float right,float bottom,const Match*
         const float t=std::clamp((shot.time-.58f)/1.2f,0.f,1.f);
         const float lead=.5f+std::min(.065f,1.35f/shot.width)*t*t*(3-2*t);
         auto track=[&](float x,float y){return x+(y-x)*lead;};
-        const float drift=t*t*(3-2*t);
-        const float angle=shot.heading+.042f*drift,pitch=.85f+.065f*drift;
+        const float drift=t*t*t*(10.f+t*(6.f*t-15.f));
+        // A steady dolly leads the charge. Ease the focus from the
+        // advancing formation to the defenders with no cut on impact.
+        const float angle=shot.heading+.077f*drift,pitch=.82f+.106f*drift;
         const float fit=fitView(std::cos(angle),std::sin(angle),std::cos(pitch),10*std::sin(pitch));
-        const float width=shot.width*(1.095f-.095f*drift);
+        const float width=shot.width*(1.13f-.13f*drift);
         const float level=std::clamp(std::min((right-left)/width,(bottom-top)/15.f)/fit,1.f,10.f);
         Preview action{true,true,angle,pitch,level,{track(shot.a.x,shot.b.x),track(shot.a.y,shot.b.y)}};
-        interpolate(shot.origin,action,shot.time/.88f);
+        interpolate(shot.origin,action,shot.time/.94f);
     }
     float headingNow=enabled?heading:0;
     if (enabled && tour && !reducedMotion && zoom==1) {
         ULONGLONG now=GetTickCount64();
         if (!tourStart) tourStart=now;
-        headingNow+=.14f*std::sin(float(now-tourStart)*.00027f);
+        headingNow+=.14f*std::sin(float(now-tourStart)*.000145f*speed);
     } else tourStart=0;
     visibleHeading=headingNow;
     float cs=std::cos(headingNow),sn=std::sin(headingNow),ct=enabled?std::cos(tilt):1;
@@ -388,6 +394,7 @@ CityFrame CityView::frame(const std::vector<D2D1_COLOR_F>& colors,const Match* g
     markers.clear();
     bool rotate=false;
     auto layout=layouts.find(board->name);
+    if (enabled && game) result.field.ruin=game->ruin;
     for (size_t i=0;i<board->districts.size();++i) {
         markers.push_back(project(board->districts[i].center));
         if (!enabled) continue;
@@ -397,6 +404,7 @@ CityFrame CityView::frame(const std::vector<D2D1_COLOR_F>& colors,const Match* g
         if (layout!=layouts.end()) p=layout->second[i];
         bool automatic=false;
         if (game) {
+            if (!game->visible(int(i))) {result.field.ruin.sites[i]={};continue;}
             auto& state=game->cells[i];
             if (state.owner>=0) result.field.troops[i]=state.troops;
             UINT model=state.hall?4:UINT(state.facility);
@@ -438,7 +446,7 @@ CityFrame CityView::frame(const std::vector<D2D1_COLOR_F>& colors,const Match* g
                 radii[i]=std::min(radii[i],limit);
                 radii[j]=std::min(radii[j],limit);
             }
-            int troops=game->cells[i].troops;
+            int troops=game->visible(int(i))?game->cells[i].troops:0;
             float minWidth=troops>=1000?20.f:troops>=100?16.f:troops>=10?12.f:10.f;
             radii[i]=std::max(minWidth,radii[i]);
         }
@@ -446,6 +454,10 @@ CityFrame CityView::frame(const std::vector<D2D1_COLOR_F>& colors,const Match* g
     if (enabled) {
         result.count=UINT(city->count());result.tilt=tilt;result.heading=visibleHeading;
         if (rotate && !reducedMotion) result.key=forcedKey>=0?UINT(forcedKey):UINT((GetTickCount64()%10000)*30/1000);
+    }
+    if (game && enabled && scale>9.f) {
+        auto& sites=result.field.ruin.sites;
+        rotate|=std::any_of(sites.begin(),sites.end(),[](auto& site){return site.strikes!=0;});
     }
     rotate=enabled && !reducedMotion && (rotate || moving() || weatherMoving || tourStart!=0);
     if (photoOrigin.active) rotate=moving();

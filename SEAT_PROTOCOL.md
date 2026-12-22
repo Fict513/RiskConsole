@@ -9,8 +9,8 @@ For a quick visual introduction, open the game, press **J**, then **Home**. Use 
 From the project folder in PowerShell, choose a new journal filename. The example client uses only the Python standard library. It follows the built-in advisor and prints confirmed outcomes. This produces its own match. The annotated example was played separately.
 
 ```powershell
-python -B tools\play_seat.py --game build\RiskConsole-1.6.exe --config tools\seat-example.json --journal reports\my-first-game.jsonl
-& .\build\RiskConsole-1.6.exe --seat-replay reports\my-first-game.jsonl | Out-String
+python -B tools\play_seat.py --game build\RiskConsole-1.7.exe --config tools\seat-example.json --journal reports\my-first-game.jsonl
+& .\build\RiskConsole-1.7.exe --seat-replay reports\my-first-game.jsonl | Out-String
 ```
 
 The candidate, local release and extracted portable game support the same commands. Substitute the path to the desired executable.
@@ -30,9 +30,9 @@ Use [seat-example.json](tools/seat-example.json) for the London example. Only th
 
 | Field | Values and defaults |
 | --- | --- |
-| `city` | London by default. Also Hamburg, New York, Paris, Shanghai or Port Meridian. Names are case-sensitive. |
+| `city` | London by default. Also Hamburg, New York, Paris, Shanghai, Port Meridian, Oslo, Tokyo or Dubai. Names are case-sensitive. |
 | `seats`, `seat` | 2–5 active sides, default 3. Choose a one-based seat up to that count, default 1. All others use the native opponent policy. |
-| `commander` | 1–5 for Brin, Chen, Ross, Brook and Weller. 6–10 for Anika Vale, Mateo Rojas, Mara Venn, Nia Okoro and Jun Kade. Omit for the native lineup. |
+| `commander` | 1–5 for Brin, Chen, Ross, Brook and Weller. 6–10 for Anika Vale, Mateo Rojas, Mara Venn, Nia Okoro and Jun Kade. 11–15 for Liv Solberg, Ren Mori, Imani Noor, Tariq Hale and Elin Voss. Omit for the native lineup. |
 | `difficulty` | 0 Easy, 1 Normal by default, 2 Hard, 3 Expert. |
 | `style` | −1 mixed by default, 0 Defensive, 1 Balanced, 2 Aggressive, 3 Opportunistic, 4 Strategic. |
 | `halls` | 2–5. Default 3. |
@@ -42,7 +42,7 @@ Use [seat-example.json](tools/seat-example.json) for the London example. Only th
 | `seed` | Integer from 0 through 4,294,967,295. Omit for a host-generated seed. |
 | `order_limit` | 1–50,000 accepted orders across all seats. Default 50,000. Includes automatic orders and rivals. |
 
-For a campaign, specify `mission` from 1 to 7 in London, Shanghai, New York, Paris, Hamburg, Port Meridian, London finale order. Only `commander`, `difficulty`, `seed` and `order_limit` may accompany it. The mission assigns the player's seat, eligible original commanders and rules. Omit `commander` to choose the first eligible faction. This is an isolated scenario for evaluation, independent of the player's unlocks.
+For a campaign, specify `mission` from 1 to 12 in the order shown on the campaign screen. Only `commander`, `difficulty`, `seed` and `order_limit` may accompany it. The mission assigns the player's seat, eligible original commanders and rules. Omit `commander` to choose the first eligible faction. This is an isolated scenario for evaluation, independent of the player's unlocks.
 
 ## Request loop
 

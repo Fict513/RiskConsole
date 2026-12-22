@@ -8,7 +8,7 @@ constexpr int limit = 48;
 struct Outcome { int lostA, lostD; double probability; };
 using Transitions = std::vector<Outcome>;
 
-Transitions rollOutcomes(int a, int d, bool leaderA, bool leaderD, bool hall,bool second=false) {
+Transitions rollOutcomes(int a, int d, bool leaderA, bool leaderD, bool hall,bool second=false,bool first=false) {
     int combos = 1;
     for (int i = 0; i < a + d; ++i) combos *= 6;
     int losses[3][3]{};
@@ -18,7 +18,7 @@ Transitions rollOutcomes(int a, int d, bool leaderA, bool leaderD, bool hall,boo
         for (int i = 0; i < a; ++i) { aa[i] = n % 6 + 1; n /= 6; }
         for (int i = 0; i < d; ++i) { dd[i] = n % 6 + 1; n /= 6; }
         std::sort(aa.rbegin(), aa.rend()); std::sort(dd.rbegin(), dd.rend());
-        aa[0] += leaderA; dd[0] += leaderD;
+        aa[0] += leaderA+2*int(first); dd[0] += leaderD;
         if (second && a>=2) ++aa[1];
         int lost = 0, pairs = std::min(a, d);
         for (int i = 0; i < pairs; ++i) lost += aa[i] <= dd[i] + int(hall);
@@ -32,12 +32,12 @@ Transitions rollOutcomes(int a, int d, bool leaderA, bool leaderD, bool hall,boo
 
 struct BattleTable {
     Odds values[8][limit + 1][limit + 1]{};
-    Transitions distributions[16][4][3];
+    Transitions distributions[24][4][3];
     BattleTable() {
-        for (int flags = 0; flags < 16; ++flags) {
+        for (int flags = 0; flags < 24; ++flags) {
             auto& rolls=distributions[flags];
             for (int a = 1; a <= 3; ++a) for (int d = 1; d <= 2; ++d)
-                rolls[a][d] = rollOutcomes(a, d, flags & 1, flags & 2, flags & 4,flags & 8);
+                rolls[a][d] = rollOutcomes(a, d, flags & 1, flags & 2, flags & 4,flags & 8,flags & 16);
             if (flags>=8) continue;
             for (int a = 1; a <= limit; ++a) {
                 values[flags][a][0] = {1, double(a)};
@@ -86,25 +86,25 @@ Forecast Match::forecast(int from,int to,int dice,bool repeat,bool armIfReady) c
     const bool leading=player.commander==from;
     const bool leaderD=players[target.owner].commander==to;
     const bool fort=target.hall || target.facility==Facility::Military;
-    const int power=leading && (armed || (armIfReady && canArm())) ? player.faction+(player.alternate?5:0) : -1;
+    const int power=leading && (armed || (armIfReady && canArm())) ? player.card() : -1;
     const int protection=power==3 ? 2 : (leading && antiAirTarget==to ? antiAirUses : 0);
     const int initial=cells[from].troops-1;
     const int defenders=target.troops;
     Forecast result;
     result.full=repeat && initial<=96 && defenders<=96;
-    result.blocked=target.shield>0 && !result.full;
+    result.blocked=target.shield>0 && power!=13 && !result.full;
     result.protectedAttack=protection>0;
     if (result.blocked) return result;
-    int bonus=power==5 ? 2 : 0;
+    int bonus=power==5 ? 2 : power==10 ? 1 : power==14 ? 3 : 0;
     if (power==6) for (auto link:board.districts[from].links) {
         if (!link.ghost && cells[link.to].owner==current && cells[link.to].troops>1 && ++bonus==2) break;
     }
     result.bonus=bonus;
     const auto& table=battleTable();
     int flags=int(leading)+2*int(leaderD)+4*int(fort);
-    auto outcomes=[&](int a,int d,bool extra)->const Transitions& {
-        int ad=std::min(a,dice),dd=std::min(d,2);
-        return table.distributions[flags+8*int(extra)][ad][dd];
+    auto outcomes=[&](int a,int d,int effect)->const Transitions& {
+        int ad=std::min(a,dice),dd=effect==13?1:std::min(d,2);
+        return table.distributions[flags+8*int(effect==9)+16*int(effect==11)][ad][dd];
     };
     // Continuation states have already spent the active ability. Each step
     // reduces one stack or consumes one protection charge, so no cycles exist.
@@ -115,7 +115,7 @@ Forecast Match::forecast(int from,int to,int dice,bool repeat,bool armIfReady) c
     auto advance=[&](int a,int d,int shield,int effect) {
         Forecast f;
         if (!a) return f;
-        for (auto roll:outcomes(a,d,effect==9)) {
+        for (auto roll:outcomes(a,d,effect)) {
             int lost=roll.lostA,used=0;
             if (lost==2 && shield>0) {lost=0;used=1;}
             if (effect==8) lost=std::max(0,lost-1);
@@ -484,7 +484,10 @@ Command Match::decideFor(int level) const {
                 bool newHall = missing == 1 && !regionHasHall(r);
                 bool decisive = (!settings.conquest && (cells[j].hall || newHall) && ourHalls + 1 >= settings.hallsToWin) ||
                                 owned(current) + 1 == int(cells.size());
-                if (!decisive && agreement(current,cells[j].owner)) continue;
+                const int rivalHeat=settings.portable && !neutral(cells[j].owner)?grudges[current][cells[j].owner]:0;
+                const bool betray=settings.portable && (opportunist || rivalHeat>=6) &&
+                    (cells[j].hall || plan.aboutToWin(cells[j].owner));
+                if (!decisive && agreement(current,cells[j].owner) && !betray) continue;
                 auto odds = battleOdds(i, j);
                 int bonus=0;
                 if (level>0 && i==player.commander && (armed || canArm() || (antiAirUses && antiAirTarget==j))) {
@@ -576,6 +579,7 @@ Command Match::decideFor(int level) const {
                     if (lastToAct && owned(current)<=mostDistricts)
                         score=odds.win*(leaderDistrict?2.:1.);
                 }
+                if (level>0) score+=odds.win*.29*rivalHeat;
                 if (decisive) score = 80. * odds.win;
                 if (attackRolls > profile.pathLength * 2 && !decisive) score -= 1.2;
                 if (breakthrough) score=std::max(score,odds.win*(1.+.3*cells[j].hall)-.45*losses/cells[i].troops);
@@ -585,7 +589,7 @@ Command Match::decideFor(int level) const {
         if (bestFrom < 0 || best <= 0) return {Order::EndPhase};
         if (bestFrom == player.commander && canArm()) {
             // Save single-use powers for a roll where the effect can matter.
-            bool wasted=advanced && !player.alternate && (player.faction==0 || player.faction==1) && cells[bestTo].troops==1;
+            bool wasted=advanced && !player.third && !player.alternate && (player.faction==0 || player.faction==1) && cells[bestTo].troops==1;
             if (!wasted) return {Order::ArmPower};
         }
         return {Order::Roll, bestFrom, bestTo, 3};
@@ -607,6 +611,12 @@ Command Match::decideFor(int level) const {
                         risk+=std::max(0,cells[edge.to].troops-cells[i].troops)+3*int(cells[i].hall);
                 if (risk<2+style) continue;
                 score=3*risk-owned(p)-halls(p)*3;
+            }
+            if(settings.portable && !firstOffer) {
+                if(grudges[current][p]>=6) continue;
+                for(int opponent=0;opponent<settings.seats;++opponent)
+                    score+=std::min(grudges[current][opponent],grudges[p][opponent]);
+                score-=grudges[current][p]*2;
             }
             if (partner<0 || score>priority) {partner=p;priority=score;}
         }

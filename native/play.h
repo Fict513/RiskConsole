@@ -1,5 +1,6 @@
 #pragma once
 #include "match.h"
+#include "expedition.h"
 #include "replay.h"
 #include <commdlg.h>
 #include "graphics.h"
@@ -22,15 +23,16 @@ enum PlayCommand : UINT {
     fortifyMenu = 390, outlawMenu = 400, tradeMenu = 410, volumeMenu=430, speedMenu=450, aiRecap=455,
     previewLanding=456, writeNamed, openNamed, resumeAuto, autoToggle, previewRelay, reduceMotion, previewFlyover, tacticalAdvice,
     previewWalker,previewCover,previewOrbital,previewNuclear,previewClash,
-    rosterOpen=470, rosterAccept, rosterCancel, setupPlayers, followClashes, rosterSlot=475,rosterSeatMenu=485, difficultyMenu=490,
+    rosterOpen=470, rosterAccept, rosterCancel, setupPlayers, followClashes, rosterSlot=475,rosterSeatMenu=495, difficultyMenu=490,
     setupFewer=580, setupMore, setupAccept, setupCancel, setupRole=585, setupEdit=590,
     campaignOpen=600,campaignStart,campaignResume,campaignBack,campaignFaction,
-    campaignSlot=610,seatsLocal=620,allocation=630,neutralCount=640,diplomacyChoice=650,
+    campaignSlot=606,seatsLocal=620,allocation=630,neutralCount=640,diplomacyChoice=650,
     victoryChoice=660,finalChoice=670,offerDialog=680,handoffConfirm,autoPlace,
     recipient=690,offerLength=700,offerStars=710,sendOffer=720,
     historyOpen=730,historyBack,historyNext,historyPrev,historyWatch,replayToggle,replayBack,replayNext,
     turnBack,turnNext,replaySpeed,replayStart,replayEnd,historyJournal,historyExample,historyRow=750,
-    skirmish=860, dailyChallenge=863, statistics=864, slowBattles, photoCamera, capturePhoto, vibration
+    skirmish=860, dailyChallenge=863, statistics=864, slowBattles, photoCamera, capturePhoto, vibration,
+    directorSpeed=870, markIn=874,markOut,saveHighlight,previewHighlight,resetHighlight
 };
 
 class Play {
@@ -57,6 +59,9 @@ public:
     bool nuclearPreview=false;
     FieldPlayback fieldBattle;
     bool battleCamera=true,turnOverview=false,slowMotion=false;
+    unsigned director=1;
+    float cameraRate() const {return director==0?.44f:director==1?.64f:.91f;}
+    void pollExtras() {if (!hasDialog && IsWindowEnabled(window)) extrasTick();}
     void presentClash();
     void previewSkirmish(int from,int to);
     float lastKey() const {return float(CityFrame::frames[actionModel]-1);}
@@ -92,6 +97,7 @@ public:
     const std::vector<Board>* catalog=nullptr;
     std::function<void(size_t)> selectCity;
     bool campaignPage=false,handoff=false;
+    static std::wstring goalProgress(const Match& game,int goal);
     bool overlay() const {return campaignPage || pactsOpen || reportOpen;}
     bool pactsOpen=false;
     int missionPick=0,chosenFaction=0;
@@ -127,6 +133,10 @@ public:
     bool timelineKey(UINT key);
     void replayTick();
     bool timeline(UINT id);
+    size_t clipIn=0,clipOut=0;
+    bool clipPlaying=false;
+    std::function<void(const std::filesystem::path&,size_t,size_t)> writeVideo;
+    std::wstring highlightCaption() const;
     int focus=-1;
     bool hasDialog=false;
     std::function<bool(OPENFILENAMEW&,bool)> fileChoice;
@@ -156,6 +166,7 @@ public:
     int source = -1;
     bool fast = false;
 private:
+    #include "desktop_extras.inl"
     std::vector<std::filesystem::path> historyFiles;
     int historyIndex=0,previewIndex=-1;
     std::unique_ptr<Match> archived;
@@ -188,9 +199,12 @@ private:
     std::vector<std::array<int,5>> holdings;
     void compileReport();
     void unlock();
+    bool testSession=false;
+    bool finishResume(int skipped,UINT kind);
+    bool adopt(std::unique_ptr<Match> loaded);
     void beginMatch(const Board& board,Settings setup);
     HMENU presets{};
-    bool act(Command c);
+    bool act(Command c,bool remote=false);
     void motion(Command c);
     bool save();
     bool saveAs();
@@ -200,6 +214,8 @@ private:
     int dialog(const wchar_t* body, const wchar_t* title, UINT flags);
     void menuChecks();
     void addSetting(HMENU parent, const wchar_t* label, UINT first, const std::vector<std::wstring>& choices);
+    ID2D1Bitmap1* cardArt(ID2D1DeviceContext* ctx,int card,bool tall=false);
+    std::array<ComPtr<ID2D1Bitmap1>,5> officerArt,officerFaces;
     ID2D1Bitmap1* portrait(ID2D1DeviceContext* ctx, int faction, bool alternate);
     ID2D1Bitmap1* valePortrait(ID2D1DeviceContext* ctx);
     HWND window;
@@ -270,7 +286,7 @@ private:
         const bool enabled=picking() && !setupPage && !reducedMotion && !overlay() && !library && !showing;
         portraitMotion.select(enabled?rosterChoice:-1,FieldPlayback::nowMs(),true);
     }
-    HMENU mediaMenu{},voicesMenu{};
+    HMENU mediaMenu{},voicesMenu{},directorMenu{};
     std::array<HMENU,3> mixMenus{};
     UINT menuVisits=0;
     ULONGLONG combatUntil=0;

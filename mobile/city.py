@@ -222,6 +222,47 @@ def parts(stream, anchor=None, radii=None):
     return result
 
 
+def roof_details(parts_list):
+    """A separately installable layer of rooftop radio masts and solar panels."""
+    roofs = {}
+    for vb, _ in parts_list:
+        for x,y,z,_,ny,_,_,_,tag,_,_ in VERTEX.iter_unpack(base64.b64decode(vb)):
+            if ny < 120 or y < 145 or tag == 3:
+                continue
+            key = x//650,z//650
+            if key not in roofs or y>roofs[key][1]:
+                roofs[key]=(x,y,z)
+    vertices, indices = bytearray(), []
+
+    def prism(x,y,z,w,h,d,shade):
+        for axis in range(3):
+            for sign in (-1,1):
+                start=len(vertices)//VERTEX.size
+                normal=[0]*3
+                normal[axis]=127*sign
+                for a,b in ((-1,-1),(-1,1),(1,1),(1,-1)):
+                    point=[x,y,z]
+                    for dim,k in enumerate((sign,a,b)):
+                        coord=(axis+dim)%3
+                        point[coord]+=k*(w,h,d)[coord]
+                    vertices.extend(VERTEX.pack(*point,*normal,0,shade,4,0,0))
+                indices.extend(start+i for i in (0,1,2,2,3,0))
+
+    for j,(x,y,z) in enumerate(sorted(roofs.values(),key=lambda xyz:-xyz[1])[:12]):
+        if j%3:
+            prism(x,y+15,z,9,18,9,120)
+            for side in (-1,1):
+                prism(x+side*34,y+35,z,32,3,38,65)
+                prism(x+side*34,y+39,z,1,1,38,175)
+        else:
+            prism(x,y+79,z,4,83,4,165)
+            prism(x,y+164,z,7,7,7,240)
+            prism(x,y+117,z,38,3,4,185)
+    if not vertices:
+        raise ValueError("No rooftop geometry found")
+    return [encoded(vertices),encoded(struct.pack(f"<{len(indices)}H",*indices))]
+
+
 def build(root, www):
     folder = root / "build/cities"
     boards = json.loads((root / "build/boards/boards.json").read_text(encoding="utf-8-sig"))
@@ -243,8 +284,9 @@ def build(root, www):
             raise ValueError("Unexpected facility data")
     write(www, "facilities", [models, miniature(False), miniature(True)])
     radii.append(2.5)
+    extra = {}
     for board in boards:
-        key = "PortMeridian" if board["city"] == "Port Meridian" else board["art"]
+        key = board.get("art", board["city"].replace(" ", ""))
         if not re.fullmatch("[a-zA-Z]+", key):
             raise ValueError("Invalid city key")
         with (folder / (key+".bin")).open("rb") as stream:
@@ -261,6 +303,9 @@ def build(root, www):
             if stream.read(1):
                 raise ValueError(f"Unexpected city data for {key}")
             write(www, key, groups)
+            extra[board["city"]]=[roof_details(pieces) for _,pieces in groups]
+    (www.parent/"RiskConsole-0.5-HD.rchd").write_text(json.dumps(
+        {"version":1,"cities":extra},separators=(",",":")),encoding="ascii")
 
 
 if __name__ == "__main__":

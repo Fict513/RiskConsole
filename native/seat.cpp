@@ -117,7 +117,7 @@ std::string mapInfo(const Match& g) {
         .flag("enabled",g.facilityEnabled(k)).num("stars",g.rules.facilityCosts[k]).str());
     for(int n:g.rules.starTrades)trades.push(std::to_string(n));
     for(int i=0;i<g.settings.seats;++i)commanders.push(Object{}.num("seat",i+1)
-        .text("power",g.abilityName(i)).text("effect",powerHelp(g.players[i].faction,g.players[i].alternate)).str());
+        .text("power",g.abilityName(i)).text("effect",cardHelp(g.players[i].card())).str());
     Object out;
     if(g.isCampaign()){
         Array goals;
@@ -200,8 +200,8 @@ std::string preview(const Match& g,int seat,Command c) {
     auto& actor=g.players[seat];
     bool powered=g.armed && actor.commander==c.from && !f.blocked;
     int available=f.blocked?0:g.cells[c.from].troops-1+f.bonus;
-    int minAvailable=available-int(powered && !actor.alternate && actor.faction==4);
-    return forecast.num("star_cost",int(powered && actor.alternate && actor.faction==0))
+    int minAvailable=available-int(powered && actor.card()==4);
+    return forecast.num("star_cost",int(powered && actor.card()==5))
         .num("attack_dice_min",std::min(minAvailable,c.amount)).num("attack_dice_max",std::min(available,c.amount))
         .flag("blocked",f.blocked).flag("consumes_power",powered).num("reinforcements",f.bonus)
         .num("capture",f.capture).num("hit",f.hit).num("expected_lost",f.lost).num("expected_dealt",f.dealt).str();

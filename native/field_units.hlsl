@@ -49,7 +49,7 @@ Surface UnitVS(Vertex v) {
         float rim=1-abs(dot(n,axisZ.xyz)*512);
         float3 fabric=lerp(v.ink.rgb,v.ink.rgb*(.12+paint.rgb*1.26),v.ink.a);
         paint.rgb=saturate(fabric*(.76+.42*diffuse)+.09*max(0,rim)*float3(.66,.8,1));
-    } else if (kind==1 || kind==2 || kind==6) {
+    } else if (kind==1 || kind==2 || kind==6 || kind==8) {
         p=float3(p.x,0,p.y*v.turn.w);
         p.zx=rotate2(p.zx,v.turn.xy);
     } else if (kind==5) {
@@ -96,6 +96,13 @@ float4 UnitPS(Surface i) : SV_Target {
         return float4(i.ink.rgb*f,.77*f);
     }
     float rad=sqrt(q);
+    if (kind==8) {
+        float d=rad+.044*sin(v.x*17+seed)*sin(v.y*14)+.03*cos(v.x*26+v.y*17);
+        float edge=smoothstep(.35,.64,d)*(1-smoothstep(.64,.8,d));
+        float f=a*(1-smoothstep(.54,.99,d));
+        float3 stone=lerp(float3(.055,.04,.029),float3(.52,.35,.21),edge*(.65+.33*v.y));
+        return float4(stone*f,f);
+    }
     if (kind==6) {
         float band=abs(rad-.84+.022*sin(17*v.x)*cos(11*v.y));
         float f=a*(1-smoothstep(.01,.12,band));

@@ -26,13 +26,64 @@ public final class Game extends Activity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private boolean resumed, constrained;
     private AudioFocusRequest focus;
+    private ValueCallback<android.net.Uri[]> selection;
+    private int thermal=-1;
+
+    @Override protected void onActivityResult(int request, int result, android.content.Intent data) {
+        super.onActivityResult(request,result,data);
+        if (request==175 && selection!=null) {
+            selection.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result,data));
+            selection=null;
+        }
+    }
+
+    // The WebView still cannot make arbitrary network loads. Only support a
+    // small numeric request to a private IPv4 address on the table port.
+    public final class Table {
+        @JavascriptInterface public void refreshRate(int fps) {
+            runOnUiThread(() -> {
+                android.view.WindowManager.LayoutParams p=getWindow().getAttributes();
+                p.preferredRefreshRate=fps==120 ? 120f : 0;
+                getWindow().setAttributes(p);
+            });
+        }
+        @JavascriptInterface public void exchange(String ip, String message) {
+            if (ip==null || message==null || !ip.matches("[0-9]{1,3}([.][0-9]{1,3}){3}") ||
+                !message.matches("[0-9]{6} -?[0-9]{1,6}( -?[0-9]{1,9}){0,4}")) return;
+            new Thread(() -> {
+                String result="ERROR";
+                try (java.net.Socket socket=new java.net.Socket()) {
+                    java.net.InetAddress addr=java.net.InetAddress.getByName(ip);
+                    if (!addr.isSiteLocalAddress() || !ip.equals(addr.getHostAddress())) return;
+                    socket.connect(new java.net.InetSocketAddress(addr,39175),2300);
+                    socket.setSoTimeout(2200);
+                    socket.getOutputStream().write((message+"\n").getBytes("US-ASCII"));
+                    InputStream in=socket.getInputStream();
+                    java.io.ByteArrayOutputStream data=new java.io.ByteArrayOutputStream();
+                    byte[] bytes=new byte[4096];
+                    int n;
+                    while ((n=in.read(bytes))!=-1) {
+                        if (data.size()+n>800000) throw new IOException();
+                        data.write(bytes,0,n);
+                    }
+                    result=data.toString("US-ASCII");
+                } catch (IOException ex) {
+                    result="ERROR "+ex.getClass().getSimpleName();
+                }
+                String script="window.lanReply("+org.json.JSONObject.quote(result)+")";
+                handler.post(() -> { if (!isDestroyed()) view.evaluateJavascript(script,null); });
+            },"RiskTable").start();
+        }
+    }
     private final Runnable power = new Runnable() {
         @Override public void run() {
             if (!resumed) return;
             PowerManager pm = getSystemService(PowerManager.class);
             boolean next = pm.isPowerSaveMode() || (Build.VERSION.SDK_INT >= 29 &&
                 pm.getCurrentThermalStatus() >= PowerManager.THERMAL_STATUS_SEVERE);
-            if (constrained != next) {
+            int level=Build.VERSION.SDK_INT>=29?pm.getCurrentThermalStatus():-1;
+            if (constrained != next || thermal!=level) {
+                thermal=level;
                 constrained = next;
                 updatePower();
             }
@@ -40,7 +91,9 @@ public final class Game extends Activity {
         }
     };
     private void updatePower() {
-        view.evaluateJavascript("window.powerState && window.powerState(" + constrained + ")", null);
+        String[] levels={"Nominal","Light","Moderate","Severe","Critical","Emergency","Shutdown"};
+        String label=thermal>=0 && thermal<levels.length?levels[thermal]:"No sensor";
+        view.evaluateJavascript("window.thermalLabel='"+label+"';window.powerState && window.powerState(" + constrained + ")", null);
     }
     private void audio(boolean paused) {
         view.evaluateJavascript("window.audioState && window.audioState(" + paused + ")", null);
@@ -120,6 +173,18 @@ public final class Game extends Activity {
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setBlockNetworkLoads(true);
+        view.addJavascriptInterface(new Table(),"RiskLAN");
+        view.setWebChromeClient(new WebChromeClient(){
+            @Override public boolean onShowFileChooser(WebView web,ValueCallback<android.net.Uri[]> callback,
+                                                        FileChooserParams params) {
+                if (selection!=null) selection.onReceiveValue(null);
+                selection=callback;
+                android.content.Intent choose=new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT)
+                    .addCategory(android.content.Intent.CATEGORY_OPENABLE).setType("*/*");
+                startActivityForResult(choose,175);
+                return true;
+            }
+        });
         view.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView v, String url) { updatePower(); }
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
@@ -132,8 +197,8 @@ public final class Game extends Activity {
                     if (file.matches("[A-Za-z0-9_-]+[.](mp4|m4a)")) {
                         try { return stream(file, req); } catch (IOException ignored) { }
                     }
-                    if (file.matches("[A-Za-z0-9_-]+[.](html|css|js|png)")) {
-                        String type = file.endsWith(".js") ? "application/javascript" :
+                    if (file.matches("[A-Za-z0-9_-]+[.](html|css|js|png|wav)")) {
+                        String type = file.endsWith(".wav") ? "audio/wav" : file.endsWith(".js") ? "application/javascript" :
                             file.endsWith(".css") ? "text/css" : file.endsWith(".png") ? "image/png" : "text/html";
                         try {
                             return new WebResourceResponse(type, "UTF-8", getAssets().open(file));

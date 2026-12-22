@@ -119,7 +119,7 @@ def run_checks(exe, example):
         require(conflict.returncode != 0 and first.read_bytes() == original, "Overwrote an existing journal")
         lines.append(f"{len(invalid)} malformed, unauthorized or illegal requests rejected without changing the first view.")
         lines.append("Unicode notes and reasons, private fields, exact preview, stale tick, paging, restart, damaged journals and overwrite protection passed.")
-        for bad in ({"city":"unknown"}, {"seats":2,"manual":True}, {"mission":8}, {"style":5}, {"difficulty":"Hard"},
+        for bad in ({"city":"unknown"}, {"seats":2,"manual":True}, {"mission":13}, {"commander":16}, {"style":5}, {"difficulty":"Hard"},
                     {"order_limit":0}, {"order_limit":50001}):
             config.write_text(json.dumps(bad),encoding="utf-8")
             run = subprocess.run([exe, "--seat", config], input=b"",capture_output=True,timeout=10, cwd=empty)
@@ -146,7 +146,8 @@ def run_checks(exe, example):
             {"city":"New York","seats":4,"seat":3,"difficulty":3,"commander":6},
             {"city":"Paris","seats":5,"seat":5,"conquest":True,"style":0},
             {"city":"Shanghai","seats":3,"seat":1,"commander":10,"connected_fortify":True},
-            *[{"mission":i} for i in range(1,8)],
+            *[{"mission":i} for i in range(1,13)],
+            *[{"city":city,"commander":11+i,"seat":1+i%2} for i,city in enumerate(("Oslo","Tokyo","Dubai","Tokyo","Oslo"))],
             {"city":"Port Meridian","style":3}, {"city":"London","style":4}
         ]
         total = 0
@@ -173,7 +174,7 @@ def run_checks(exe, example):
             total += reply["tick"]
         require(not list(empty.iterdir()), "Seat left files in its working directory")
         lines.append("Changed seeds and private notes detected. No runtime files in the client working directory.")
-        lines.append(f"{len(scenarios)} paired complete native sessions, {total} orders per pass. Five controlled seats, all six maps and seven campaign missions. Every journal matched byte for byte after extra previews.")
+        lines.append(f"{len(scenarios)} paired complete native sessions, {total} orders per pass. Five controlled seats, all nine maps and twelve campaign missions. Every journal matched byte for byte after extra previews.")
         if example:
             summary=replay(exe,example)["session"]
             records=[json.loads(row) for row in example.read_bytes().splitlines()[1:]]
@@ -192,7 +193,7 @@ def run_checks(exe, example):
 
 if __name__=="__main__":
     cli=argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("--game",type=Path,default=Path("build/RiskConsole-1.6.exe"))
+    cli.add_argument("--game",type=Path,default=Path("build/RiskConsole-1.7.exe"))
     cli.add_argument("--report",type=Path,default=Path("reports/seat-wire.txt"))
     opts=cli.parse_args()
     report=run_checks(opts.game.resolve(),Path("assets/London-example.jsonl"))

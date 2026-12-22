@@ -27,6 +27,7 @@ def run(*cmd):
 
 
 def engine():
+    run(sys.executable, "-B", ROOT / "tools/expansion.py")
     run(sys.executable, "-B", HERE / "core/generate.py")
     # Also support an unpacked Windows Emscripten release in the build tree.
     local = SDK / "install/emscripten/em++.py"
@@ -39,7 +40,7 @@ def engine():
         compiler = [sys.executable, local]
     else:
         compiler = [sys.executable, local] if local.exists() else [shutil.which("em++") or "em++"]
-    api = ["preset", "start", "play", "state", "restore", "catalog", "hint", "forecast"]
+    api = ["begin", "portable", "week", "preset", "start", "play", "state", "restore", "catalog", "hint", "forecast"]
     run(*compiler, "-std=c++17", "-DRISK_MOBILE", "-Inative", "-Ibuild/mobile",
         "-O2", "-fexceptions", "mobile/core/bridge.cpp", "native/match.cpp",
         "native/orders.cpp", "native/strategy.cpp", "native/campaign.cpp",
@@ -100,9 +101,15 @@ def assets():
         folder = art if i < 5 else ROOT / "build/commanders"
         shutil.copyfile(folder / (name + ".png"), WWW / f"card{i}.png")
     shutil.copyfile(ROOT / "assets/commanders/vale-ink.png", WWW / "vale-ink.png")
+    for i in range(10,15):
+        shutil.copyfile(ROOT / f"build/commanders/card{i}.png", WWW / f"card{i}.png")
+    for path in (ROOT / "build/commanders/voice").glob("*.wav"):
+        shutil.copyfile(path, WWW / ("radio_"+path.name))
     # A data URL keeps the WebGL texture origin-clean under WKWebView file URLs.
     atlas = base64.b64encode((ROOT / "assets/commanders-ink.png").read_bytes()).decode("ascii")
-    (WWW / "ink.js").write_text("const inkURL='data:image/png;base64," + atlas + "';\n", encoding="ascii")
+    extra = base64.b64encode((ROOT / "assets/expedition/atlas.png").read_bytes()).decode("ascii")
+    (WWW / "ink.js").write_text("const inkURL='data:image/png;base64," + atlas +
+                                "', expeditionURL='data:image/png;base64," + extra + "';\n", encoding="ascii")
     for path in (HERE / "web").iterdir():
         if path.is_file():
             shutil.copyfile(path, WWW / path.name)
@@ -120,7 +127,7 @@ def android(release=False):
     java = Path(os.environ["JAVA_HOME"]) / "bin"
     src = HERE / "android"
     key = Path(os.environ["RISK_KEYSTORE"]).resolve() if release else OUT / "debug.keystore"
-    apk = OUT / ("RiskConsole-0.4-Android.apk" if release else "RiskConsole-debug.apk")
+    apk = OUT / ("RiskConsole-0.5-Android.apk" if release else "RiskConsole-debug.apk")
     if release and (not key.is_file() or not os.environ.get("RISK_STORE_PASS")):
         raise ValueError("Release signing requires an existing keystore and RISK_STORE_PASS")
     with tempfile.TemporaryDirectory(dir=OUT) as tmp:

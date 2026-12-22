@@ -110,10 +110,10 @@ void checkRejections(const Board& b,const GameRules& rules,std::ostream& log){
 
 void checkPrivacy(const std::vector<Board>& boards,const GameRules& rules,std::ostream& log) {
     int views=0,forecasts=0;
-    for(int card=0;card<10;++card){
+    for(int card=0;card<15;++card){
         const auto& b=boards[card%boards.size()];
         Settings options{};options.seed=8331+card;
-        options.newLeader=card>=5;options.humanFaction=card%5;
+        options.chooseLocal(0,card);
         options.seats=card%2?2:5;options.neutrals=card%2?3:0;
         options.humans=card%3?1:options.seats;options.spectator=card%4==0;
         Match a(b,rules,options);
@@ -143,7 +143,7 @@ void checkPrivacy(const std::vector<Board>& boards,const GameRules& rules,std::o
         for(int level=0;level<4;++level)require(same(a.decideFor(level),hidden.decideFor(level)),"Hidden state changed strategy");
     }
     log<<views<<" paired seat views, action lists and hashes and "<<forecasts
-       <<" paired previews were byte-identical with different private dice. All ten commanders and four AI levels passed.\n";
+       <<" paired previews were byte-identical with different private dice. All fifteen commanders and four AI levels passed.\n";
 }
 }
 

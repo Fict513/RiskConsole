@@ -41,10 +41,10 @@ static void captureFocus(Viewer& app,const GameRules& rules,std::ostream& log,co
     app.view.captureClock=10000;
     app.render();
     const auto fingerprint=play.game->fingerprint();
-    for (int n=0;n<240;++n) {
+    for (int n=0;n<360;++n) {
         const auto now=app.view.captureClock=10000+(n*1000+30)/60;
         if (n==30) {
-            track.start(play.game->lastClash,now);
+            track.start(play.game->lastClash,now,play.cameraRate());
             track.requestCamera=true;
         }
         if (track.action.active()) {

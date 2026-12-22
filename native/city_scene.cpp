@@ -607,6 +607,39 @@ struct CityScene::Streets {
         }
         return true;
     }
+    // The expedition generator uses five quads per storey. Rebase each
+    // district before consulting the road grid, keep complete stepped roof
+    // stacks together and give every wall the same packed materials as
+    // legacy cities. Reserve a few parcels for street furniture.
+    void skyline(std::vector<Vertex>& src,std::vector<UINT16>& triangles,float* pivot) {
+        size_t levels=city==L"Oslo"?2:city==L"Tokyo"?3:4;
+        if (src.size()%(20*levels) || 2*triangles.size()!=src.size()*3)
+            throw std::runtime_error("Incomplete skyline block");
+        auto point=[&](size_t id) {
+            auto v=src[id].position;
+            return Point{v[0]+pivot[0],v[1]+pivot[1],v[2]+pivot[2]};
+        };
+        for (size_t base=0;base<src.size();base+=20*levels) {
+            Point p[]={point(base),point(base+1),point(base+2),point(base+3)};
+            auto center=((p[0]+p[2])*.5f).at(0);
+            UINT hash=lotHash(center);
+            if (publicLot(p,4,center,hash,(p[0]-p[1]).length())) continue;
+            seed=(hash>>8)&15;
+            for (size_t level=0;level<levels;++level) {
+                size_t start=base+level*20;
+                auto roof=level==0 && levels>2?Slate:level>1?Machinery:Building;
+                face(roof,point(start),point(start+1),point(start+3),point(start+2));
+                for (size_t wall=0;wall<4;wall++) {
+                    size_t first=start+4+4*wall;
+                    auto tag=!level?Building:(levels==2 || level==1)?Slate:Machinery;
+                    face(tag,point(first),point(first+1),point(first+3),point(first+2));
+                }
+            }
+        }
+        if (points.empty() || points.size()>UINT16_MAX) throw std::runtime_error("Invalid skyline district");
+        std::fill_n(pivot,3,0.f);
+        src.swap(points);triangles.swap(indices);
+    }
     void finish(std::vector<Vertex>& src,std::vector<UINT16>& triangles) {
         std::vector<UINT16> mapped(src.size(),UINT16_MAX);
         points.reserve(src.size()*5/4);
@@ -659,7 +692,9 @@ std::vector<CityScene::Part> CityScene::parts(ID3D11Device* device,std::istream&
             throw std::runtime_error("Invalid city triangle index");
         if (type==Mesh::District) {
             if (!plan) throw std::runtime_error("Missing street plan");
-            Streets{city,*plan}.finish(points,indices);
+            Streets streets{city,*plan};
+            if (city==L"Tokyo" || city==L"Dubai" || city==L"Oslo") streets.skyline(points,indices,part.pivot);
+            else streets.finish(points,indices);
             vertices=UINT(points.size());
             part.count=UINT(indices.size());
         }
@@ -797,7 +832,7 @@ void CityScene::loadMotion(ID3D11Device* device,ID3D11DeviceContext* context,Cit
 
 void CityScene::setCity(ID3D11Device* device,ID3D11DeviceContext* context,
                         const std::filesystem::path& folder,const Board& board) {
-    const auto name=board.art.empty()?std::wstring(L"PortMeridian"):board.art;
+    const auto name=board.cityKey();
     if (!vs) loadModels(device,context,folder);
     if (loaded==name) return;
     auto in=openAsset(folder/(name+L".bin"),"CTY1");
@@ -1022,6 +1057,28 @@ LightMesh CityScene::lightMesh(const CityFrame& frame) const {
     return out;
 }
 
+// The roof socket is shared by masonry, scouts and the rubble emitters.
+// The material deforms in the city pass (including its mirror and planar
+// shadow) while the world-space indirect bake stays immutable in combat.
+std::array<float,4> CityScene::scorch(const CityFrame& frame,int id) const {
+    const auto& district=blocks[id];
+    const auto& field=frame.field;
+    auto p=district.anchor;
+    float extent=std::clamp(p.radius*.81f,1.45f,3.4f);
+    for (const auto& spot:district.roofSpots) {
+        const auto& site=frame.sites[id];
+        if (site.model && std::hypot(spot[0]-site.x,spot[2]-site.z)<dimensions(site.model).radius*site.scale+1.f) continue;
+        p.x=spot[0];p.z=spot[2];break;
+    }
+    float strikes=float(field.ruin.sites[id].strikes);
+    auto& fight=field.action;
+    int side=fight.district[0]==id?0:fight.district[1]==id?1:-1;
+    if (side>=0 && fight.lost[side] && !fight.blocked) {
+        float t=std::clamp((field.time-.92f)/.46f,0.f,1.f);
+        strikes=std::max(0.f,strikes-(side && (fight.base || fight.orbital)?2.f:1.f)*(1-t*t*(3-2*t)));
+    }
+    return {p.x,p.z,extent,std::min(.95f,strikes*.36f)};
+}
 #include "field_units.inl"
 void CityScene::stage(ID3D11Device* device,const CityFrame& frame,D2D1_MATRIX_3X2_F m,float sx,float sy,UINT flags) {
     if (!units.vs) units.init(device);
@@ -1232,7 +1289,11 @@ void CityScene::draw(ID3D11DeviceContext* context,const CityFrame& frame,D2D1_MA
                 const auto& sections=mesh.visible(site);
                 if (!pass && (outside(mesh,data.x) || outside(mesh,data.y))) {
                     for (const auto& part:sections) data.mode[0]+=UINT(part.points.size());
-                } else drawGroup(sections,site,false);
+                } else {
+                    const auto hit=scorch(frame,int(i));
+                    std::copy(hit.begin(),hit.end(),data.orientation);
+                    drawGroup(sections,site,false);
+                }
             }
             if (site.model) drawGroup(models.at(site.model-1).pieces,site,true);
         }

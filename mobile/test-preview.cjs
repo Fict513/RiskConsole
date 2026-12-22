@@ -23,7 +23,7 @@ async function run(){
         await page.reload();
         await page.waitForSelector('#home');
         assert.deepEqual(await page.evaluate(()=>[prefs.quality,prefs.fps]),['high',120]);
-        for(const i of [0,1,2,3,4,6,7,8,9]){
+        for(const i of [0,1,2,3,4,6,7,8,9,10,11,12,13,14]){
             await tap('cards');
             if(!i)await page.screenshot({path:'tablet-roster.png'});
             await page.locator('[data-do=card][data-val="'+i+'"]').tap();
@@ -59,7 +59,7 @@ async function run(){
         await tap('close');
         assert.equal(await page.evaluate(()=>game.history),history);
         assert.deepEqual(errors,[]);
-        console.log('PASS 9 animated ink portraits, replay, idle, reduced motion, preset and FPS persistence, tablet steppers and state');
+        console.log('PASS 14 animated ink portraits, replay, idle, reduced motion, preset and FPS persistence, tablet steppers and state');
     }finally{await browser.close();}
 }
 run().catch(err=>{console.error(err);process.exitCode=1;});

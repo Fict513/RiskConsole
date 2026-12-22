@@ -18,7 +18,11 @@
   <a href="https://github.com/Fict513/RiskConsole/actions/workflows/mobile-ios.yml"><img src="https://github.com/Fict513/RiskConsole/actions/workflows/mobile-ios.yml/badge.svg" alt="Mobile iOS build status"></a>
 </p>
 
-Take command of a faction and fight for six flooded cities. Play a seven-mission campaign in the latest previews, challenge the computer, or share one device with friends. The game runs offline, with 3D cities, ten commanders, cinematic battles and the full soundtrack.
+**[Windows 1.7 and mobile 0.5 source guide](docs/expedition.md)** · [Build the new versions](docs/building.md)
+
+Choose from 15 commanders and nine flooded cities, including Oslo, Tokyo and Dubai. The new builds add slower camera movement, a 12-mission campaign, weekly operations and save transfer. Host a two-player LAN game on Windows and join from Android or iOS. Solo play works offline.
+
+The download links below are for the previously published versions.
 
 **[Download and play](#download-and-play)** · **[Your first battle](#your-first-battle)** · **[Commanders](#meet-your-commanders)** · **[Cities](#explore-six-cities)** · **[Documentation](#documentation)** · **[Watch gameplay](https://fict513.github.io/RiskConsole/#trailer)**
 
@@ -207,7 +211,7 @@ Follow [docs/installation.md](docs/installation.md). Keep the release package in
 
 ## Development Roadmap
 
-Windows 1.5 remains the stable build. The new previews are Windows 1.6 and mobile 0.4. No unreleased game feature is currently marked planned in this repository. Ideas such as online multiplayer, store distribution and extra cities are listed only as under consideration.
+Windows 1.5 remains the stable build. The published preview links point to Windows 1.6 and mobile 0.4. For the current source, see [Windows 1.7 and mobile 0.5](docs/expedition.md).
 
 See [ROADMAP.md](ROADMAP.md).
 

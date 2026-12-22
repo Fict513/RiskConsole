@@ -1,7 +1,7 @@
 'use strict';
 const screenEl=document.querySelector('#screen'), sheet=document.querySelector('#sheet');
 let engine,catalog,game,board,map,journal,timer,fast=false,source=-1,focus=-1,choice,amount;
-const options={city:maps.findIndex(b=>b.city==='London'),mission:-1,card:5,difficulty:1,
+const options={home:-1,bonus:0,stars:0,fog:false,city:maps.findIndex(b=>b.city==='London'),mission:-1,card:5,difficulty:1,
     seats:3,humans:1,halls:3,style:-1,manual:false,connected:false,diplomacy:false,neutrals:0,limit:0};
 const difficulty=['Easy','Normal','Hard','Expert'];
 const names=['Deploy','Trade stars','Rehire','Roll','Arm power','Transfer','End phase','Place hall',
@@ -26,7 +26,7 @@ function sound(order) {
 const isPair=c=>[3,5,11,12,13].includes(c.order);
 const isGlobal=c=>c.to<0||[9,16].includes(c.order);
 const active=()=>game.players[game.current];
-const cardId=p=>p.faction+(p.alternate?5:0);
+const cardId=p=>p.card??(p.faction+(p.alternate?5:0));
 const hex=p=>'#'+p.color.toString(16).padStart(6,'0');
 const district=i=>board.districts[i]?.name||'';
 const btn=(action,label,cls='',val='')=>`<button data-do="${action}" data-val="${val}" class="${cls}">${label}</button>`;
@@ -51,6 +51,7 @@ function modal(title,html) {
     score.update();
 }
 function close() {
+    if(!game&&table)disconnectTable();
     previewTrack='';setupMusic=false;
     sheet.close();
     if(!game&&portrait&&sheet.contains(portrait.host)) portraitPreview(document.querySelector('#home .portrait'),options.card);
@@ -64,7 +65,7 @@ function read(key) {
     if(window.riskSaves) return window.riskSaves[key]??null;
     try {return localStorage.getItem('risk.v1.'+key);} catch {return null;}
 }
-let medals=Number(read('medals'))||0, storageFailed=false;
+let medals=/^\d{1,19}$/.test(read('medals'))?BigInt(read('medals')):0n, storageFailed=false;
 const medalCount=()=>medals.toString(2).split('1').length-1;
 function goals(n,bits) {
     const m=catalog.missions[n];
@@ -72,6 +73,7 @@ function goals(n,bits) {
         ${bits&(1<<i)?'★':'☆'} ${g}</p>`).join('');
 }
 function home(withSound=false) {
+    disconnectTable();
     clearTimeout(timer);
     if(!document.querySelector('#home')) menuTake++;
     map?.destroy?.();map=null;
@@ -86,13 +88,13 @@ function home(withSound=false) {
     screenEl.innerHTML=`<div id="home"><div class="brand"><strong>RISK<span> / </span>URBAN ASSAULT</strong><div>${btn('mediaPanel','Settings','quiet music')}${btn('help','Help','quiet')}</div></div>
       <div id="setup"><div class="tabs">${btn('match','Local match',m?'':'on')}${btn('campaign',`Campaign · ${medalCount()} ★`,m?'on':'')}${btn('operations','Play more','extra')}</div>
       <div class="city" style="--scene:${art}">
-        <div><small>${m?'MISSION 0'+(o.mission+1):city.districts.length+' DISTRICTS'}</small><h1>${city.city}</h1></div>
+        <div><small>${m?'MISSION '+String(o.mission+1).padStart(2,'0'):city.districts.length+' DISTRICTS'}</small><h1>${city.city}</h1></div>
         ${btn('cities',m?'Missions ›':'Cities ›','glass')}
       </div>
       ${m?btn('goals',m.title+' · Goals ›','wide quiet'):''}
       <div class="caption">COMMANDER ${hasPerformance(o.card)?'<button class="quiet replay" data-do="replayPortrait" '+(prefs.reduced?'hidden':'')+'>Replay animation</button>':''}</div>
       ${btn('cards',`<div class="portrait"><img src="${portraitStill(o.card)}" alt=""></div><div><small style="color:${hex(card)}">${card.name}</small>
-        <h2>${card.leader}</h2><b>${card.ability}</b></div><span>›</span>`,'leader')}
+        <h2>${card.leader} ${service(o.card)}</h2><b>${card.ability}</b></div><span>›</span>`,'leader')}
       <p class="help">${card.help}</p>
       <div class="config">${option('Difficulty','difficulty',difficulty)}
         ${m?`<div>${m.seats} factions · ${m.halls} halls</div>`:
@@ -113,6 +115,10 @@ function settings() {
         option('Final round','limit',[[0,'Off'],[10,10],[15,15],[20,20]])+
         (o.seats===2?option('Neutral factions','neutrals',[0,1,2,3]):toggle('Manual placement','manual'))+
         toggle('Negotiations','diplomacy')+toggle('Connected fortification','connected')+
+        toggle('Fog of war','fog')+
+        (!o.manual?option('Starting district','home',[[-1,'Random'],...maps[o.city].districts.map((d,i)=>[i,d.name])])+
+            option('Extra troops per commander','bonus',[0,2,4,6,8,10,12].map(n=>[n,'+'+n])):'')+
+        option('Starting stars','stars',[0,2,4,6,8,10].map(n=>[n,n]))+
         btn('done','Done','primary wide'));
 }
 function cities() {
@@ -124,9 +130,9 @@ function cities() {
 }
 function cards() {
     const m=catalog.missions[options.mission];
-    modal('Choose commander','<div class="roster">'+(m?m.factions:[5,6,7,8,9,0,1,2,3,4]).map(i=>{
+    modal('Choose commander','<div class="roster">'+(m?m.factions:[10,11,12,13,14,5,6,7,8,9,0,1,2,3,4]).map(i=>{
         const c=catalog.cards[i];
-        return btn('card',`<img src="card${i}.png" alt=""><div><b>${c.leader}</b>
+        return btn('card',`<img src="card${i}.png" alt=""><div><b>${c.leader} ${service(i)}</b>
             <small>${c.name} · ${c.ability}</small>${c.help}</div>`,'pick',i);
     }).join('')+'</div>');
 }
@@ -139,10 +145,12 @@ function start(resume,preset=null,key=slot(options.mission)) {
         const flags=+o.connected+2*o.manual+4*o.diplomacy+8*!o.halls+16*!o.humans;
         const args=preset||[o.city,Math.floor(Math.random()*2147483647),o.seats,o.humans||1,o.card,
             o.difficulty,o.halls||3,o.mission,flags,o.neutrals,o.limit,o.style];
-        game=call('start',...args);
+        const custom=!preset&&o.mission<0;
+        game=call('begin',...args,custom&&!o.manual?o.home:-1,custom&&!o.manual?o.bonus:0,
+            custom?o.stars:0,custom&&o.fog?1:0);
         currentSlot=key;
         guided=key==='training';
-        journal=args.join(' ');
+        journal=call('portable').text;
         save();
     }
     finishReaction();
@@ -150,6 +158,11 @@ function start(resume,preset=null,key=slot(options.mission)) {
     setupMusic=false;
     stopPortrait();
     board=maps[game.board];
+    showBoard();
+    if(guided&&!resume) iris();
+    else if(!resume) showFilms(openingFilms(game,board),null,board.city+' · IRIS');
+}
+function showBoard(){
     screenEl.innerHTML=`<div id="play">
         <header>${btn('menu','☰','menu')}<div><small id="round"></small><b>${board.city}</b></div>
         <div id="phase"></div></header>
@@ -158,16 +171,16 @@ function start(resume,preset=null,key=slot(options.mission)) {
     mountBoard(prefs.three);
     resetFocus();
     render();
-    if(guided&&!resume) iris();
-    else if(!resume) showFilms(openingFilms(game,board),null,board.city+' · IRIS');
 }
 function resetFocus() {source=focus=-1;choice=null;}
 function play(cmd) {
     map?.stopClash?.();
     const before=game, old=game.current;
     const args=[cmd.order,cmd.from,cmd.to,cmd.amount];
+    if(table) return sendTable(args);
     game=call('play',...args);
-    journal+=' '+args.join(' ');
+    journal=game.portable?call('portable').text:journal+' '+args.join(' ');
+    radioEvent(before,cmd);
     save();
     if(before.players[old].human) feedback(cmd.order===3?2:1);
     const films=eventFilms(before,cmd,game,board);
@@ -196,7 +209,7 @@ function schedule() {
     score.update();
     syncPortrait();
     updateFeed();
-    if(!game||game.winner>=0||active().human||sheet.open||cinema.open||document.hidden) return;
+    if(table||!game||game.winner>=0||active().human||sheet.open||cinema.open||document.hidden) return;
     timer=setTimeout(()=>{
         try {play(call('hint'));} catch(e) {fail(e);}
     },fast?65:Math.max(620,map?.clashRemaining?.()||0));
@@ -209,7 +222,7 @@ function choose(c,n=c.maximum) {
     focus=isGlobal(c)?-1:c.to;
 }
 function tap(i) {
-    if(!active().human||game.winner>=0) return;
+    if((table&&game.current!==1)||!active().human||game.winner>=0) return;
     if(i>=0)feedback(0);
     const pair=game.legal.find(c=>isPair(c)&&c.from===source&&c.to===i);
     resetFocus();
@@ -254,6 +267,7 @@ function orders() {
 }
 
 function actionPanel() {
+    if(table&&game.current!==1&&game.winner<0)return '<p>LAN · Waiting for the Windows player</p>';
     const c=choice;
     const end=game.legal.find(c=>c.order===6);
     let text='',detail='',control='',primary='';
@@ -299,7 +313,7 @@ function render() {
     document.querySelector('#phase').textContent=game.pendingRegion>=0?'Town hall':
         game.phaseName+(game.draft>0&&[0,6,7].includes(game.phase)?' · '+game.draft+' left':'');
     const targets=new Set();
-    if(p.human) for(const c of game.legal) {
+    if(p.human&&(!table||game.current===1)) for(const c of game.legal) {
         if(isGlobal(c)) continue;
         if(!isPair(c)) targets.add(c.to);
         else if(source<0) targets.add(c.from);
@@ -320,17 +334,17 @@ function render() {
     schedule();
 }
 function stats() {
-    modal('Match report',`<p>${game.conquest?'Control every district':`Hold ${game.hallsToWin} town halls`} · Round ${game.round}</p>`+
+    modal('Match report',`<p>${game.operation?operationNames[game.operation]:game.conquest?'Control every district':`Hold ${game.hallsToWin} town halls`} · Round ${game.round}</p>`+
         game.players.map((p,i)=>`<article><b style="color:${hex(p)}">${p.name}</b>
         ${game.mayor===i?' · Mayor':''}${game.outlaw===i?' · Outlaw':''}
-        <p>${p.owned} districts · ${p.troops} troops · ${p.stars} ★ · ${p.halls} ⚑</p>
+        <p>${p.owned} districts · ${p.troops<0?"?":p.troops} troops · ${p.stars} ★ · ${p.halls} ⚑</p>
         ${p.neutral?'':`<small>${p.leader} · ${p.ability}</small>${p.help}`}</article>`).join('')+
         game.treaties.map(t=>`<p>${game.players[t.from].name} → ${game.players[t.to].name} · ${t.stars} ★ until round ${t.ends}</p>`).join('')+
         (game.mission<0?'':goals(game.mission,game.medals)));
 }
 function menu() {
     modal('Paused',btn('close','Continue','primary wide')+btn('stats','Match report','row')+
-        btn('saves','Save & restore','row')+btn('badges','Achievements','row')+
+        (table?btn('home','Disconnect LAN','row'):btn('saves','Save & restore','row')+(game.portable?btn('transfer','Transfer a save','row'):''))+btn('badges','Achievements','row')+
         (game.winner<0&&active().human?btn('iris','Ask IRIS','row'):'')+
         btn('help','How to play','row')+btn('speed',fast?'Normal AI speed':'Fast AI turns','row')+
         btn('mediaPanel','Presentation & soundtrack','row')+
@@ -355,7 +369,7 @@ const actions={
     less(){stepAmount(-1);}, more(){stepAmount(1);},
     close,help,menu,cards,cities,settings,home,orders,hint,stats,
     done:home,match(){options.mission=-1;home();},campaign(){actions.mission(0);},
-    city(i){options.city=i;home();},card(i){options.card=i;home(true);},
+    city(i){options.home=-1;options.city=i;home();},card(i){options.card=i;home(true);radio(i,'select');},
     mission(i){
         options.mission=i;
         const allowed=catalog.missions[i].factions;
@@ -396,6 +410,7 @@ document.addEventListener('change',e=>{
     const key=el.dataset.key;
     if(!key) return;
     options[key]=el.type==='checkbox'?el.checked:Number(el.value);
+    if(key==='manual')settings();
     if(key==='seats'){
         options.humans=Math.min(options.humans,options.seats);
         if(options.seats===2) options.manual=false;

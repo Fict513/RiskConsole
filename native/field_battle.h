@@ -14,6 +14,23 @@ struct Clash {
     bool active() const {return district[0]>=0 && district[1]>=0;}
     int runners() const {return active() && !base && !blocked && strength[0]>4?1:0;}
 };
+// Reconstructed by applying the same accepted orders on load and seek.
+// Capped district counters bound memory even in very long AI tournaments.
+struct Ruins {
+    struct Site {unsigned strikes=0,wrecks=0;};
+    std::array<Site,64> sites{};
+    void record(const Clash& clash) {
+        if (!clash.active() || clash.blocked) return;
+        for (int side=0;side<2;++side) {
+            auto id=unsigned(clash.district[side]);
+            if (id>=sites.size() || !clash.lost[side]) continue;
+            auto& site=sites[id];
+            site.strikes=std::min(6u,site.strikes+(side && (clash.base || clash.orbital)?2u:1u));
+            if (clash.strength[side]>=2 && clash.strength[side]-clash.lost[side]<2)
+                ++site.wrecks;
+        }
+    }
+};
 struct Casualties {
     int district=-1,first=0,count=0;
 };
@@ -22,7 +39,8 @@ struct FieldFrame {
     std::array<int,64> troops{};
     Clash action;
     std::array<Casualties,32> stains{};
-    float time=0;
+    Ruins ruin;
+    float time=0,embers=0;
     unsigned demo=0;
 };
 struct FieldPlayback {

@@ -6,7 +6,9 @@ copy /y "assets\London-example.jsonl" "build\London-example.jsonl" >nul
 if errorlevel 1 goto fail
 powershell.exe -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "tools\stage_portraits.ps1"
 if errorlevel 1 goto fail
-set "gameExe=RiskConsole-1.6"
+python -B tools\expansion.py
+if errorlevel 1 goto fail
+set "gameExe=RiskConsole-1.7"
 set "edition=/DRISK_FOCUS"
 set "riskVsDir="
 for /f "usebackq delims=" %%V in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "riskVsDir=%%V"
@@ -47,7 +49,7 @@ if errorlevel 1 goto fail
 rc /nologo %edition% /I native /fo build\version.res native\version.rc
 if errorlevel 1 goto fail
 cl /nologo /MP4 /std:c++17 /EHsc /O2 /MT /utf-8 /W4 %edition% /DNOMINMAX /DUNICODE /D_UNICODE /Ibuild /Fobuild\ /Febuild\%gameExe%.exe ^
-  native\boards.cpp native\board_render.cpp native\graphics.cpp native\match.cpp native\orders.cpp native\strategy.cpp native\match_check.cpp native\save.cpp ^
+  native\boards.cpp native\board_render.cpp native\graphics.cpp native\match.cpp native\orders.cpp native\strategy.cpp native\match_check.cpp native\save.cpp native\expedition.cpp ^
   native\seat.cpp native\seat_host.cpp native\seat_io.cpp native\seat_check.cpp ^
   native\campaign.cpp native\campaign_ui.cpp native\campaign_check.cpp native\replay.cpp native\history.cpp ^
   native\city_scene.cpp native\city_view.cpp native\lighting.cpp native\effects.cpp native\play.cpp native\presentation.cpp native\film.cpp native\sound.cpp native\score.cpp native\dice.cpp native\viewer.cpp ^

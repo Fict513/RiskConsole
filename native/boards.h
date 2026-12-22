@@ -34,6 +34,7 @@ struct Board {
     std::wstring name;
     bool experimental = false;
     std::wstring art;
+    std::wstring cityKey() const {return !art.empty()?art:name==L"Port Meridian"?L"PortMeridian":name;}
 #ifndef RISK_MOBILE
     D2D1_RECT_F textureArea{};
 #endif

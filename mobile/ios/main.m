@@ -1,3 +1,6 @@
+#import <arpa/inet.h>
+#import <sys/socket.h>
+#import <unistd.h>
 #import <UIKit/UIKit.h>
 #import <WebKit/WebKit.h>
 #import <AVFoundation/AVFoundation.h>
@@ -114,6 +117,55 @@
 }
 @end
 
+static NSString *tableExchange(NSString *ip, NSString *message) {
+    struct sockaddr_in address = {0};
+    address.sin_family = AF_INET;
+    address.sin_port = htons(39175);
+    address.sin_len = sizeof(address);
+    if (inet_pton(AF_INET,ip.UTF8String,&address.sin_addr)!=1) return @"ERROR";
+    uint32_t n=ntohl(address.sin_addr.s_addr);
+    if (n>>24!=10 && n>>20!=0xac1 && n>>16!=0xc0a8) return @"ERROR";
+    int fd=socket(AF_INET,SOCK_STREAM,0);
+    if (fd<0) return @"ERROR";
+    struct timeval timeout={2,0};
+    int yes=1;
+    setsockopt(fd,SOL_SOCKET,SO_NOSIGPIPE,&yes,sizeof(yes));
+    setsockopt(fd,SOL_SOCKET,SO_RCVTIMEO,&timeout,sizeof(timeout));
+    setsockopt(fd,SOL_SOCKET,SO_SNDTIMEO,&timeout,sizeof(timeout));
+    NSData *request=[[message stringByAppendingString:@"\n"] dataUsingEncoding:NSASCIIStringEncoding];
+    NSMutableData *reply=[NSMutableData data];
+    if (!connect(fd,(struct sockaddr *)&address,sizeof(address)) &&
+        send(fd,request.bytes,request.length,0)==(ssize_t)request.length) {
+        char buffer[4096];
+        ssize_t count;
+        while ((count=recv(fd,buffer,sizeof(buffer),0))>0) {
+            if (reply.length+count>800000) { [reply setLength:0]; break; }
+            [reply appendBytes:buffer length:count];
+        }
+    }
+    close(fd);
+    return [[NSString alloc] initWithData:reply encoding:NSASCIIStringEncoding] ?: @"ERROR";
+}
+@interface TableHandler : NSObject <WKScriptMessageHandler>
+@end
+@implementation TableHandler
+- (void)userContentController:(WKUserContentController *)controller didReceiveScriptMessage:(WKScriptMessage *)message {
+    if (!message.frameInfo.mainFrame || ![message.body isKindOfClass:NSDictionary.class]) return;
+    NSString *ip=message.body[@"ip"], *line=message.body[@"message"];
+    if (![ip isKindOfClass:NSString.class] || ![line isKindOfClass:NSString.class] || line.length>128 ||
+        [line rangeOfCharacterFromSet:[[NSCharacterSet characterSetWithCharactersInString:@"0123456789 -"] invertedSet]].location!=NSNotFound) return;
+    WKWebView *web=message.webView;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0), ^{
+        NSString *result=tableExchange(ip,line);
+        NSData *json=[NSJSONSerialization dataWithJSONObject:@[result] options:0 error:nil];
+        NSString *args=[[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [web evaluateJavaScript:[NSString stringWithFormat:@"window.lanReply(%@[0])",args] completionHandler:nil];
+        });
+    });
+}
+@end
+
 @interface SaveHandler : NSObject <WKScriptMessageHandler>
 @end
 
@@ -140,6 +192,7 @@
     [self prepareSaves:config.userContentController];
     [config.userContentController addScriptMessageHandler:[SaveHandler new] name:@"save"];
     [config.userContentController addScriptMessageHandler:[MusicHandler new] name:@"music"];
+    [config.userContentController addScriptMessageHandler:[TableHandler new] name:@"table"];
     Mixer *mixer = [Mixer new];
     [config.userContentController addScriptMessageHandler:mixer name:@"mixer"];
     [config.userContentController addScriptMessageHandler:mixer name:@"impact"];
@@ -165,6 +218,9 @@
     dispatch_async(dispatch_get_main_queue(), ^{
         NSProcessInfo *device = NSProcessInfo.processInfo;
         BOOL save = device.lowPowerModeEnabled || device.thermalState >= NSProcessInfoThermalStateSerious;
+        NSArray *levels=@[@"Nominal",@"Fair",@"Serious",@"Critical"];
+        NSString *label=levels[MIN((NSUInteger)device.thermalState,levels.count-1)];
+        [(WKWebView *)self.view evaluateJavaScript:[NSString stringWithFormat:@"window.thermalLabel='%@'",label] completionHandler:nil];
         [(WKWebView *)self.view evaluateJavaScript:save ? @"window.powerState?.(true)" : @"window.powerState?.(false)" completionHandler:nil];
     });
 }
@@ -193,7 +249,7 @@
     NSMutableDictionary *saves = [[defaults dictionaryForKey:@"RiskSaves"] mutableCopy] ?: [NSMutableDictionary dictionary];
     NSMutableArray *keys = [@[@"media",@"medals",@"achievements",@"named0",@"named1",@"named2"] mutableCopy];
     for (NSString *slot in @[@"match",@"daily",@"training",@"restored",@"campaign0",@"campaign1",@"campaign2",
-                              @"campaign3",@"campaign4",@"campaign5",@"campaign6"]) {
+                              @"campaign3",@"campaign4",@"campaign5",@"campaign6",@"campaign7",@"campaign8",@"campaign9",@"campaign10",@"campaign11",@"weekly"]) {
         [keys addObject:slot];
         [keys addObject:[slot stringByAppendingString:@".bak"]];
     }

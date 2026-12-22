@@ -1,7 +1,7 @@
 'use strict';
 // The journal is authoritative. Named snapshots stay immutable until explicitly replaced.
 const slot=m=>m<0?'match':'campaign'+m;
-const chapterMedals=i=>Math.floor(medals/2**(5*i))&31;
+const chapterMedals=i=>Number((BigInt(medals)>>BigInt(5*i))&31n);
 let currentSlot='match',guided=false,achievements=Number(read('achievements'))||0;
 function persist(update) {
     if(window.riskSaves) {
@@ -26,7 +26,7 @@ function saved(key) {
 function save() {
     try {
         // Chapter seven crosses the 32-bit boundary of JavaScript bitwise arithmetic.
-        medals=Number(BigInt(medals)|BigInt(game.earnedMedals));
+        medals=BigInt(medals)|BigInt(game.earnedMedals);
         achievements|=game.achievements;
         const update={medals:String(medals),achievements:String(achievements)};
         const old=saved(currentSlot);
@@ -60,7 +60,7 @@ function recover(key) {
         try {persist({[currentSlot]:snapshot()});storageFailed=false;}catch{storageFailed=true;}
     } else if(key.startsWith('named'))save();
 }
-const saveKeys=['match','daily','training','restored',...Array.from({length:7},(_,i)=>slot(i))];
+const saveKeys=['match','daily','training','restored','weekly',...Array.from({length:12},(_,i)=>slot(i))];
 const safeLabel=name=>String(name||'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 function describeRecord(record){
     return maps[record.board].city+' · Round '+record.round+(record.finished?' · Finished':'');
@@ -93,6 +93,9 @@ function operations(){
     const date=today(), daily=call('preset',3,date,options.card,options.city);
     const previous=saved('daily')||saved('daily.bak'), training=saved('training')||saved('training.bak');
     modal('Play more',
+        btn('weekly','Weekly operation · '+maps[weekNumber()%maps.length].city,'row mint')+
+        btn('lan','Join LAN table','row')+
+        btn('transfer','Transfer a save','row')+
         btn('saves','Save & restore','row')+btn('badges','Achievements','row')+
         '<h3>First match</h3><p>Learn the controls in London with IRIS. Your local match stays saved.</p>'+
         (training&&!training.finished?btn('loadAuto','Resume training','row',2):'')+
@@ -138,6 +141,7 @@ function inspect(i){
     if(!districtInfo||sheet.open||cinema.open||document.hidden)return;
     const cell=game.cells[i],region=board.regions[districtInfo.region],owner=game.players[cell.owner];
     feedback(1);
+    if(cell.hidden)return modal(districtInfo.name,'<p>Beyond your scouts. Move into a neighboring district to see its forces.</p>');
     modal(districtInfo.name,'<p>'+region.name+' · +'+region.bonus+' troops for control</p><h3>'+
         (owner?.name||'Unclaimed')+' · '+cell.troops+' troops</h3><p>'+
         [owner?.commander===i?owner.leader:'',cell.hall?'Hall':'',facilities[cell.facility],cell.shield?'Shield':''].filter(Boolean).join(' · ')+

@@ -51,10 +51,17 @@ void BoardRenderer::setScreen(const BoardDrawing& board) {
     float dpi=board.dpi/96.f;
     D2D1::Matrix3x2F inverse(m._11,m._12,m._21,m._22,m._31,m._32);
     if (!inverse.Invert()) winrt::throw_hresult(E_INVALIDARG);
+    const auto& city=board.city;
+    float daylight=city.dayCycle==2?-1.f:city.dayCycle==3?std::cos(city.waterTime*.034906585f):1.f;
+    float night=std::clamp(-daylight*1.28f,0.f,1.f);
+    float twilight=city.dayCycle==3?1.f-std::min(1.f,std::abs(daylight)*2.1f):0.f;
     ScreenData data{{1.f/width,1.f/height,std::hypot(m._11,m._21)*dpi,std::sin(board.city.tilt)},
                     {inverse._11/dpi,inverse._12/dpi,inverse._21/dpi,inverse._22/dpi},
                     {inverse._31,inverse._32,dpi,(options&Dusk)?1.f:0.f},
-                    {board.city.waterTime,board.city.rain,0,0}};
+                    {city.waterTime,city.rain,float(city.climate),float(city.dayCycle)},
+                    {std::sin(city.heading),std::cos(city.heading),std::cos(city.tilt),
+                     sceneDepth?float(activeSamples):0.f},
+                    {night,twilight,(options&Occlusion)?1.f:0.f,(options&CinematicLight)?1.f:0.f}};
     context->UpdateSubresource(screenConstants.Get(),0,nullptr,&data,0,0);
 }
 

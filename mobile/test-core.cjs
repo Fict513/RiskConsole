@@ -9,8 +9,8 @@ async function test() {
         return JSON.parse(module.ccall('rc_'+name,'string',args.map(x=>typeof x),args));
     }
     const {missions,cards}=call('catalog');
-    assert.equal(cards.length,10);
-    assert.equal(missions.length,7);
+    assert.equal(cards.length,15);
+    assert.equal(missions.length,12);
     const daily=call('preset',3,20261221,0,1);
     assert.deepEqual(call('preset',3,20261221,8,5),daily);
     assert.notDeepEqual(call('preset',3,20261222,0,1),daily);
@@ -55,6 +55,45 @@ async function test() {
         }
         assert.ok(state.winner>=0);
         assert.equal(state.legal.length,0);
+    }
+    const portable=[];
+    for(let i=0;i<15;++i){
+        let current=call('begin',i%boards.length,77800+i,4,1,i,1,3,-1,4,0,15,-1,3,2,4,1);
+        assert.equal(current.players[0].card,i);
+        assert.equal(current.players[0].commander,3);
+        assert.ok(current.cells.every(c=>!c.hidden||(!c.troops&&!c.facility&&!c.damage)));
+        assert.ok(current.cells.some(c=>c.hidden));
+        for(let j=0;j<90&&current.winner<0;++j){
+            const c=call('hint');
+            current=call('play',c.order,c.from,c.to,c.amount);
+        }
+        const line=call('portable').text;
+        assert.deepEqual(call('restore',line),current);
+        assert.ok(call('restore',line+'1').error);
+        assert.deepEqual(call('state'),current);
+        portable.push(line);
+    }
+    for(let week=2900;week<2903;++week) {
+        let state=call('week',week);
+        assert.equal(state.operation,1+week%3);
+        for(let i=0;i<5000&&state.winner<0;++i){
+            const c=call('hint');
+            state=call('play',c.order,c.from,c.to,c.amount);
+        }
+        assert.ok(state.winner>=0);
+        const line=call('portable').text;
+        assert.deepEqual(call('restore',line),state);
+        portable.push(line);
+    }
+    if(process.env.RISK_TRANSFER_PEER){
+        const result=require('node:child_process').execFileSync(process.env.RISK_TRANSFER_PEER,[],
+            {input:portable.join('\n')+'\n',encoding:'utf8'}).trim().split(/\r?\n/);
+        assert.equal(result.length,portable.length);
+        for(const line of result){
+            assert.ok(call('restore',line).portable);
+            assert.equal(call('portable').text,line);
+        }
+        console.log('PASS 18 Windows / WebAssembly round trips');
     }
     assert.equal(orders.size,18);
     assert.equal(phases.size,9);

@@ -20,11 +20,11 @@ The game reads `build/boards/boards.json` directly. Avoid an extra directory lev
 
 ## Windows
 
-Use Visual Studio x64 C++ build tools and a Windows SDK with C++/WinRT, `fxc` and `dxc`. The [build script](../build.cmd) finds Visual Studio with `vswhere`, compiles the shaders, resources and C++17 code, then produces `build\RiskConsole-1.6.exe`. It also stages the London example and [Vale clips](../assets/commanders/vale/README.md).
+Install Python 3.9+ as `python` on PATH. Both clients run `tools/expansion.py` to build the Oslo, Tokyo and Dubai districts and stage the new commander art and audio. Use Visual Studio x64 C++ build tools and a Windows SDK with C++/WinRT, `fxc` and `dxc`. The [build script](../build.cmd) finds Visual Studio with `vswhere`, compiles the shaders, resources and C++17 code, then produces `build\RiskConsole-1.7.exe`. It also stages the London example and [Vale clips](../assets/commanders/vale/README.md).
 
 ```powershell
 .\build.cmd
-.\build\RiskConsole-1.6.exe
+.\build\RiskConsole-1.7.exe
 ```
 
 ### Check the local build
@@ -32,7 +32,7 @@ Use Visual Studio x64 C++ build tools and a Windows SDK with C++/WinRT, `fxc` an
 The [launcher](../native/viewer.cpp) expects the test flag first, followed by a report path. Close the game before running the checks. In PowerShell, pipe the GUI executable to `Out-Null` to wait for each run.
 
 ```powershell
-$exe = '.\build\RiskConsole-1.6.exe'
+$exe = '.\build\RiskConsole-1.7.exe'
 & $exe --simulate build\simulation.txt | Out-Null
 & $exe --seat-check build\seat-check.txt | Out-Null
 ```
@@ -51,7 +51,7 @@ With Python 3.9 or newer, run the [packager](../tools/package_build.py) after bu
 python -B tools\package_build.py --focus
 ```
 
-The script checks the version and required files, packages the executable as `RiskConsole.exe` and writes `build\RiskConsole-1.6-Windows-x64.zip`. It replaces any existing archive of that name in `build/`. Publishing is a separate step.
+The script checks the version and required files, packages the executable as `RiskConsole.exe` and writes `build\RiskConsole-1.7-Windows-x64.zip`. It replaces any existing archive of that name in `build/`. Publishing is a separate step.
 
 ## Mobile
 

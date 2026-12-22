@@ -26,7 +26,7 @@ public:
         return grid[j*side+i];
     }
     explicit StreetPlan(const Board& board):grid(side*side) {
-        if (board.art.empty()) harbor();
+        if (board.name==L"Port Meridian") harbor();
         else quarters(board);
     }
 private:
@@ -110,7 +110,7 @@ private:
     }
     void quarters(const Board& board) {
         const auto& ds=board.districts;
-        bool gridCity=board.art==L"NewYork";
+        bool gridCity=board.art==L"NewYork" || board.name==L"Tokyo";
         // Match the distance origin in paving.hlsli. The lane centre has
         // the most negative distance, with the pavement just above zero.
         constexpr float width=.71f;

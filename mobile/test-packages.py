@@ -6,7 +6,7 @@ from pathlib import Path
 from zipfile import ZipFile, ZIP_STORED
 
 root = Path(__file__).resolve().parent.parent / "build/mobile"
-filename = "RiskConsole-0.4-Android.apk" if "--release" in sys.argv else "RiskConsole-debug.apk"
+filename = "RiskConsole-0.5-Android.apk" if "--release" in sys.argv else "RiskConsole-debug.apk"
 assert (root / filename).stat().st_size < 500_000_000, "Android package exceeds 500 MB"
 with ZipFile(root / filename) as apk, ZipFile(root / "RiskConsole-iOS.zip") as ios:
     assert apk.testzip() is None and ios.testzip() is None
@@ -14,7 +14,7 @@ with ZipFile(root / filename) as apk, ZipFile(root / "RiskConsole-iOS.zip") as i
     assert {"main.m", "Info.plist", "RiskConsole.xcodeproj/project.pbxproj"} <= set(ios.namelist())
     info = plistlib.loads(ios.read("Info.plist"))
     assert info["CFBundleName"] == "RiskConsole"
-    assert info["CFBundleShortVersionString"] == "0.4" and info["CFBundleVersion"] == "4"
+    assert info["CFBundleShortVersionString"] == "0.5" and info["CFBundleVersion"] == "5"
     assert {"testflight.sh", "Assets.xcassets/AppIcon.appiconset/Store.png"} <= set(ios.namelist())
     assert b"\r" not in ios.read("testflight.sh")
     assert plistlib.loads(ios.read("PrivacyInfo.xcprivacy"))["NSPrivacyTracking"] is False
@@ -36,8 +36,9 @@ with ZipFile(root / filename) as apk, ZipFile(root / "RiskConsole-iOS.zip") as i
     assert sum(name.startswith("film_") for name in files) == 236
     assert sum(name.startswith("voice_") for name in files) == 15
     assert sum(name.startswith("score_") for name in files) == 10
-    assert sum(name.startswith("city_") for name in files) == 11
-    assert sum(name.startswith("card") for name in files) == 10
+    assert sum(name.startswith("city_") for name in files) == 14
+    assert sum(name.startswith("card") for name in files) == 15
+    assert sum(name.startswith("radio_") for name in files) == 60
     for name in files:
         if name.endswith((".mp4", ".m4a")):
             assert apk.getinfo("assets/" + name).compress_type == ZIP_STORED, name

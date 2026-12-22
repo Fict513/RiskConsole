@@ -1,10 +1,10 @@
-# RiskConsole mobile preview 0.4
+# RiskConsole mobile 0.5
 
 [Mobile player guide](../docs/mobile.md) · [Installation and checksums](../docs/installation.md) · [Your first battle](../docs/getting-started.md) · [Website](https://fict513.github.io/RiskConsole/)
 
-The Android and iOS apps run offline. Emscripten builds the Windows game's C++17 Match, campaign, strategy and order validation code into WebAssembly. The WebView draws a WebGL 2 city from the original meshes and falls back to the touch map when 3D is unavailable. The APK is 363 MB and the Xcode project archive is 362 MB.
+The Android and iOS apps run offline. Emscripten builds the Windows game's C++17 Match, campaign, strategy and order validation code into WebAssembly. The WebView draws a WebGL 2 city from the original meshes and falls back to the touch map when 3D is unavailable. See the [Windows 1.7 and mobile 0.5 guide](../docs/expedition.md) for private LAN play, save transfer, the S25 preset, gamepads and the optional HD pack.
 
-## Get the preview
+## Earlier preview downloads (0.4)
 
 - **Android 9 or newer** — [Download the release-signed APK](https://github.com/Fict513/RiskConsole/releases/download/mobile-v0.4/RiskConsole-0.4-Android.apk) and open it on your device. Android may ask you to allow installation from your browser or file manager. Tested on an Android 15 emulator. The release package installs alongside the earlier debug preview. Each app has independent saves.
 - **iPhone and iPad** — [Download the Xcode project with game data](https://github.com/Fict513/RiskConsole/releases/download/mobile-v0.4/RiskConsole-iOS.zip). Follow the [Mac build instructions](ios/Readme.md) for iOS 16 or newer. Device builds require signing. The GitHub workflow builds for simulator and device without signing. Physical device testing is pending.
@@ -19,15 +19,15 @@ The [release page](https://github.com/Fict513/RiskConsole/releases/tag/mobile-v0
 
 Open **Play more** for presets, daily play, achievements, training and saved games. Long-press a district to inspect it. Each autosave keeps a previous checkpoint, and three named snapshots are available from the pause menu.
 
-The mobile journal replays the original options, seed and accepted commands. It is separate from desktop saves because different C++ standard libraries can deal different starting positions. Android uses local Web Storage on a private origin. iOS persists the journal in app preferences. Uninstalling may remove this data.
+The mobile journal replays the original options, seed and accepted commands. New games can be exchanged with Windows 1.7 using **Transfer a save**. Old journals retain their platform-specific random sequence. Android uses local Web Storage on a private origin. iOS persists the journal in app preferences. Uninstalling may remove this data.
 
 ## Presentation
 
-- All ten commanders have selection and idle animations. Anika Vale uses two recorded clips with a headset cue. The other nine use the ink illustrations on animated WebGL meshes with individual head movements, breathing and blinks. **Replay animation** opens a larger portrait. Reduced motion or missing WebGL keeps the still image.
-- During a battle the camera follows the action for 3.42 seconds (4.75 in slow motion), then returns to the previous angle. Troops, tracers, impact lights, explosions and smoke use the recorded result. Interacting with the camera interrupts the sequence. Fast forward and reduced motion skip it.
+- All fifteen commanders have selection and idle animations. Anika Vale uses two recorded clips with a headset cue. The other fourteen use the ink illustrations on animated WebGL meshes with individual head movements, breathing and blinks. **Replay animation** opens a larger portrait. Reduced motion or missing WebGL keeps the still image.
+- During a battle the camera follows the action for 4.94 seconds (6.65 in slow motion), then returns to the previous angle. Troops, tracers, impact lights, explosions and smoke use the recorded result. Interacting with the camera interrupts the sequence. Fast forward and reduced motion skip it.
 - Under **Settings**, select Low, Balanced or High to adjust scene resolution, shadow detail, particles and water animation. Choose a 30, 60 or 120 FPS target for 3D interactions and combat. Balanced at 60 is the default. Actual frame rates depend on the display, hardware and WebView. The idle map updates more slowly to save power. Adaptive resolution reacts to frame times. Battery saver uses Low at 30 FPS and can follow the operating system.
 - **Settings** on the menu or **Presentation & soundtrack** during a game controls music, movie playback, captions, phase videos and reduced motion. Music starts after the first interaction. **Listen to soundtrack** plays any of the ten recordings. Close to resume dynamic music.
-- Movies follow the desktop event sequences for introductions, campaign objectives, borough captures, eliminations, town halls and endings. Use **Pause** or **Skip** during playback. Port Meridian has no city-specific movie set in the original catalog. Fast forward suppresses automatic sequences.
+- Movies follow the desktop event sequences for introductions, campaign objectives, borough captures, eliminations, town halls and endings. Use **Pause** or **Skip** during playback. Port Meridian, Oslo, Tokyo and Dubai use the board directly for their introductions. Fast forward suppresses automatic sequences.
 - All 236 indexed clips are re-encoded in H.264 with the original frame counts and dimensions. Timed effects and 15 synchronized dialogue stems use AAC with separate volume controls. The ten unique music takes retain their full duration and stereo layout at 48 kHz, encoded as 192 kb/s AAC. The Android client streams local files with byte-range support. iOS uses AVAudioPlayer for the music mix.
 
 ## Build from the game checkout
@@ -43,6 +43,7 @@ python -B mobile/build.py --ios --android
 node mobile/test-core.cjs
 node mobile/test-touch.cjs
 node mobile/test-operations.cjs
+node mobile/test-expedition.cjs
 python -B mobile/city.py
 node mobile/test-city.cjs
 node mobile/test-presentation.cjs
@@ -71,4 +72,4 @@ Transfer `build/mobile/RiskConsole-iOS.zip` to a Mac and extract it. Open RiskCo
 
 The mobile renderer uses simplified buildings and military miniatures, mobile lighting, shadows and animated water. The desktop ray-tracing pipeline, elaborate live combat choreography, general gameplay commentary, Map Studio and Windows save/replay tools are outside this build.
 
-The engine tests exercise all six boards, seven missions, nine phases and 18 order types. They verify forecasts, rejected inputs and restoring a journal. Touch tests cover four viewport sizes, map taps, commander selection, a roll, resume, campaign separation and pausing AI. The tablet case simulates the iOS message transport in Chromium. Archive checks compare the embedded files and inspect the Xcode references. See [iOS compilation and optional TestFlight setup](ios/Readme.md). Frame target checks use simulated display timestamps. Physical refresh rates and battery life are unverified.
+The engine tests exercise all nine boards, twelve missions, nine phases and 18 order types. They verify forecasts, rejected inputs and restoring a journal. Touch tests cover four viewport sizes, map taps, commander selection, a roll, resume, campaign separation and pausing AI. The tablet case simulates the iOS message transport in Chromium. Archive checks compare the embedded files and inspect the Xcode references. See [iOS compilation and optional TestFlight setup](ios/Readme.md). Frame target checks use simulated display timestamps. Physical refresh rates and battery life are unverified.

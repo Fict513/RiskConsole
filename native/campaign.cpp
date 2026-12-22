@@ -31,12 +31,12 @@ void Settings::resizeLocal(int count) {
 }
 std::array<int,5> Settings::lineup() const {
     // Reserve explicit choices before filling AI and unassigned local seats.
-    std::array<int,5> cards{{humanFaction+5*int(newLeader),-1,-1,-1,-1}};
+    std::array<int,5> cards{{humanFaction+(thirdLeader?10:5*int(newLeader)),-1,-1,-1,-1}};
     unsigned used=1u<<humanFaction;
     for (int i=1;i<5;++i) {
         int card=guests[i-1];
         if (card==-1) continue;
-        if (i>=humans || card<0 || card>=10 || (used&(1u<<(card%5))))
+        if (i>=humans || card<0 || card>=15 || (used&(1u<<(card%5))))
             throw std::runtime_error("Invalid or duplicate local faction");
         cards[i]=card;used|=1u<<(card%5);
     }
@@ -48,14 +48,14 @@ std::array<int,5> Settings::lineup() const {
     return cards;
 }
 void Settings::chooseLocal(int seat,int card) {
-    if (seat<0 || seat>=humans || card<0 || card>=10) return;
+    if (seat<0 || seat>=humans || card<0 || card>=15) return;
     auto cards=lineup();
     for (int i=0;i<humans;++i) if (i!=seat && cards[i]%5==card%5) {
         cards[i]=cards[seat];
         break;
     }
     cards[seat]=card;
-    humanFaction=cards[0]%5;newLeader=cards[0]>=5;
+    humanFaction=cards[0]%5;thirdLeader=cards[0]>=10;newLeader=cards[0]>=5 && !thirdLeader;
     for (int i=1;i<humans;++i) guests[i-1]=cards[i];
 }
 
@@ -65,7 +65,7 @@ void Match::initializeModes() {
         if (board.name!=m.city || board.art!=m.key || settings.seats!=m.seats ||
             settings.hallsToWin!=m.halls || settings.humans!=1 || settings.spectator ||
             settings.manual || settings.neutrals || settings.conquest || settings.finalRound ||
-            settings.forcedStyle!=-1 || settings.newLeader || settings.connectedFortify ||
+            settings.forcedStyle!=-1 || settings.newLeader || settings.thirdLeader || settings.home!=-1 || settings.operation || settings.openingStars || settings.homeTroops || settings.connectedFortify ||
             settings.diplomacy!=bool(m.features&1u))
             throw std::runtime_error("Campaign rules do not match this mission");
         // Separate deterministic seating from the combat generator.
@@ -78,7 +78,8 @@ void Match::initializeModes() {
             else roster.push_back(i);
         }
         if (chosen<0) throw std::runtime_error("Unavailable campaign faction");
-        std::shuffle(roster.begin(),roster.end(),pick);
+        if(settings.portable) dealPortable(roster,pick);
+        else std::shuffle(roster.begin(),roster.end(),pick);
         for (int p=0;p<m.seats;++p) {
             auto& who=players[p];
             int entry=chosen;
@@ -258,6 +259,11 @@ void Match::evaluateGoals() {
     case 3:award(stats.towers>=1,stats.maxSpent>=20,stats.forts>=4,regions);break;
     case 5:award(stats.districts>=5,stats.commanders!=0,regions,won && !stats.spent);break;
     case 6:award(stats.maxCapture>=4,stats.eliminations>=1,stats.forts>=2,won && round<=12);break;
+    case 7:award(stats.built>=2,stats.maxCapture>=3,stats.commanders!=0,won && round<=14);break;
+    case 8:award(stats.spent>=5,stats.forts>=1,stats.hits>=3,stats.eliminations>=1);break;
+    case 9:award(stats.districts>=8,stats.bounties>=1,stats.facilities>=1,won && !stats.broken);break;
+    case 10:award(stats.maxCapture>=5,medalCount(stats.commanders)>=2,stats.built>=2,won && !stats.spent);break;
+    case 11:award(stats.eliminations>=2,stats.maxSpent>=6,stats.districts>=12,won && round<=16);break;
     case 4:award(stats.maxCapture>=10,stats.facilities>=5,won && !stats.spent,won && !stats.built);break;
     }
 }

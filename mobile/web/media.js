@@ -3,7 +3,7 @@
 function mediaOptions() {
     const settings={three:true, movies:true, feeds:true, reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
         quality:'balanced',fps:60,captions:true, music:55, mute:false,effectsLevel:85,dialogue:100,
-        battery:false,haptics:true,adaptive:true,slow:false};
+        weather:1,radio:1,sensitivity:65,momentum:true,metrics:false,battery:false,haptics:true,adaptive:true,slow:false};
     try { Object.assign(settings,JSON.parse(read('media'))); } catch {}
     return settings;
 }
@@ -19,6 +19,7 @@ window.powerState=enabled=>{
 };
 window.audioState=paused=>{
     interrupted=paused;
+    if(paused)radioVoice?.pause();
     if(paused)for(const player of sounds.values())player.pause();
     score.update();syncMovie();
 };
@@ -323,7 +324,9 @@ document.addEventListener('visibilitychange',syncMovie);
 function mediaPanel() {
     const select=(title,key,values)=>`<label>${title}<select data-pref="${key}">${values.map(([v,name])=>
         `<option value="${v}" ${prefs[key]===v?'selected':''}>${name}</option>`).join('')}</select></label>`;
-    modal('Presentation',select('3D graphics','quality',[['low','Low'],['balanced','Balanced'],['high','High']])+
+    modal('Presentation',btn('mobileLab','Camera, performance & gamepad','row mint')+
+        select('Offline radio','radio',[[0,'Off'],[1,'All squads'],[2,'Your commander']])+
+        select('3D graphics','quality',[['low','Low'],['balanced','Balanced'],['high','High']])+
         select('Frame target','fps',[[30,'30 FPS'],[60,'60 FPS'],[120,'120 FPS']])+
         '<p>Battery saver limits 3D to 30 FPS, reduces idle updates and pauses phase videos. It also follows system power and thermal warnings.</p>'+
         [['music','Music'],['effectsLevel','Effects'],['dialogue','Dialogue']].map(([key,title])=>
@@ -356,7 +359,10 @@ function tracks() {
 function savePreference(e) {
     const input=e.target, key=input.dataset.pref;
     if(!key) return;
-    prefs[key]=key==='quality'?input.value:key==='fps'||input.type==='range'?Number(input.value):input.checked;
+    prefs[key]=key==='quality'?input.value:['radio','fps','weather'].includes(key)||input.type==='range'?Number(input.value):input.checked;
+    if(key==='fps')window.RiskLAN?.refreshRate(prefs.fps);
+    if((key==='mute'&&prefs.mute)||(key==='radio'&&!prefs.radio))radioVoice?.pause();
+    if(['metrics','weather'].includes(key))graphics();
     if(['quality','fps','adaptive','battery','slow'].includes(key))graphics();
     if(key==='mute'&&prefs.mute) for(const player of sounds.values()) player.pause();
     if(key==='reduced') {

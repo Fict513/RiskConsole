@@ -9,8 +9,9 @@
 class PortraitMotion {
 public:
     // Stable picker order, independent of localized commander names.
-    inline static constexpr std::array<const char*,10> keys{
-        "brin","chen","ross","brook","weller","vale","rojas","venn","okoro","kade"
+    inline static constexpr std::array<const char*,15> keys{
+        "brin","chen","ross","brook","weller","vale","rojas","venn","okoro","kade",
+        "solberg","mori","noor","hale","voss"
     };
     static constexpr int vale=5;
     static Film::Catalog readClips(const std::filesystem::path& folder) {

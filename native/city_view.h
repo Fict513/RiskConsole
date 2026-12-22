@@ -41,14 +41,17 @@ public:
     UINT previewModel(int district) const;
     int forcedKey=-1;
     std::uint64_t captureClock=0;
-    static constexpr unsigned focusMs=820,returnMs=760;
+    static constexpr unsigned focusMs=1480,returnMs=1380;
+    float speed=1;
+    unsigned travel(unsigned ms) const {return unsigned(ms/speed+.5f);}
+    void delayMotion(std::uint64_t ms) {if (moving()) move.start+=ms;}
     void photoMode(bool enter);
     bool reducedMotion=false,weatherMoving=false,tour=false;
     bool previewing() const {return preview.active;}
     bool tracking() const {return shot.active;}
     bool moving() const {return move.duration!=0;}
     bool wideMap() const {return enabled && !moving() && !preview.active && zoom==1 && tilt<=.3f && heading==0;}
-    void turnMap();
+    void turnMap(bool glide=false);
     void districtView(int district,bool instant);
     void frameClash(int from,int to,bool follow=false);
     void followTime(float time) {shot.time=time;}

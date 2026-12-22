@@ -218,7 +218,7 @@ void CityLighting::prepare(ID3D11Device* raster,const CityScene& city,const City
     geometry.landingSite=-1;geometry.landingKey=0;geometry.actor=CityFrame::Dropship;
     geometry.nuclearPreview=0;
     geometry.field={};
-    geometry.waterTime=0;geometry.rain=0;
+    geometry.waterTime=0;geometry.rain=0;geometry.climate=geometry.dayCycle=0;
     for (auto& site:geometry.sites) site.tint={};
     bool dusk=useDxr && (options&Dusk);
     if (map && traced==useDxr && dusk==evening && (!geometryNeeded || cityBLAS) &&

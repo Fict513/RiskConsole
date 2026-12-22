@@ -207,7 +207,7 @@ static void verifyPortrait(Viewer& app,std::ostream& log,const fs::path& folder,
             check(test.currentFrame()==36,"Illustrated idle failed to wrap");
         }
     }
-    log<<"Checked all ten picker slots, illustrated gestures, idle loops and hidden state.\n";
+    log<<"Checked all "<<PortraitMotion::keys.size()<<" picker slots, illustrated gestures, idle loops and hidden state.\n";
     command(rosterSlot+5);menuCommand(reduceMotion);
     check(play.portraitFrame()==-1 && !play.animationRunning(),"Reduced motion kept a portrait timer");
     auto still=app.render(true);Sleep(80);play.animate();

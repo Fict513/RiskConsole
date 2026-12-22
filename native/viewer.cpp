@@ -26,10 +26,11 @@
 namespace fs = std::filesystem;
 using winrt::check_hresult;
 static void writeBitmap(const fs::path& path,const Capture& frame);
+#include "highlight.inl"
 static constexpr UINT firstCity = 101;
 static constexpr UINT firstAA = 500;
 static constexpr UINT lightingToggle=550, firstLight=551;
-static constexpr UINT firstWeather=560,firstPreset=570;
+static constexpr UINT firstWeather=560,firstHour=566,firstPreset=570;
 static constexpr std::array<UINT,4> sampleCounts{1,2,4,8};
 static constexpr UINT lightCount=9;
 static constexpr UINT lightMask=(1u<<lightCount)-1;
@@ -106,6 +107,7 @@ public:
         play.install(menu);
         play.catalog=&boards;
         play.selectCity=[this](size_t i){choose(i);};
+        play.writeVideo=[this](const fs::path& file,size_t begin,size_t end){encodeHighlight(file,begin,end);};
         view.install(window,menu,graphicsIni,testing);
         aaMenu=CreatePopupMenu();
         for (size_t i=0; i<sampleCounts.size(); ++i) {
@@ -144,6 +146,14 @@ public:
         AppendMenuW(weatherMenu,MF_STRING,firstWeather+1,L"Clear   ·   moving water");
         AppendMenuW(weatherMenu,MF_STRING,firstWeather+2,L"Light rain");
         AppendMenuW(weatherMenu,MF_STRING,firstWeather+3,L"Heavy rain");
+        AppendMenuW(weatherMenu,MF_STRING,firstWeather+4,L"Thunderstorm   ·   lightning");
+        AppendMenuW(weatherMenu,MF_STRING,firstWeather+5,L"Rolling fog");
+        hourMenu=CreatePopupMenu();
+        AppendMenuW(hourMenu,MF_STRING,firstHour,L"Day");
+        AppendMenuW(hourMenu,MF_STRING,firstHour+1,L"Dusk");
+        AppendMenuW(hourMenu,MF_STRING,firstHour+2,L"Night");
+        AppendMenuW(hourMenu,MF_STRING,firstHour+3,L"Day and night   ·   3 minute cycle");
+        AppendMenuW(lightMenu,MF_POPUP,UINT_PTR(hourMenu),L"Time of day");
         AppendMenuW(lightMenu,MF_POPUP,reinterpret_cast<UINT_PTR>(weatherMenu),L"Weather");
         AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(lightMenu),L"&Lighting");
         UINT samples=GetPrivateProfileIntW(L"Display",L"Samples",presetSamples[1],graphicsIni.c_str());
@@ -151,7 +161,8 @@ public:
         lightOptions=loadLighting(graphicsIni,samples,renderer.lighting.automatic());
         lightsOn=GetPrivateProfileIntW(L"Display",L"EffectsEnabled",1,graphicsIni.c_str())!=0;
         weather=GetPrivateProfileIntW(L"Display",L"Weather",0,graphicsIni.c_str());
-        if (weather>3) weather=0;
+        if (weather>5) weather=0;
+        hour=std::min(3u,GetPrivateProfileIntW(L"Display",L"Hour",(lightOptions&Dusk)?1:0,graphicsIni.c_str()));
         setLighting(false);
         renderer.setSamples(samples);
         installControls(menu,testing);
@@ -313,10 +324,17 @@ public:
             antiAliasing(availableSamples(renderer,presetSamples[preset]),!renderer.lighting.disabled);
             lightsOn=true;
             lightOptions=presetEffects(preset,renderer.lighting.supported())|(lightOptions&Dusk);
-            if (!preset) weather=0;
+            if (!preset) {weather=0;hour=(lightOptions&Dusk)?1:0;}
             setLighting(true);return true;
         }
-        if (id>=firstWeather && id<=firstWeather+3) {
+        if (id>=firstHour && id<firstHour+4) {
+            hour=id-firstHour;lightsOn=true;
+            if (hour==1 || hour==2) lightOptions|=Dusk;
+            else lightOptions&=~Dusk;
+            if (hour>=2) lightOptions|=PostProcessing;
+            setLighting(true);return true;
+        }
+        if (id>=firstWeather && id<=firstWeather+5) {
             weather=id-firstWeather;
             if (weather) {lightsOn=true;lightOptions|=Reflections;}
             if (weather>=2) lightOptions|=PostProcessing;
@@ -328,6 +346,7 @@ public:
                 UINT option=1u<<(id-firstLight);
                 if (!(option&supportedLighting(gpu.boardRenderer().lighting))) return true;
                 lightOptions^=option;
+                if (option==Dusk || !(lightOptions&PostProcessing)) hour=(lightOptions&Dusk)?1:0;
                 if (weather>=2 && !(lightOptions&PostProcessing)) weather=(lightOptions&Reflections)?1u:0u;
                 if (weather==1 && !(lightOptions&Reflections)) weather=0;
                 lightsOn=true;
@@ -350,7 +369,7 @@ public:
         if (id==irisHelp) {
             int point=hovered>=0?hovered:selected;
             UINT model=view.previewModel(point);
-            if (play.game) model=point>=0 && size_t(point)<play.game->cells.size()?UINT(play.game->cells[point].facility):0;
+            if (play.game) model=play.game->visible(point)?UINT(play.game->cells[point].facility):0;
             play.guidance(model);
             return true;
         }
@@ -485,6 +504,7 @@ public:
         if (lightOptions&~supportedLighting(gpu.boardRenderer().lighting)) setLighting(false);
         return frame;
     }
+    #include "highlight_render.inl"
     Capture mapSurface() {
         // Use a common square projection for texture baking, independent of window DPI or framing.
         const UINT extent=3072;
@@ -537,8 +557,8 @@ private:
         InvalidateRect(window,nullptr,FALSE);
     }
     HMENU cities{}, aaMenu{};
-    HMENU lightMenu{},weatherMenu{},presetMenu{};
-    UINT lightOptions=0,weather=0;
+    HMENU lightMenu{},weatherMenu{},presetMenu{},hourMenu{};
+    UINT lightOptions=0,weather=0,hour=0;
     bool lightsOn=true;
     void checkLighting() {
         auto& r=gpu.boardRenderer();
@@ -552,8 +572,9 @@ private:
                         r.samples()==availableSamples(r,presetSamples[i]);
             CheckMenuItem(presetMenu,firstPreset+i,MF_BYCOMMAND|(chosen?MF_CHECKED:MF_UNCHECKED));
         }
-        CheckMenuRadioItem(weatherMenu,firstWeather,firstWeather+3,firstWeather+weather,MF_BYCOMMAND);
-        for (UINT w=1;w<=3;++w)
+        CheckMenuRadioItem(hourMenu,firstHour,firstHour+3,firstHour+hour,MF_BYCOMMAND);
+        CheckMenuRadioItem(weatherMenu,firstWeather,firstWeather+5,firstWeather+weather,MF_BYCOMMAND);
+        for (UINT w=1;w<=5;++w)
             EnableMenuItem(weatherMenu,firstWeather+w,MF_BYCOMMAND|(available[w==1?2:3]?MF_ENABLED:MF_GRAYED));
         CheckMenuItem(lightMenu,lightingToggle,MF_BYCOMMAND|(lightsOn?MF_CHECKED:MF_UNCHECKED));
         if (!gi.supported()) ModifyMenuW(lightMenu,firstLight,MF_BYCOMMAND|MF_STRING|MF_GRAYED,firstLight,
@@ -579,6 +600,7 @@ private:
             fs::create_directories(graphicsIni.parent_path(),ec);
             saveLightMask();
             WritePrivateProfileStringW(L"Display",L"EffectsEnabled",lightsOn?L"1":L"0",graphicsIni.c_str());
+            WritePrivateProfileStringW(L"Display",L"Hour",std::to_wstring(hour).c_str(),graphicsIni.c_str());
             WritePrivateProfileStringW(L"Display",L"Weather",std::to_wstring(weather).c_str(),graphicsIni.c_str());
         }
         if (save) InvalidateRect(window,nullptr,FALSE);
@@ -639,14 +661,18 @@ private:
         split=std::round(pixels(split))/pixels(1);
         if (play.photoAt) split=w;
         const float top = play.photoAt?0.f:92.f, bottom = play.photoAt?h:h - (play.game ? 48.f : 41.f);
+        view.speed=play.cameraRate()/.64f;
         auto& battle=play.fieldBattle;
         if (play.turnOverview && play.game) {
             play.turnOverview=false;
             selected=hovered=-1;keyFocus=false;play.focus=-1;
-            view.turnMap();
+            // Preserve the wide, immediate reset at setup and local handoff.
+            // During a live turn change, glide out of the last district.
+            view.turnMap(!play.handoff && !play.fast && !play.reducedMotion &&
+                         play.battleCamera && !play.game->orders().empty());
         }
         view.reducedMotion=play.reducedMotion || play.overlay() || play.watchingFilm() || commands.active();
-        const auto sceneTime=play.photoAt?play.photoAt:FieldPlayback::nowMs();
+        const auto sceneTime=view.captureClock?view.captureClock:play.photoAt?play.photoAt:FieldPlayback::nowMs();
         if (battle.requestCamera && !play.watchingFilm()) {
             battle.requestCamera=false;
             if (play.game && !play.reducedMotion && battle.action.active()) {
@@ -657,9 +683,10 @@ private:
         if (battle.following) view.followTime(battle.time(sceneTime));
         else if (!battle.demo && (view.tracking() || play.landingSite<0)) view.endPreview(true,true);
         view.tour=play.picking() && play.landingSite<0 && !dragMode;
-        bool rain=weather>=2 && (lightOptions&PostProcessing) && gpu.boardRenderer().finishAvailable();
+        const bool sky=(lightOptions&PostProcessing) && gpu.boardRenderer().finishAvailable();
+        bool rain=weather>=2 && weather<=4 && sky;
         bool water=weather && (lightOptions&Reflections) && gpu.boardRenderer().waterAvailable();
-        view.weatherMoving=lightsOn && (water || rain);
+        view.weatherMoving=lightsOn && (water || rain || (sky && (weather==5 || hour==3)));
         if (play.picking() || play.exchanging()) view.layout(0,0,w,h,play.game.get());
         else view.layout(0,top,split,bottom,play.game.get());
         scale=view.scale;
@@ -671,7 +698,7 @@ private:
         if (!b.art.empty()) layers.push_back({nullptr,D2D1::ColorF(0xffffff,.72f),0,MapImage::Background});
         for (size_t i=0;i<shapes.size();++i) {
             unsigned color=!play.photoAt && int(i)==selected ? selectedFill : palette[b.districts[i].region % palette.size()];
-            if (play.game) color=play.game->color(play.game->cells[i].owner);
+            if (play.game) color=play.game->visible(int(i))?play.game->color(play.game->cells[i].owner):0x425157;
             layers.push_back({shapes[i].Get(),D2D1::ColorF(color)});
             colors.push_back(D2D1::ColorF(color));
         }
@@ -688,6 +715,10 @@ private:
             layers.push_back({harborDashes.Get(),D2D1::ColorF(0xc9d9d4),.48f});
         }
         drawing.city=view.frame(colors,play.game.get());
+        if (drawing.city.count && lightsOn && sky) {
+            drawing.city.climate=weather==4 && view.reducedMotion?3:weather;
+            drawing.city.dayCycle=hour==3 && view.reducedMotion?0:hour;
+        }
         if (drawing.city.count && view.weatherMoving) {
             drawing.city.waterTime=view.reducedMotion?0.f:
                 (forcedWeather>=0?forcedWeather:float(sceneTime%3600000)*.001f);
@@ -695,9 +726,20 @@ private:
         }
         play.sampleLanding(drawing.city);
         if (drawing.city.count && (play.game || play.fieldBattle.demo)) {
-            play.fieldBattle.sample(drawing.city.field,sceneTime);
+            auto& field=drawing.city.field;
+            play.fieldBattle.sample(field,sceneTime);
+            if (play.game && play.game->settings.fog) {
+                for (auto& stain:field.stains)
+                    if (stain.count && !play.game->visible(stain.district)) stain={};
+            }
+            if (!view.reducedMotion && (field.action.active() || scale>9.f)) {
+                if (field.action.active()) field.embers=field.time;
+                else if (std::any_of(field.ruin.sites.begin(),field.ruin.sites.end(),[](auto& site){return site.strikes!=0;}))
+                    field.embers=float((sceneTime%3600000)/66)*.066f;
+            }
             if (play.fieldBattle.demo) {
                 const auto& demo=play.fieldBattle.action;
+                drawing.city.field.ruin.record(demo);
                 for (int i=0;i<2;i++) {
                     int index=demo.district[i];
                     drawing.city.field.troops[index]=demo.strength[i]-demo.lost[i];
@@ -747,7 +789,8 @@ private:
         if (hovered>=0) {
             const auto& district=b.districts[hovered];
             facts=district.name+L"  ·  "+b.regions[district.region].name;
-            if (play.game) {
+            if (play.game && !play.game->visible(hovered)) facts+=L"   ·   Beyond sight";
+            else if (play.game) {
                 auto& g=*play.game;
                 if (g.settings.extended()) facts+=L"  ·  "+g.sideName(g.cells[hovered].owner);
                 if (g.cells[hovered].owner>=0) facts+=L"  ·  "+std::to_wstring(g.cells[hovered].troops)+
@@ -904,6 +947,14 @@ static LRESULT CALLBACK windowProc(HWND window, UINT msg, WPARAM wp, LPARAM lp) 
             return 0;
         }
         if (!app) return DefWindowProcW(window, msg, wp, lp);
+        if (app->exportingHighlight) {
+            if (msg==WM_CLOSE || (msg==WM_KEYDOWN && wp==VK_ESCAPE)) {app->cancelHighlight=true;return 0;}
+            if (msg==WM_PAINT) {ValidateRect(window,nullptr);return 0;}
+            if (msg==WM_TIMER || msg==WM_COMMAND || msg==WM_SIZE || msg==WM_DPICHANGED ||
+                msg==WM_SYSCOMMAND || (msg>=WM_KEYFIRST && msg<=WM_KEYLAST) ||
+                (msg>=WM_MOUSEFIRST && msg<=WM_MOUSELAST)) return 0;
+            return DefWindowProcW(window,msg,wp,lp);
+        }
         switch (msg) {
         case WM_ACTIVATEAPP:if (!wp) app->stopPad();break;
         case WM_ENTERMENULOOP:app->stopPad();app->commands.close();app->menuOpen=true;return 0;
@@ -929,9 +980,10 @@ static LRESULT CALLBACK windowProc(HWND window, UINT msg, WPARAM wp, LPARAM lp) 
             return 0;
         case WM_TIMER:
             // Modal dialogs pump messages. A film ending inside the picker can restart the AI timer.
-            if ((wp==playTimer || wp==18) && (app->play.photoAt || app->play.reportOpen || app->commands.active() || app->menuOpen || !IsWindowEnabled(window))) return 0;
+            if ((wp==playTimer || wp==18 || wp==22) && (app->play.photoAt || app->play.reportOpen || app->commands.active() || app->menuOpen || !IsWindowEnabled(window))) return 0;
             if (wp==18) {app->play.replayTick();return 0;}
             if (wp==19) {app->pollPad();return 0;}
+            if (wp==22) {app->play.pollExtras();return 0;}
             if (wp==21) {app->play.pollAudio();return 0;}
             if (wp==20) {KillTimer(window,20);InvalidateRect(window,nullptr,FALSE);return 0;}
             if (wp == playTimer) app->play.tick();
@@ -1196,7 +1248,7 @@ static void verifyCities(Viewer& app,std::ostream& log,const fs::path& preview,c
         log.flush();
         if (countChanges(flat,raised)<10000 || app.render(true).pixels!=raised.pixels)
             throw std::runtime_error("City did not render consistently");
-        if (app.board().art.empty()) snap(L"port-3d.bmp",raised);
+        if (app.board().art.empty()) snap(((app.board().name==L"Port Meridian"?L"port":app.board().cityKey())+L"-3d.bmp").c_str(),raised);
         if (app.board().art==L"London") snap(L"london-3d.bmp",raised);
         auto initialGeneration=gi.generation;
         for (int camera=0;camera<2;++camera) {
@@ -1321,6 +1373,17 @@ static void verifyCities(Viewer& app,std::ostream& log,const fs::path& preview,c
                 compare(storm,app.render(true),"Rain motion");
                 app.forcedWeather=2.f;
                 if (!closeRedraw(storm,app.render(true))) throw std::runtime_error("Weather clock did not rewind");
+                command(firstWeather+4);
+                auto thunder=app.render(true);
+                compare(storm,thunder,"Thunderstorm");
+                snap(L"thunderstorm-3d.bmp",thunder);
+                command(firstWeather+5);
+                auto mist=app.render(true);
+                compare(thunder,mist,"Rolling fog");
+                snap(L"fog-3d.bmp",mist);
+                app.forcedWeather=16.f;
+                compare(mist,app.render(true),"Fog motion");
+                command(firstWeather+4);
                 command(reduceMotion);
                 auto still=app.render(true);
                 app.forcedWeather=8.f;
@@ -1330,7 +1393,19 @@ static void verifyCities(Viewer& app,std::ostream& log,const fs::path& preview,c
                 app.forcedWeather=-1;
                 if (!closeRedraw(evening,app.render(true)) || generation!=gi.generation)
                     throw std::runtime_error("Weather reset or GI cache failed");
-                log << "Moving water, two rain levels, clock rewind, motion freeze and unchanged UI and GI cache passed.\n";
+                command(firstHour+2);
+                auto night=app.render(true);
+                snap(L"night-3d.bmp",night);
+                compare(evening,night,"Night");
+                app.forcedWeather=0;command(firstHour+3);
+                auto day=app.render(true);
+                app.forcedWeather=45.f;
+                auto dusk=app.render(true);
+                compare(day,dusk,"Dynamic dusk");
+                app.forcedWeather=90.f;
+                compare(dusk,app.render(true),"Dynamic night");
+                app.forcedWeather=-1;command(firstHour+1);
+                log << "Moving water, two rain levels, thunderstorm, rolling fog, night and daylight cycle, clock rewind, motion freeze and unchanged UI and GI cache passed.\n";
             }
             options(originalFlags);
             log << "Performance, Quality and Cinematic chose supported MSAA and lighting paths. Independent soft shadows, explosion lighting, wet streets, detail and preference checks passed.\n";
@@ -1341,7 +1416,7 @@ static void verifyCities(Viewer& app,std::ostream& log,const fs::path& preview,c
         // rooflines. Verify that close inspection never rebuilds the light map.
         if (!preview.empty()) {
             auto generation=gi.generation;
-            auto town=app.board().art.empty()?std::wstring(L"PortMeridian"):app.board().art;
+            auto town=app.board().cityKey();
             app.resize(1920,1080);
             app.view.command(focusSite,town==L"London"?20:4,false);
             app.view.drag(39,88,true);
@@ -1380,7 +1455,7 @@ static void verifyCities(Viewer& app,std::ostream& log,const fs::path& preview,c
         command(toggle3D);
         if (app.render(true).pixels!=flat.pixels) throw std::runtime_error("2D restoration failed");
     }
-    log << tests << " district projection and click checks passed across six 3D cities and two camera angles.\n";
+    log << tests << " district projection and click checks passed across all 3D cities and two camera angles.\n";
     size_t london=0;
     while (london<app.boards.size() && app.boards[london].art!=L"London") ++london;
     command(firstCity+UINT(london));
@@ -1568,7 +1643,7 @@ static void verifyPlayControls(Viewer& app, std::ostream& log, const fs::path& p
         if(app.failure) std::rethrow_exception(app.failure);
     };
     std::set<std::uint64_t> cards;
-    for(int f=0;f<5;++f) for(int alt=0;alt<2;++alt) {
+    for(int f=0;f<5;++f) for(int alt=0;alt<3;++alt) {
         command(factionMenu+f);command(commanderMenu+alt);
         auto frame=app.render(true);
         std::uint64_t hash=1469598103934665603ull;
@@ -1578,7 +1653,8 @@ static void verifyPlayControls(Viewer& app, std::ostream& log, const fs::path& p
         }
         cards.insert(hash);
     }
-    if(cards.size()!=10) throw std::runtime_error("Commander portraits did not render as ten distinct cards");
+    if(cards.size()!=15) throw std::runtime_error("Commander portraits did not render as fifteen distinct cards");
+    command(commanderMenu+1);app.render();
     auto press=[&](UINT key) {SendMessageW(app.window,WM_KEYDOWN,key,0);if (app.failure) std::rethrow_exception(app.failure);};
     auto panel=[&](float x,float y) {
         SendMessageW(app.window,WM_LBUTTONDOWN,0,MAKELPARAM(int(app.pixels(app.split+x)),int(app.pixels(y))));
@@ -1586,6 +1662,8 @@ static void verifyPlayControls(Viewer& app, std::ostream& log, const fs::path& p
     };
     panel(43,40);
     if (!app.play.picking() || app.play.rosterChoice!=9) throw std::runtime_error("Portrait did not open the roster");
+    press(VK_RIGHT);
+    if (app.play.rosterChoice!=14) throw std::runtime_error("Third commander list unreachable");
     press(VK_RIGHT);press(VK_DOWN);
     if (app.play.rosterChoice!=0) throw std::runtime_error("Roster navigation failed");
     press(VK_ESCAPE);
@@ -1900,7 +1978,7 @@ static void verifyPlayControls(Viewer& app, std::ostream& log, const fs::path& p
             throw std::runtime_error("Automatic handoff checkpoint did not restore the human turn");
         log<<"Autosave at human handoff restored through the Match menu.\n";
     }
-    log << "Rendered all ten commander cards. Human deployment, attack and turn handoff passed. "
+    log << "Rendered all fifteen commander cards. Human deployment, attack and turn handoff passed. "
         << "Real window timer fast-forward returned to normal at human input or victory.\n"
         << "Save and resume through the match menu restored the city, orders and dice state.\n";
     app.play.game.reset();app.play.refresh();
@@ -2029,7 +2107,7 @@ static void verifyPlayControls(Viewer& app, std::ostream& log, const fs::path& p
     if (!app.play.pactsOpen || neutral.treaties.size()!=1) throw std::runtime_error("Duplicate ceasefire");
     press('N');
     log<<"Negotiations, cancel, two-round pledge, active agreement and duplicate prevention passed.\n";
-    log<<"Five campaign pages, locked start, faction switch, mission orders, resume and custom save isolation passed.\n"
+    log<<"Twelve campaign pages, locked start, faction switch, mission orders, resume and custom save isolation passed.\n"
        <<"Local seat selection and swap, claim, auto-deploy, manual commander, handoff save and restore, neutral placement and skip passed.\n";
 }
 
@@ -2072,7 +2150,7 @@ static void verify(Viewer& app, std::ostream& log, const fs::path& preview, cons
                 highlighted += (frame.pixels[size_t(y) * frame.width + x] & 0xffffff) == selectedFill;
         if (highlighted < 20) throw std::runtime_error("Selected district not present in GPU readback");
         if (!preview.empty() && app.board().name == L"London") writeBitmap(preview, frame);
-        if (!preview.empty() && app.board().art.empty()) writeBitmap(preview.parent_path()/L"meridian-preview.bmp",frame);
+        if (!preview.empty() && app.board().art.empty()) writeBitmap(preview.parent_path()/((app.board().name==L"Port Meridian"?L"meridian":app.board().cityKey())+L"-preview.bmp"),frame);
         log << winrt::to_string(app.board().name) << ": " << app.board().districts.size() << " districts, "
             << app.board().routes.size() << " trade routes, all " << fills.size()
             << " region fills verified in GPU readback. Click selected "
@@ -2273,7 +2351,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
                     fs::create_directories(args[3]);
                     for (size_t i=0;i<app.boards.size();++i) {
                         app.choose(i);
-                        auto name=app.board().art.empty() ? L"PortMeridian" : app.board().art;
+                        auto name=app.board().cityKey();
                         writeBitmap(fs::path(args[3])/(name+L".bmp"),app.mapSurface());
                         log << winrt::to_string(name) << " 3072 x 3072, XZ bounds [-120,120]\n";
                     }

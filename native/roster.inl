@@ -42,7 +42,7 @@ void Play::rosterCommand(UINT id) {
         auto& s=editingSetup?pendingSetup:options;
         if (id>=rosterSeatMenu && id<rosterSeatMenu+UINT(s.humans)) {
             rosterSeat=int(id-rosterSeatMenu);rosterChoice=s.lineup()[rosterSeat];
-        } else if (id>=rosterSlot && id<rosterSlot+10) rosterChoice=int(id-rosterSlot);
+        } else if (id>=rosterSlot && id<rosterSlot+15) rosterChoice=int(id-rosterSlot);
         else if (id==rosterAccept || id==rosterCancel) {
             if (id==rosterAccept) s.chooseLocal(rosterSeat,rosterChoice);
             if (editingSetup) {
@@ -97,14 +97,14 @@ static void abilityGraphic(Glass& ui,ID2D1DeviceContext* ctx,int card) {
         for (float j:{-23.f,-12.f,12.f,23.f}) link(-16,j,16,j,2);
         link(0,-23,0,-36,4);link(0,23,0,31,6);
         ui.disc(q.x-3,q.y+8,4,ink);
-    } else if (card==1 || card==3) {
+    } else if (card==1 || card==3 || card==11 || card==14) {
         for (float a:{-53.f,0.f,53.f}) {
             const float b=a==0?-22.f:10.f;
             line(a,b-24,a,b+27,5);line(a,b-12,a-24,b+9,4);line(a,b-12,a+24,b+9,4);
             line(a-9,b+24,a,b+16);line(a+9,b+24,a,b+16);
         }
         if (card==3) {ui.ring(x,y,51,ink,3);line(-36,36,36,-36,3);}
-    } else if (card==2 || card==7) {
+    } else if (card==2 || card==7 || card==10 || card==13) {
         ui.hex(x,y,51,edge,2);ui.hex(x,y,42,ink,3);
         for (float dir:{1.f,-1.f}) {
             line(0,-25,dir*20,-18,3);line(dir*20,-18,dir*15,10,3);line(dir*15,10,0,25,3);
@@ -117,7 +117,7 @@ static void abilityGraphic(Glass& ui,ID2D1DeviceContext* ctx,int card) {
             line(dir*14,23,0,23,4);line(dir*18,-6,dir*5,-1,5);
             line(dir*13,11,dir*5,11,3);
         }
-    } else if (card==6) {
+    } else if (card==6 || card==12) {
         for (int i=0;i<3;++i) {
             float a=float(i-1)*53,b=i==1?-31.f:21.f;
             ui.hex(x+a,y+b,18,ink,2);ui.disc(x+a,y+b,6,ink);
@@ -195,7 +195,7 @@ void Play::drawRoster(ID2D1DeviceContext* ctx,ID2D1SolidColorBrush* brush,IDWrit
             ui.fill({433,y+22,713,y+43},dark,contrast?1.f:.86f);
             ui.fill({433,y+43,713,y+57},stripe,contrast?1.f:.44f);
             ui.label(field::upper(side.name),heading,{438,y+2,697,y+24},dark);
-            const auto name=field::upper(cardId>=5?side.recruit:side.leader);
+            const auto name=field::upper(cardName(cardId));
             ui.label((cardId>=5?L"COMMANDER   ":L"LEADER   ")+name,body,{438,y+22,697,y+43},paper);
             ui.factionMark(718,y+30,cardId%5,stripe);
             ui.fill({758,y,968,y+57},human?mint:contrast?dark:0x308474,contrast?1.f:.84f);
@@ -234,7 +234,7 @@ void Play::drawRoster(ID2D1DeviceContext* ctx,ID2D1SolidColorBrush* brush,IDWrit
     }
 
     const int faction=rosterChoice%5;
-    const bool alt=rosterChoice>=5;
+    const int list=rosterChoice/5;
     const auto& person=factions[faction];
     ui.headingBar(L"PICK COMMANDER",title,373,s.humans>1?783.f:1068.f);
     if (s.humans>1) {
@@ -244,12 +244,16 @@ void Play::drawRoster(ID2D1DeviceContext* ctx,ID2D1SolidColorBrush* brush,IDWrit
             tab({x,71,x+step-9,106},rosterSeatMenu+j,L"P"+std::to_wstring(j+1),j==rosterSeat);
         }
     }
-    tab({138,126,283,155},rosterSlot+faction,L"LEADERS");
-    tab({295,126,452,155},rosterSlot+5+faction,L"FIELD TEAM");
-    ui.fill({alt?295.f:138.f,153,alt?446.f:277.f,156},mint);
+    constexpr const wchar_t* tabs[]={L"LEADERS",L"FIELD",L"VANGUARD"};
+    for (int row=0;row<3;++row) {
+        float x=138.f+106*row;
+        D2D1_RECT_F r{x,126,x+102,155};
+        ui.tab(r,tabs[row],body,row==list);hit(r,rosterSlot+row*5+faction);
+        if (row==list) ui.fill({x,153,x+102,156},mint);
+    }
+    const unsigned ranks[]={paper,0xd79b71,0xb1dcff,gold};
     for (int i=0;i<5;++i) {
-        const int entry=i+(alt?5:0);
-        const auto& f=factions[i];
+        const int entry=i+5*list;
         float y=171+74.f*i;
         const bool active=entry==rosterChoice;
         D2D1_RECT_F r{138,y,452,y+60};
@@ -257,12 +261,13 @@ void Play::drawRoster(ID2D1DeviceContext* ctx,ID2D1SolidColorBrush* brush,IDWrit
         ui.fill({189,y,430,y+20},active?gold:hot?0x357d6c:Glass::teal,contrast||active?1.f:.89f);
         ui.fill({189,y+20,430,y+43},dark,contrast?1.f:.82f);
         ui.fill({189,y+43,430,y+60},mint,contrast?1.f:.34f);
-        auto face=portrait(ctx,i,alt);
+        auto face=cardArt(ctx,entry);
         const auto size=face->GetSize();
         const D2D1_RECT_F crop{size.width*.108f,0,size.width*.892f,size.height};
         ctx->DrawBitmap(face,{138,y,185,y+60},1,D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC,&crop);
-        ui.label(field::upper(alt?f.recruit:f.leader),heading,{193,y-1,407,y+20},active?dark:paper);
-        ui.label(field::upper(alt?f.recruitAbility:f.leaderAbility),heading,{193,y+21,407,y+44},paper);
+        if (auto grade=rank(entry)) ui.frame({138,y,185,y+60},ranks[grade],6,2.f);
+        ui.label(field::upper(cardName(entry)),heading,{193,y-1,407,y+20},active?dark:paper);
+        ui.label(field::upper(cardAbility(entry)),heading,{193,y+21,407,y+44},paper);
         ui.insignia(428,y+30,29,active?gold:mint);
         if (active || hot) ui.brackets(r,active);
         for (int p=0;p<s.humans;++p) if (cards[p]==entry) {
@@ -284,31 +289,37 @@ void Play::drawRoster(ID2D1DeviceContext* ctx,ID2D1SolidColorBrush* brush,IDWrit
         L"Mateo Rojas draws on the Cartel’s neighborhood network. He gathers spare troops from friendly districts close to the front.",
         L"Mara Venn watches Arkadia’s borders. Her shield follows a successful advance and protects her starting district if she stays.",
         L"Nia Okoro heads Gaia’s field medical team. She keeps a hard-pressed force together through the next roll.",
-        L"Jun Kade coordinates the Obsidian Order’s field reports. His ability matters when his force can roll at least two dice."
+        L"Jun Kade coordinates the Obsidian Order’s field reports. His ability matters when his force can roll at least two dice.",
+        L"Liv Solberg keeps Future Corp’s supply lanes open through the polar winter. Her shields give a small assault team time to regroup.",
+        L"Ren Mori flies reconnaissance for the Cartel. He times the first strike to catch the defenders as they change shifts.",
+        L"Imani Noor hides Arkadia’s supplies along the advance. A winning roll opens her stores for the next round.",
+        L"Tariq Hale commands Gaia’s engineers. He can breach a shielded position before the defenders bring their full strength to bear.",
+        L"Elin Voss runs the Obsidian Order’s airlift. Her reserve arrives at the front just as an attack begins."
     };
     const D2D1_RECT_F dossier{497,161,1040,532};
     ui.fill(dossier,dark,contrast?1.f:.7f);
     if (!contrast) for (float y=194;y<532;y+=3) ui.line(498,y,1040,y,mint,.7f,.12f);
     ui.fill({497,161,1040,191},mint,contrast?1.f:.83f);
-    ui.label(L"COMMANDER "+field::upper(alt?person.recruit:person.leader),heading,{499,166,1038,191},dark,center);
+    ui.label(L"COMMANDER "+field::upper(cardName(rosterChoice)),heading,{499,166,1038,191},dark,center);
     ui.fill({508,217,514,235},person.color);
     syncPortrait();
     portraitDrawn=true;
     const bool showVale=rosterChoice==PortraitMotion::vale;
-    const bool tall=showVale || (portraitMotion.active() && !portraitMotion.illustrated());
+    const bool tall=showVale || list==2 || (portraitMotion.active() && !portraitMotion.illustrated());
     ui.label(field::upper(person.name),heading,{521,216,tall?795.f:837.f,241},mint);
     ui.label(profiles[rosterChoice],body,{509,252,tall?795.f:833.f,385},paper);
     const D2D1_RECT_F column{814,192,1040,531};
     if (!portraitMotion.draw(ctx,column)) {
         const D2D1_RECT_F square=tall?D2D1_RECT_F{814,248,1040,474}:D2D1_RECT_F{844,192,1040,388};
         if (portraitMotion.illustrated())
-            drawInk(ctx,ui,portrait(ctx,faction,alt),square,rosterChoice,float(std::max(0,portraitFrame()))/30.f,Gesture::Pick);
-        else ctx->DrawBitmap(showVale?valePortrait(ctx):portrait(ctx,faction,alt),
-                        showVale?column:square,1,D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC);
+            drawInk(ctx,ui,cardArt(ctx,rosterChoice,list==2),list==2?column:square,rosterChoice,
+                    float(std::max(0,portraitFrame()))/30.f,Gesture::Pick);
+        else ctx->DrawBitmap(cardArt(ctx,rosterChoice,showVale || list==2),
+                        (showVale || list==2)?column:square,1,D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC);
     }
     ui.fill({497,390,788,420},mint,contrast?1.f:.8f);
-    ui.label(field::upper(alt?person.recruitAbility:person.leaderAbility),heading,{505,395,tall?731.f:783.f,420},dark);
-    ui.label(powerHelp(faction,alt),body,{507,425,781,531},paper);
+    ui.label(field::upper(cardAbility(rosterChoice)),heading,{505,395,tall?731.f:783.f,420},dark);
+    ui.label(cardHelp(rosterChoice),body,{507,425,781,531},paper);
     if (tall && !showVale) {
         // Fit the existing ability illustration into the bar beside its title.
         D2D1::Matrix3x2F before;
@@ -319,7 +330,12 @@ void Play::drawRoster(ID2D1DeviceContext* ctx,ID2D1SolidColorBrush* brush,IDWrit
         abilityGraphic(ui,ctx,rosterChoice);
         ctx->SetTransform(before);
     } else abilityGraphic(ui,ctx,rosterChoice);
-    ui.frame(dossier,paper,8);
+    const auto grade=rank(rosterChoice);
+    ui.frame(dossier,ranks[grade],8,grade?3.f:1.f);
+    if (grade) {
+        ui.fill({954,199,1031,224},dark,.9f);
+        ui.label(L"RANK "+std::to_wstring(grade),body,{954,202,1031,225},ranks[grade],center);
+    }
     ui.label(padInput?L"↑ ↓   Select    ← →   List    LB / RB   Player":L"↑ ↓   Select      ← →   Switch list      Enter   Confirm",body,{95,565,485,596},paper);
     if (!editingSetup) tab({497,554,671,596},setupPlayers,L"PLAYER SETUP");
     else ui.label(L"PLAYER "+std::to_wstring(rosterSeat+1),heading,{497,564,670,596},mint);
